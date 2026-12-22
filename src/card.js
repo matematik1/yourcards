@@ -1,14 +1,21 @@
 // Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
 import { heartsFor } from '../assets/templates.js';
-import { ART, CANDLES, candlePosition, heartArt } from '../assets/art.js';
+import { ART, BOUQUET, CANDLES, candlePosition, heartArt } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
 import { Effects } from './effects.js';
 import { el, svg } from './dom.js';
+import { addGates } from './games.js';
+
+export const heroUrl = (id) => new URL(`../assets/characters/${id}.webp`, import.meta.url).href;
+const heroImage = (id, cls) => el('img', { class: `hero ${cls}`, src: heroUrl(id), alt: '', width: 288, height: 288, draggable: 'false' });
+
+// Тут персонаж заступає намальованого звіра; в інших шаблонах він стоїть поруч як ведучий
+const HERO_IN_SCENE = ['months', 'love', 'sorry'];
 
 /**
  * @param {HTMLElement} host контейнер із заданими розмірами
  * @param {{templateId: string, payload: object}} card дані, що пройшли validateCard
- * @param {{revealed?: boolean, still?: boolean, openMoment?: number, onReveal?: () => void}} options
+ * @param {{revealed?: boolean, still?: boolean, gates?: ('cover'|'game')[], openMoment?: number, onReveal?: () => void}} options
  */
 export function renderCard(host, { templateId, payload: p }, options = {}) {
   const t = CARD[p.lang];
@@ -20,18 +27,27 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   }, inner, canvas);
   host.replaceChildren(root);
 
-  const fx = new Effects(canvas, p.effect);
+  const fx = new Effects(canvas, p.effect, { ambient: templateId !== 'sorry', motion: p.motion });
   const cleanups = [() => fx.destroy()];
   const body = el('div', { class: 'card__body', 'aria-live': 'polite' });
   const art = el('div', { class: 'card__art' }, svg(ART[templateId]()));
 
+  const inScene = p.hero !== 'none' && HERO_IN_SCENE.includes(templateId);
+  const beside = p.hero !== 'none' && !inScene;
+  if (inScene) {
+    root.classList.add('has-hero');
+    art.append(heroImage(p.hero, 'hero--scene'));
+  }
+
   const ctx = {
-    p, t, root, inner, art, body, fx, options, cleanups,
+    p, t, root, inScene, heroImage, letter: () => letter(p, beside),
+    hint: (text) => (beside ? guide(p.hero, text) : hint(text)), inner, art, body, fx, options, cleanups,
     reveal({ silent = false } = {}) {
       if (root.dataset.stage === 'final') return;
       root.dataset.stage = 'final';
       ctx.onFinal?.();
-      body.replaceChildren(letter(p));
+      fx.fillAmbient();
+      body.replaceChildren(ctx.letter());
       if (!silent) {
         fx.burst();
         options.onReveal?.();
@@ -42,19 +58,22 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   inner.append(el('p', { class: 'card__to', text: p.to || t.to }));
   SCENES[templateId](ctx);
   if (options.revealed) ctx.reveal({ silent: true });
+  else addGates(ctx, options.gates ?? ['cover', 'game']);
 
   return { reveal: ctx.reveal, destroy: () => cleanups.forEach((fn) => fn()) };
 }
 
-const letter = (p) =>
-  el('div', { class: 'letter' },
+const letter = (p, withHero) =>
+  el('div', { class: `letter${withHero ? ' letter--hero' : ''}` },
+    withHero && heroImage(p.hero, 'hero--peek'),
     el('p', { class: 'letter__text', text: p.message }),
     p.from && el('p', { class: 'letter__from', text: p.from }));
 
 const title = (text) => el('h1', { class: 'card__title', text });
 const hint = (text) => el('p', { class: 'card__hint', text });
+const guide = (id, text) => el('div', { class: 'guide' }, heroImage(id, 'hero--guide'), el('p', { class: 'guide__bubble', text }));
 
-const SCENES = { months, birthday, love, newyear, thanks };
+const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry };
 
 /* ---------- Разом: сердечка на нитках, під кожним момент ---------- */
 function months({ p, t, inner, art, body, options, reveal, root }) {
@@ -125,7 +144,7 @@ function birthday(ctx) {
   if (p.age > 0) art.append(el('span', { class: 'cake-age', text: String(p.age) }));
   art.append(...buttons);
   inner.append(title(p.title), art, body);
-  body.append(hint(t.hintCandles));
+  body.append(ctx.hint(t.hintCandles));
 }
 
 /* ---------- Побачення: «Ні» тікає, а потім його забирає гуска ---------- */
@@ -152,7 +171,7 @@ function love(ctx) {
       y += goose.top + goose.height * 0.42 - (own.top + own.height / 2);
       no.classList.add('is-stolen');
       root.classList.add('goose-hop');
-      const timer = setTimeout(() => { no.hidden = true; note.textContent = t.gooseTook; yes.focus(); }, 650);
+      const timer = setTimeout(() => { no.hidden = true; note.textContent = ctx.inScene ? t.heroTook : t.gooseTook; yes.focus(); }, 650);
       cleanups.push(() => clearTimeout(timer));
     } else {
       const home = { left: own.left - x, top: own.top - y };
@@ -182,7 +201,7 @@ function love(ctx) {
 function newyear(ctx) {
   const { p, t, inner, art, body, root, cleanups, options } = ctx;
   inner.append(title(p.title), art, body);
-  body.append(letter(p)); // лист видно вже крізь протерте скло
+  body.append(ctx.letter()); // лист видно вже крізь протерте скло
   if (options.revealed) return;
 
   const canvas = el('canvas', { class: 'frost__glass' });
@@ -294,5 +313,71 @@ function thanks(ctx) {
   ctx.onFinal = () => { root.classList.add('is-opening'); button.remove(); };
   art.append(button);
   inner.append(title(p.title), art, body);
-  body.append(hint(t.hintEnvelope));
+  body.append(ctx.hint(t.hintEnvelope));
+}
+
+/* ---------- Квіти: отримувач сам складає букет у вазу ---------- */
+function flowers(ctx) {
+  const { p, t, inner, art, body, cleanups } = ctx;
+  const blooms = [...art.querySelectorAll('.bloom')];
+  let left = blooms.length;
+
+  blooms.forEach((bloom, i) => {
+    for (const place of ['loose', 'vase']) {
+      const [x, y, r] = BOUQUET[i][place];
+      bloom.style.setProperty(`--to-${place}`, `translate(${x}px, ${y}px) rotate(${r}deg)`);
+    }
+    bloom.classList.add('is-loose');
+  });
+
+  const pick = (i) => {
+    blooms[i].classList.remove('is-loose');
+    buttons[i].remove();
+    if (--left === 0) {
+      const timer = setTimeout(() => ctx.reveal(), 1000);
+      cleanups.push(() => clearTimeout(timer));
+    } else {
+      buttons.find((b) => b.isConnected)?.focus({ preventScroll: true });
+    }
+  };
+  const buttons = blooms.map((_, i) => {
+    const [x, y] = BOUQUET[i].loose;
+    const button = el('button', { class: 'bloom-btn', type: 'button', 'aria-label': fill(t.flower, { n: i + 1 }), onclick: () => pick(i) });
+    button.style.setProperty('--fx', x / 360);
+    button.style.setProperty('--fy', (y - 66) / 330);
+    return button;
+  });
+  ctx.onFinal = () => { blooms.forEach((b) => b.classList.remove('is-loose')); buttons.forEach((b) => b.remove()); };
+
+  art.append(...buttons);
+  inner.append(title(p.title), art, body);
+  body.append(ctx.hint(t.hintFlowers));
+}
+
+/* ---------- Вибачення: погладжений кіт проганяє дощ ---------- */
+function sorry(ctx) {
+  const { p, t, inner, art, body, root } = ctx;
+  let calm = 0;
+  let last = null;
+  const button = el('button', { class: 'pet-btn', type: 'button', 'aria-label': t.petCat });
+
+  const pet = (amount) => {
+    if (calm >= 1) return;
+    calm = Math.min(1, calm + amount);
+    root.style.setProperty('--calm', calm);
+    root.classList.add('is-petted');
+    if (calm >= 1) ctx.reveal();
+  };
+  button.addEventListener('pointermove', (e) => {
+    if (last) pet(Math.hypot(e.clientX - last.x, e.clientY - last.y) / (button.clientWidth * 7));
+    last = { x: e.clientX, y: e.clientY };
+  });
+  button.addEventListener('pointerleave', () => { last = null; });
+  button.addEventListener('pointerup', () => { last = null; });
+  button.addEventListener('click', () => pet(0.2));
+  ctx.onFinal = () => { root.style.setProperty('--calm', 1); button.remove(); };
+
+  art.append(button);
+  inner.append(title(p.title), art, body);
+  body.append(ctx.hint(ctx.inScene ? t.hintPetHero : t.hintPet));
 }

@@ -19,6 +19,13 @@
 [data-theme='poppy'] { --bg: #dc3b32; --ground: #bd2a24; --ink: #fff2e2; --accent: #97141a; --accent2: #ffcf5c; --dark: #35090b; --env: #fff2e2; --env-in: #e2bd95; --env-flap: #fbdfc0; --env-line: #e2bd95; --poppy: #ff9c8c; --poppy2: #ffc3b8; --stem: #1d4a35; }
 [data-theme='cornflower'] { --bg: #4a68d1; --ground: #3a55b8; --ink: #fff; --accent: #d62f52; --accent2: #ffd35c; --dark: #18265e; --env: #fff; --env-in: #b9c6ee; --env-flap: #e3e9fb; --env-line: #b9c6ee; --corn: #b9ccff; --stem: #14305c; }
 
+[data-theme='peach'] { --bg: #ffc2a6; --ground: #f5a583; --ink: #5a1734; --accent: #c4264f; --accent2: #ffe08a; --dark: #5a1734; --tulip: #d92f54; --tulip2: #fff0f2; --mimosa: #ffd23e; --vase: #2f6f8f; --vase-line: #a9dbe6; }
+[data-theme='fern'] { --bg: #1f5c4d; --ground: #164638; --ink: #fff3d1; --accent: #ffd23e; --accent2: #ff9db0; --dark: #0c2b23; --tulip: #ff7f93; --tulip2: #ffd9c9; --mimosa: #ffd84d; --vase: #f6e7c8; --vase-line: #d98a5f; --stem: #7fc08a; }
+[data-theme='iris'] { --bg: #b9a7ef; --ground: #9f8be0; --ink: #2d1a63; --accent: #6b2fc0; --accent2: #ffe08a; --dark: #2d1a63; --tulip: #7a35d0; --tulip2: #ff7fae; --mimosa: #ffe066; --vase: #fff; --vase-line: #8f74e0; --stem: #2f6f55; }
+[data-theme='rain'] { --bg: #6d8fb8; --bg-clear: #a9dcf7; --ground: #56779f; --ink: #10254a; --accent: #d63a5c; --accent2: #ff9db0; --dark: #2a2140; --fur: #f2a54a; --stripe: #cf7a26; --cloud: #dfe8f3; --drop: #e4f0ff; }
+[data-theme='dusk'] { --bg: #8a7bb0; --bg-clear: #ffc9a8; --ground: #6f6098; --ink: #26164a; --accent: #c42f5f; --accent2: #ffe08a; --dark: #26164a; --fur: #f7efe6; --stripe: #d3bfae; --cloud: #cfc6e4; --drop: #efe9ff; }
+[data-theme='moss'] { --bg: #7da08e; --bg-clear: #cdeab0; --ground: #527465; --ink: #14352a; --accent: #cf3f4a; --accent2: #ffd35c; --dark: #20282c; --fur: #8b97a3; --stripe: #66727e; --cloud: #e3ece4; --drop: #ecf7f0; }
+
 .f-ink { fill: var(--ink); } .f-dark { fill: var(--dark); } .f-accent { fill: var(--accent); } .f-accent2 { fill: var(--accent2); }
 .f-paper { fill: var(--paper); } .f-ground { fill: var(--ground); } .f-shade { fill: var(--shade); }
 .f-moon { fill: var(--moon); } .f-crater { fill: var(--crater); } .f-tree { fill: var(--tree); }
@@ -34,25 +41,28 @@
 .eye-happy { opacity: 0; }
 
 .card {
-  position: relative; container-type: size; width: 100%; height: 100%; overflow: hidden;
+  position: relative; container-type: size; width: 100%; height: 100%; isolation: isolate; border-radius: var(--card-radius, 28px);
   background: var(--bg); color: var(--ink); font-family: 'Golos Text', system-ui, sans-serif;
 }
 .card__inner {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-  padding: max(4cqh, 18px) 6cqw max(4cqh, 18px); overflow: hidden auto; text-align: center; overflow-wrap: anywhere;
+  position: absolute; inset: 0; border-radius: inherit; display: flex; flex-direction: column; align-items: center;
+  padding: max(4cqh, 18px) 6cqw max(4cqh, 18px); overflow: hidden auto; scrollbar-width: none; text-align: center; overflow-wrap: anywhere;
 }
-.card__fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Анімація йде над малюнком, але під словами: текст завжди читається */
+.card__fx { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; z-index: 1; }
+.card__to, .card__title { position: relative; z-index: 2; }
+.card__to, .card__title, .gate__title, .card__hint { text-shadow: 0 0 5px var(--bg), 0 0 10px var(--bg), 0 0 14px var(--bg); }
 .card *, .card *::before { box-sizing: border-box; }
 .card p, .card h1 { margin: 0; }
 .card__to { font: 700 clamp(22px, 8.4cqw, 40px)/1.1 'Caveat', cursive; }
 .card__title { font: 400 clamp(24px, 8.8cqw, 42px)/1.12 'Kurale', serif; margin-top: 1.4cqh; text-wrap: balance; }
 .card__art { position: relative; flex: 1 1 0; min-height: 34cqh; width: 100%; display: grid; place-items: center; }
 .card__art > svg { display: block; width: 100%; height: 100%; min-height: 0; }
-.card__body { flex: none; width: 100%; min-height: 15cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 1; }
+.card__body { flex: none; width: 100%; min-height: 15cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 2; }
 .card__hint { font-size: clamp(15px, 4.6cqw, 19px); line-height: 1.35; }
 
 .letter {
-  width: 100%; background: var(--paper); color: #26233a; border-radius: 3px; padding: 5cqw 5.5cqw; text-align: left;
+  width: 100%; background: var(--paper); color: #26233a; border-radius: 18px; padding: 5cqw 5.5cqw; text-align: left;
   box-shadow: 0 1px 0 rgb(0 0 0 / .18), 0 10px 24px -12px rgb(0 0 0 / .45); animation: letter-in .6s cubic-bezier(.2, .9, .3, 1.15) both;
 }
 .letter__text { font-size: clamp(15px, 4.5cqw, 19px); line-height: 1.5; white-space: pre-wrap; }
@@ -121,7 +131,7 @@
 
 /* Новий рік */
 .card--newyear .card__art > svg { overflow: visible; }
-.frost { position: absolute; inset: 0; z-index: 2; transition: opacity .8s; }
+.frost { position: absolute; inset: 0; z-index: 3; border-radius: inherit; overflow: hidden; transition: opacity .8s; }
 .frost.is-gone { opacity: 0; pointer-events: none; }
 .frost__glass { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .frost__hint, .frost__btn { position: absolute; left: 50%; transform: translateX(-50%); }
@@ -147,8 +157,101 @@
 .flower:nth-child(even) { animation-duration: 4.2s; animation-direction: alternate-reverse; }
 @keyframes lean { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 
+/* Квіти */
+.card--flowers .card__art, .card--sorry .card__art { container-type: size; }
+.card--flowers .card__art > svg, .card--sorry .card__art > svg { overflow: visible; }
+.f-tulip { fill: var(--tulip); } .f-tulip2 { fill: var(--tulip2); } .f-mimosa { fill: var(--mimosa); } .f-petal { fill: #fff; } .f-vase { fill: var(--vase); }
+.s-vase { fill: none; stroke: var(--vase-line); stroke-linecap: round; }
+.petal-line { fill: none; stroke: #000; stroke-opacity: .16; stroke-width: 2.5; stroke-linecap: round; }
+.vase-shadow, .cat-shadow { fill: #000; opacity: .14; }
+.card .bloom { transform: var(--to-vase); transition: transform .85s cubic-bezier(.35, 1.25, .5, 1); }
+.card .bloom.is-loose { transform: var(--to-loose); }
+.bloom-btn, .pet-btn { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; --w: min(100cqw, 100cqh * var(--ratio)); --h: calc(var(--w) / var(--ratio)); transform: translate(-50%, -50%); }
+.bloom-btn { --ratio: 360 / 330; left: calc(50cqw - var(--w) / 2 + var(--w) * var(--fx)); top: calc(50cqh - var(--h) / 2 + var(--h) * var(--fy)); width: calc(var(--w) * .13); height: calc(var(--h) * .42); }
+
+/* Вибачення: --calm росте від 0 до 1, поки гладять кота */
+.f-fur { fill: var(--fur); } .f-cloud { fill: var(--cloud); } .f-tear { fill: #7cc4f2; } .f-blush2 { fill: #f58a8a; opacity: .55; }
+.s-fur, .s-stripe, .s-flame { fill: none; stroke-linecap: round; } .s-fur { stroke: var(--fur); } .s-stripe { stroke: var(--stripe); } .s-flame { stroke: var(--flame); }
+.card--sorry .card__hint { color: #fff; }
+.card--sorry { transition: background-color 1.2s; background: color-mix(in srgb, var(--bg-clear) calc(var(--calm, 0) * 100%), var(--bg)); }
+.drop { fill: none; stroke: var(--drop); stroke-width: 4; stroke-linecap: round; }
+.card .drops { opacity: calc(1 - var(--calm, 0)); }
+.card .drop { animation: fall .9s linear infinite; } .card .drop-1 { animation-delay: -.3s; animation-duration: 1.05s; } .card .drop-2 { animation-delay: -.6s; }
+@keyframes fall { from { transform: translate(10px, -34px); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } to { transform: translate(-12px, 42px); opacity: 0; } }
+.sun { transform-box: fill-box; transform-origin: center; }
+.card .sun { transition: transform 1s cubic-bezier(.3, 1.3, .5, 1), opacity .6s; transform: translate(-40px, 26px) scale(.5); opacity: 0; }
+.card .cloud { transition: transform 1.2s ease-out, opacity 1.2s; transform: translateX(calc(var(--calm, 0) * -46px)); }
+.ear-l, .ear-r, .cat-head { transform-box: fill-box; }
+.ear-l { transform-origin: 80% 90%; } .ear-r { transform-origin: 20% 90%; } .cat-head { transform-origin: 50% 90%; }
+.card .ear-l, .card .ear-r { transition: transform .5s; } .card .ear-l { transform: rotate(-26deg); } .card .ear-r { transform: rotate(26deg); }
+.face-happy { opacity: 0; }
+.is-petted .cat-head { animation: nuzzle 1.1s ease-in-out infinite alternate; }
+@keyframes nuzzle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.card--sorry[data-stage='final'] .sun { transform: none; opacity: 1; }
+.card--sorry[data-stage='final'] .cloud { transform: translateX(-70px); opacity: .9; }
+.card--sorry[data-stage='final'] :is(.ear-l, .ear-r) { transform: none; }
+.card--sorry[data-stage='final'] .face-sad { opacity: 0; } .card--sorry[data-stage='final'] .face-happy { opacity: 1; }
+.pet-btn { --ratio: 360 / 320; left: 50%; top: calc(50cqh + var(--h) * .06); width: calc(var(--w) * .46); height: calc(var(--h) * .44); border-radius: 45%; touch-action: none; cursor: grab; }
+
+/* Персонажі */
+.hero { display: block; height: auto; pointer-events: none; user-select: none; }
+.has-hero :is(.cats, .goose, .kitty) { display: none; }
+.hero--scene { position: absolute; left: 50%; --w: min(100cqw, 100cqh * var(--ratio)); transform-origin: 50% 100%; animation: breathe 2.2s ease-in-out infinite alternate; }
+@keyframes breathe { from { transform: translate(-50%, -100%) scale(1, 1) rotate(-1.5deg); } to { transform: translate(-50%, -100%) scale(1.02, .97) rotate(1.5deg); } }
+.card--months .hero--scene { --ratio: 360 / 390; width: calc(var(--w) * .42); top: calc(50cqh + var(--w) * .305); }
+.card--love .card__art { container-type: size; }
+.card--love .hero--scene { --ratio: 360 / 300; width: calc(var(--w) * .58); top: calc(50cqh + var(--w) * .37); }
+.card--sorry .hero--scene { --ratio: 360 / 320; width: calc(var(--w) * .46); top: calc(50cqh + var(--w) * .37); filter: saturate(calc(.25 + .75 * var(--calm, 0))); }
+.card:is(.goose-hop, [data-stage='final']):not(.is-still) .hero--scene { animation: hero-hop .55s ease-out 2, breathe 2.2s ease-in-out 1.1s infinite alternate; }
+@keyframes hero-hop { 0%, 100% { transform: translate(-50%, -100%); } 25% { transform: translate(-50%, -100%) scale(1.08, .9); } 60% { transform: translate(-50%, -116%) scale(.96, 1.05); } }
+.guide { display: flex; align-items: flex-end; gap: 4cqw; width: 100%; }
+.hero--guide { width: 25cqw; flex: none; animation: bob 1.8s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: rotate(-3deg); } to { transform: translateY(-5px) rotate(3deg); } }
+.guide__bubble { position: relative; margin-bottom: 7cqw !important; padding: 3cqw 4.5cqw; background: var(--paper); color: #26233a; border-radius: 18px; font-size: clamp(15px, 4.5cqw, 19px); line-height: 1.3; text-align: left; }
+.guide__bubble::before { content: ''; position: absolute; left: -9px; bottom: 12px; border: solid transparent; border-width: 7px 11px 7px 0; border-right-color: var(--paper); }
+.letter--hero { position: relative; }
+.hero--peek { position: absolute; right: 5cqw; bottom: calc(100% - 2.4cqw); width: 27cqw; transform-origin: 50% 100%; animation: peek .6s cubic-bezier(.3, 1.5, .5, 1) .35s both; }
+@keyframes peek { from { transform: translateY(70%) scale(.6); opacity: 0; } }
+
+/* Перший екран: анімація літає над ним, а слова й кнопки лишаються зверху */
+.card:has(.gate--cover:not(.is-gone)) :is(.card__inner, .frost) { visibility: hidden; }
+.gate.gate--cover { z-index: auto; background: none; padding-block: max(5cqh, 24px) max(5cqh, 24px); }
+.gate.gate--cover.is-gone { display: none; }
+.gate--cover > * { position: relative; z-index: 2; }
+.gate--cover .card__to { font-size: clamp(28px, 10.5cqw, 46px); }
+.gate__hero { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; z-index: 0; }
+.gate__hero .hero { width: min(62cqw, 38cqh); animation: hello 2.4s ease-in-out infinite; }
+@keyframes hello { 0%, 60%, 100% { transform: none; } 6% { transform: scale(1.06, .92); } 16% { transform: translateY(-9%) rotate(-4deg) scale(.97, 1.04); } 28% { transform: scale(1.04, .95); } 38% { transform: rotate(3deg); } }
+.gate--cover .choice { margin-top: 3cqh; align-items: center; flex-wrap: nowrap; gap: 10px; max-width: 100%; }
+.gate--cover .card-btn { min-width: 0; padding-inline: clamp(12px, 5cqw, 26px); overflow-wrap: anywhere; }
+.gate--cover .card-btn { transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); transform: scale(calc(1 + var(--refusals, 0) * .06)); }
+.gate--cover .card-btn--quiet { transform: scale(calc(1 - var(--refusals, 0) * .17)); }
+
+/* Гра перед листівкою */
+.gate { position: absolute; inset: 0; z-index: 4; border-radius: inherit; background: var(--bg); padding: max(4cqh, 18px) 6cqw max(2.5cqh, 12px); display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity .45s, transform .45s; }
+.gate.is-gone { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.gate__title { font: 400 clamp(20px, 7cqw, 32px)/1.2 'Kurale', serif; margin-top: 1.2cqh !important; text-wrap: balance; }
+.gate__field { flex: 1; min-height: 0; width: 100%; margin: 2.5cqh 0 1cqh; }
+.gate__field--memory { display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr); gap: 2.6cqw; max-width: 74cqh; }
+.gate__skip { min-height: 44px; padding: 6px 16px; border: 0; background: none; color: var(--ink); font: 500 15px 'Golos Text', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.tile { min-width: 0; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; perspective: 600px; border-radius: 16px; }
+.tile__inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .4s cubic-bezier(.4, 1.3, .6, 1); }
+.tile.is-open .tile__inner { transform: rotateY(180deg); }
+.tile__back, .tile__face { position: absolute; inset: 0; border-radius: 16px; backface-visibility: hidden; background: var(--paper); display: grid; place-items: center; overflow: hidden; }
+/* Сорочка картки: авіаконверт у кольорах теми */
+.tile__back { border: 5px solid var(--paper); background: repeating-linear-gradient(135deg, var(--accent) 0 9px, var(--paper) 9px 18px, var(--accent2) 18px 27px, var(--paper) 27px 36px); }
+.tile__face { transform: rotateY(180deg); }
+.tile__face img { width: 68%; height: 68%; object-fit: contain; }
+.tile.is-matched .tile__face { animation: matched .5s; }
+@keyframes matched { 50% { scale: 1.12; } }
+.gate__field--catch { position: relative; overflow: hidden; touch-action: manipulation; }
+.falling { position: absolute; top: 0; width: 64px; height: 64px; padding: 4px; border: 0; background: none; cursor: pointer; touch-action: none; }
+.falling img { width: 100%; height: 100%; transition: transform .25s, opacity .25s; pointer-events: none; }
+.falling.is-caught img { transform: scale(1.7); opacity: 0; }
+
 /* Перемальовування під час набору тексту: без повторних появ */
-.is-still .letter, .is-still .goose { animation: none; }
+.is-still :is(.letter, .goose, .hero--peek) { animation: none; }
+.is-still .bloom, .is-still .sun, .is-still .cloud, .is-still.card--sorry { transition: none; }
 .is-still .env-flap, .is-still .env-flap-open, .is-still .env-seal, .is-still .env-letter { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,7 +5,7 @@
   <meta charset="utf-8"><title>Галерея шаблонів</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kurale&amp;family=Caveat:wght@700&amp;family=Golos+Text:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="../assets/card.css">
-  <style>body{margin:0;display:grid;grid-template-columns:repeat(5,300px);gap:12px;padding:12px;background:#888}.box{height:560px}</style>
+  <style>body{margin:0;display:grid;grid-template-columns:repeat(7,300px);gap:12px;padding:12px;background:#888}.box{height:560px}</style>
 </head>
 <body>
 <script type="module">
@@ -15,10 +15,15 @@
   import { renderCard } from '../src/card.js';
   const q = new URLSearchParams(location.search);
   const lang = q.get('lang') ?? 'uk';
-  for (const themeIndex of [0, 1, 2]) for (const [id, { fields }] of Object.entries(TEMPLATES)) {
+  for (const themeIndex of q.has('t') ? [Number(q.get('t'))] : [0, 1, 2]) for (const [id, { fields }] of Object.entries(TEMPLATES)) {
     const payload = { ...CARD[lang].defaults[id], to: UI[lang].p_to, from: UI[lang].p_from, lang, theme: fields.find((f) => f.name === 'theme').values[themeIndex] };
     if (id === 'birthday') payload.age = [25, 7, 0][themeIndex];
     if (id === 'months') payload.count = [7, 12, 100][themeIndex];
+    if (q.has('hero')) payload.hero = q.get('hero');
+    if (q.has('cover')) payload.cover = CARD[lang].phrases.cover[q.get('cover')];
+    if (q.has('game')) payload.game = q.get('game');
+    if (q.has('effect')) payload.effect = q.get('effect');
+    if (q.has('motion')) payload.motion = q.get('motion');
     if (q.has('long')) payload.message = 'Дуже довге привітання. '.repeat(21);
     const box = document.createElement('div'); box.className = 'box'; document.body.append(box);
     renderCard(box, validateCard({ templateId: id, payload }).value, { revealed: q.get('stage') === 'final' });

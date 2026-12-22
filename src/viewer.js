@@ -50,7 +50,8 @@ async function load() {
   document.title = card.payload.title || UI[card.payload.lang].t_months;
   const holder = el('div', { class: 'viewer__card' });
   stage.replaceChildren(holder);
-  renderCard(holder, card, { onReveal: () => showOwnLink(card.payload.lang) });
+  renderCard(holder, card);
+  showOwnLink(card.payload.lang);
 }
 
 load();

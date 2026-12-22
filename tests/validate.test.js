@@ -59,3 +59,41 @@ test('кожен шаблон має мову, тему й ефект', () => {
     for (const name of ['to', 'from', 'message', 'lang', 'theme', 'effect']) assert.ok(names.includes(name));
   }
 });
+
+test('листівка без нових полів (зі старої бази) отримує типові значення', () => {
+  const { ok, value } = validateCard({ templateId: 'months', payload: { to: 'Оля', count: 7, message: 'Привіт' } });
+  assert.equal(ok, true);
+  assert.deepEqual([value.payload.hero, value.payload.motion, value.payload.game, value.payload.effect], ['none', 'drift', 'none', 'hearts']);
+});
+
+test('персонаж, рух і гра лише зі списку', () => {
+  const card = (extra) => ({ templateId: 'sorry', payload: { to: 'Оля', title: 'Вибач', message: 'Мир?', ...extra } });
+  assert.equal(validateCard(card({ hero: 'fox', motion: 'swirl', game: 'catch', effect: 'gems' })).ok, true);
+  for (const bad of [{ hero: '../../evil' }, { motion: 'x' }, { game: 1 }]) assert.equal(validateCard(card(bad)).ok, false);
+});
+
+test('у кожного варіанта є переклад і файл картинки', async () => {
+  const { existsSync } = await import('node:fs');
+  const { UI, CARD } = await import('../src/i18n.js');
+  const { TEMPLATES, HEROES } = await import('../assets/templates.js');
+  for (const [lang, ui] of Object.entries(UI)) {
+    assert.deepEqual(Object.keys(ui).sort(), Object.keys(UI.uk).sort(), lang);
+    assert.deepEqual(Object.keys(CARD[lang]).sort(), Object.keys(CARD.uk).sort(), lang);
+    for (const [id, { fields }] of Object.entries(TEMPLATES)) {
+      assert.equal(CARD[lang].phrases[id].length, 3);
+      assert.ok(CARD[lang].phrases.cover.every((x) => x.length <= 100));
+      assert.ok(ui[`t_${id}`] && CARD[lang].defaults[id], `${lang} ${id}`);
+      for (const f of fields.filter((x) => ['theme', 'hero', 'effect', 'motion', 'game'].includes(x.name))) {
+        for (const v of f.values) assert.ok(ui[`${f.name}_${v}`], `${lang} ${f.name}_${v}`);
+      }
+    }
+  }
+  for (const h of HEROES.slice(1)) assert.ok(existsSync(new URL(`../assets/characters/${h}.webp`, import.meta.url)), h);
+});
+
+test('ліміт у підписі збігається з лімітом сервера', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { GUEST_DAILY_LIMIT } = await import('../src/config.js');
+  const jsonc = readFileSync(new URL('../worker/wrangler.jsonc', import.meta.url), 'utf8');
+  assert.equal(Number(/"GUEST_DAILY_LIMIT": "(\d+)"/.exec(jsonc)[1]), GUEST_DAILY_LIMIT);
+});

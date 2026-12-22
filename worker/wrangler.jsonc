@@ -9,7 +9,8 @@
     "ALLOWED_ORIGINS": "https://matematik1.github.io",
     // Домени, на яких дозволено розв'язувати Turnstile
     "TURNSTILE_HOSTNAMES": "matematik1.github.io",
-    "GUEST_DAILY_LIMIT": "1",
+    // Тимчасово 3. Щоб повернути 1: тут, у src/config.js, і npm run deploy
+    "GUEST_DAILY_LIMIT": "3",
     "GUEST_TTL_DAYS": "30"
   },
   "d1_databases": [

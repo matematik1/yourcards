@@ -1,0 +1,156 @@
+// Міні-ігри перед листівкою. Кожну можна пропустити: гра не має ставати перешкодою.
+import { SPRITES, spriteUrl } from './effects.js';
+import { fill } from './i18n.js';
+import { el } from './dom.js';
+
+const PAIRS = ['red_heart', 'star', 'cherry_blossom', 'cupcake', 'butterfly', 'gem_stone'];
+const CATCH_GOAL = 7;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const shuffle = (list) => {
+  for (let i = list.length - 1; i > 0; i--) {
+    const k = Math.floor(Math.random() * (i + 1));
+    [list[i], list[k]] = [list[k], list[i]];
+  }
+  return list;
+};
+const picture = (name) => el('img', { src: spriteUrl(name), alt: '', width: 128, height: 128, draggable: 'false' });
+
+/**
+ * Екрани перед листівкою по черзі: перший екран (cover), далі гра (game).
+ * @param {('cover'|'game')[]} wanted які з них показувати
+ */
+export function addGates(ctx, wanted) {
+  const { p, root } = ctx;
+  const queue = [];
+  if (wanted.includes('cover') && p.cover) queue.push(cover);
+  if (wanted.includes('game') && p.game !== 'none') queue.push(game);
+  const behind = root.querySelectorAll('.card__inner, .frost');
+  const next = () => {
+    const gate = queue.shift();
+    behind.forEach((node) => { node.inert = Boolean(gate); });
+    gate?.(ctx, next);
+  };
+  next();
+}
+
+const timers = (cleanups) => (fn, ms) => {
+  const timer = setTimeout(fn, ms);
+  cleanups.push(() => clearTimeout(timer));
+};
+
+/** Додає екран і повертає функцію, що закриває його один раз. */
+function mount(ctx, gate, next) {
+  const later = timers(ctx.cleanups);
+  ctx.root.append(gate);
+  return () => {
+    if (gate.classList.contains('is-gone')) return;
+    gate.classList.add('is-gone');
+    later(() => gate.remove(), 500);
+    next();
+  };
+}
+
+function cover(ctx, next) {
+  const { p, t, heroImage } = ctx;
+  const hero = p.hero === 'none'
+    ? el('img', { class: 'hero', src: spriteUrl('love_letter'), alt: '', width: 128, height: 128, draggable: 'false' })
+    : heroImage(p.hero, '');
+  const yes = el('button', { class: 'card-btn', type: 'button', text: p.coverYes || t.shared.coverYes, onclick: () => close() });
+  const no = el('button', { class: 'card-btn card-btn--quiet', type: 'button', text: p.coverNo || t.shared.coverNo });
+  const choice = el('div', { class: 'choice' }, yes, no);
+  let refusals = 0;
+  // Відмова щоразу меншає, а згода росте; після четвертої лишається тільки згода
+  no.addEventListener('click', () => {
+    refusals += 1;
+    choice.style.setProperty('--refusals', refusals);
+    hero.getAnimations?.().forEach((a) => { a.currentTime = 0; });
+    if (refusals === 4) { no.remove(); yes.focus({ preventScroll: true }); }
+  });
+  const close = mount(ctx, el('section', { class: 'gate gate--cover' },
+    el('p', { class: 'card__to', text: p.to }), el('div', { class: 'gate__hero' }, hero), el('p', { class: 'gate__title', text: p.cover }), choice), next);
+}
+
+function game(ctx, next) {
+  const { p, t, cleanups } = ctx;
+  const later = timers(cleanups);
+  const heading = el('p', { class: 'gate__title', 'aria-live': 'polite' });
+  const field = el('div', { class: `gate__field gate__field--${p.game}` });
+  const gate = el('section', { class: 'gate' }, el('p', { class: 'card__to', text: p.to }), heading, field,
+    el('button', { class: 'gate__skip', type: 'button', text: t.skipGame, onclick: () => close() }));
+  const close = mount(ctx, gate, next);
+  (p.game === 'memory' ? memory : catching)({
+    p, t, heading, field, later, win: () => later(close, 650), isDone: () => gate.classList.contains('is-gone') || !gate.isConnected,
+  });
+}
+
+function memory({ t, heading, field, later, win }) {
+  heading.textContent = t.gameMemory;
+  let open = [];
+  let left = PAIRS.length;
+  let locked = false;
+
+  const flip = (tile, name) => {
+    if (locked || tile.classList.contains('is-open')) return;
+    tile.classList.add('is-open');
+    open.push({ tile, name });
+    if (open.length < 2) return;
+    const [a, b] = open;
+    open = [];
+    if (a.name === b.name) {
+      for (const { tile: matched } of [a, b]) { matched.classList.add('is-matched'); matched.disabled = true; }
+      if (--left === 0) win();
+      return;
+    }
+    locked = true;
+    later(() => {
+      a.tile.classList.remove('is-open');
+      b.tile.classList.remove('is-open');
+      locked = false;
+    }, 800);
+  };
+
+  field.append(...shuffle([...PAIRS, ...PAIRS]).map((name, i) => {
+    const tile = el('button', { class: 'tile', type: 'button', 'aria-label': fill(t.tile, { n: i + 1 }) },
+      el('span', { class: 'tile__inner' }, el('span', { class: 'tile__back' }), el('span', { class: 'tile__face' }, picture(name))));
+    tile.addEventListener('click', () => flip(tile, name));
+    return tile;
+  }));
+}
+
+function catching({ p, t, heading, field, later, win, isDone }) {
+  const names = SPRITES[p.effect] ?? SPRITES.hearts;
+  let caught = 0;
+  const show = () => { heading.textContent = fill(t.gameCatch, { n: caught, goal: CATCH_GOAL }); };
+
+  const spawn = () => {
+    if (isDone() || caught >= CATCH_GOAL) return;
+    if (field.childElementCount < 6) {
+      const item = el('button', { class: 'falling', type: 'button', 'aria-label': t.catchOne }, picture(names[Math.floor(Math.random() * names.length)]));
+      item.style.left = `${8 + Math.random() * 74}%`;
+      const grab = () => {
+        if (item.classList.contains('is-caught')) return;
+        item.classList.add('is-caught');
+        caught += 1;
+        show();
+        later(() => item.remove(), 260);
+        if (caught === CATCH_GOAL) win();
+      };
+      // pointerdown, бо рухому ціль складно влучити повним кліком
+      item.addEventListener('pointerdown', grab);
+      item.addEventListener('click', grab);
+      field.append(item);
+      if (reducedMotion.matches) {
+        item.style.top = `${10 + Math.random() * 70}%`;
+      } else {
+        const fall = item.animate(
+          [{ transform: 'translateY(-70px) rotate(-14deg)' }, { transform: `translateY(${field.clientHeight + 20}px) rotate(14deg)` }],
+          { duration: 3000 + Math.random() * 1400, easing: 'linear', fill: 'both' });
+        fall.onfinish = () => item.remove();
+      }
+    }
+    later(spawn, 520);
+  };
+  show();
+  spawn();
+}

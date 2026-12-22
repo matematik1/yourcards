@@ -3,7 +3,15 @@
 // Поле, якого тут немає, сервер не прийме.
 
 export const LANGS = ['uk', 'ru', 'en'];
-export const EFFECTS = ['hearts', 'confetti', 'snow', 'petals', 'none'];
+export const EFFECTS = [
+  'hearts', 'kisses', 'stars', 'gems', 'sakura', 'flowers', 'butterflies', 'balloons', 'sweets', 'confetti', 'snow', 'petals', 'none',
+];
+export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl'];
+export const GAMES = ['none', 'memory', 'catch'];
+export const HEROES = [
+  'none', 'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
+  'ninja', 'dragon', 'dino', 'alien', 'robot', 'astronaut', 'prince', 'princess', 'flamingo', 'whale',
+];
 export const MAX_MOMENTS = 12;
 
 const text = (name, max, extra = {}) => ({ name, type: 'text', max, ...extra });
@@ -12,10 +20,16 @@ const choice = (name, values, extra = {}) => ({ name, type: 'enum', values, defa
 
 const people = [text('to', 40, { required: true }), text('from', 40)];
 
-const look = (themes, effect) => [
+/** effects: найдоречніші для шаблону, вони стоять у списку першими; перша є типовою */
+const look = (themes, effects) => [
+  // Перший екран: без тексту cover його немає
+  text('cover', 100), text('coverYes', 20), text('coverNo', 20),
   choice('lang', LANGS),
   choice('theme', themes),
-  choice('effect', EFFECTS, { default: effect }),
+  choice('hero', HEROES),
+  choice('effect', [...effects, ...EFFECTS.filter((e) => !effects.includes(e))]),
+  choice('motion', MOTIONS),
+  choice('game', GAMES),
 ];
 
 export const TEMPLATES = {
@@ -26,7 +40,7 @@ export const TEMPLATES = {
       choice('unit', ['months', 'years', 'days']),
       { name: 'moments', type: 'list', maxItems: MAX_MOMENTS, max: 80 },
       multiline('message', 500, { required: true }),
-      ...look(['night', 'sunset', 'dawn'], 'hearts'),
+      ...look(['night', 'sunset', 'dawn'], ['hearts', 'kisses', 'stars', 'butterflies']),
     ],
   },
   birthday: {
@@ -35,7 +49,7 @@ export const TEMPLATES = {
       text('title', 60, { required: true }),
       { name: 'age', type: 'int', min: 0, max: 120, default: 0 },
       multiline('message', 500, { required: true }),
-      ...look(['lemon', 'berry', 'sky'], 'confetti'),
+      ...look(['lemon', 'berry', 'sky'], ['confetti', 'balloons', 'sweets', 'stars']),
     ],
   },
   love: {
@@ -45,7 +59,7 @@ export const TEMPLATES = {
       text('yes', 20, { required: true }),
       text('no', 20, { required: true }),
       multiline('message', 500, { required: true }),
-      ...look(['rose', 'cherry', 'lavender'], 'hearts'),
+      ...look(['rose', 'cherry', 'lavender'], ['hearts', 'kisses', 'sakura', 'gems']),
     ],
   },
   newyear: {
@@ -53,7 +67,7 @@ export const TEMPLATES = {
       ...people,
       text('title', 60, { required: true }),
       multiline('message', 500, { required: true }),
-      ...look(['frost', 'pine', 'mulled'], 'snow'),
+      ...look(['frost', 'pine', 'mulled'], ['snow', 'stars', 'gems', 'sweets']),
     ],
   },
   thanks: {
@@ -61,7 +75,23 @@ export const TEMPLATES = {
       ...people,
       text('title', 60, { required: true }),
       multiline('message', 500, { required: true }),
-      ...look(['meadow', 'poppy', 'cornflower'], 'petals'),
+      ...look(['meadow', 'poppy', 'cornflower'], ['petals', 'flowers', 'butterflies', 'stars']),
+    ],
+  },
+  flowers: {
+    fields: [
+      ...people,
+      text('title', 60, { required: true }),
+      multiline('message', 500, { required: true }),
+      ...look(['peach', 'fern', 'iris'], ['sakura', 'flowers', 'butterflies', 'petals']),
+    ],
+  },
+  sorry: {
+    fields: [
+      ...people,
+      text('title', 60, { required: true }),
+      multiline('message', 500, { required: true }),
+      ...look(['rain', 'dusk', 'moss'], ['hearts', 'butterflies', 'sakura', 'stars']),
     ],
   },
 };

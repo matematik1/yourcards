@@ -115,4 +115,59 @@ export const thanksArt = () => `
   <g class="env-seal"><circle class="f-accent" cx="180" cy="226" r="23"/><g transform="translate(180 223) scale(.46)"><path class="f-paper" d="${HEART}"/></g></g>
 </svg>`;
 
-export const ART = { months: monthsArt, birthday: birthdayArt, love: loveArt, newyear: newyearArt, thanks: thanksArt };
+/* Квітка стоїть у точці (0, 0) основою стебла: так її легко переставляти й нахиляти. */
+const tulip = (cls) => `<path class="s-stem" stroke-width="5" d="M0 0 C5 -30 -4 -60 0 -92"/><path class="f-stem" d="M0 -14 C22 -26 26 -52 22 -70 C6 -58 -1 -38 0 -14 Z"/>
+  <path class="${cls}" d="M-20 -122 C-12 -118 -9 -114 -7 -110 C-5 -118 -2 -124 0 -128 C2 -124 5 -118 7 -110 C9 -114 12 -118 20 -122 C25 -100 17 -84 0 -84 C-17 -84 -25 -100 -20 -122 Z"/><path class="petal-line" d="M-7 -110 C-9 -102 -7 -94 -3 -89 M7 -110 C9 -102 7 -94 3 -89"/>`;
+const mimosa = () => `<path class="s-stem" stroke-width="4.5" d="M0 0 C-4 -34 5 -70 0 -122 M-1 -58 C-12 -66 -18 -76 -21 -88 M1 -72 C12 -78 18 -88 21 -100"/>
+  ${[[0, -126, 10], [-10, -114, 8], [11, -112, 8.5], [-22, -92, 9.5], [-13, -83, 7], [-29, -80, 6.5], [22, -104, 9], [28, -92, 7], [14, -92, 7], [1, -102, 7.5]].map(([x, y, r]) => `<circle class="f-mimosa" cx="${x}" cy="${y}" r="${r}"/>`).join('')}`;
+const chamomile = () => `<path class="s-stem" stroke-width="4.5" d="M0 0 C-5 -30 4 -66 0 -98"/><path class="f-stem" d="M0 -22 C-20 -30 -26 -46 -24 -60 C-8 -54 0 -40 0 -22 Z"/>
+  <g transform="translate(0 -106)">${range(10).map((i) => `<ellipse class="f-petal" transform="rotate(${i * 36})" cy="-15" rx="5.6" ry="11"/>`).join('')}<circle class="f-flame" r="8.5"/></g>`;
+
+/** loose: де квітка росте на початку, vase: де стоїть у букеті. [x, y, нахил у градусах] */
+export const BOUQUET = [
+  { draw: () => tulip('f-tulip'), loose: [26, 292, -7], vase: [170, 236, -34] },
+  { draw: () => tulip('f-tulip2'), loose: [332, 294, 6], vase: [190, 236, 34] },
+  { draw: mimosa, loose: [66, 306, 3], vase: [175, 230, -17] },
+  { draw: chamomile, loose: [276, 308, -4], vase: [186, 230, 18] },
+  { draw: () => tulip('f-tulip'), loose: [106, 316, -5], vase: [180, 218, 1] },
+];
+
+export const flowersArt = () => `
+<svg viewBox="0 0 360 330" aria-hidden="true">
+  <path class="f-ground" d="M-500 284 C-200 262 40 290 180 280 C320 270 560 292 860 276 V1200 H-500 Z"/>
+  <ellipse class="vase-shadow" cx="182" cy="303" rx="52" ry="8"/>
+  ${BOUQUET.map(({ draw, vase: [x, y, r] }, i) => `<g class="bloom" data-bloom="${i}" transform="translate(${x} ${y}) rotate(${r})">${draw()}</g>`).join('')}
+  <path class="f-vase" d="M150 192 H210 C213 192 214 195 213 198 C208 214 224 232 224 262 C224 290 212 304 196 304 H164 C148 304 136 290 136 262 C136 232 152 214 147 198 C146 195 147 192 150 192 Z"/>
+  <path class="s-vase" stroke-width="5" d="M142 246 C154 254 166 238 180 246 C194 254 206 238 218 246 M139 264 C153 272 166 256 180 264 C194 272 207 256 221 264"/>
+</svg>`;
+
+const DROPS = [[62, 128], [96, 170], [40, 214], [84, 246], [128, 124], [250, 130], [286, 176], [318, 220], [268, 236], [322, 132], [28, 160], [226, 118]];
+
+export const sorryArt = () => `
+<svg viewBox="0 0 360 320" aria-hidden="true">
+  <path class="f-ground" d="M-500 278 C-200 262 40 284 180 276 C320 268 560 286 860 272 V1200 H-500 Z"/>
+  <g class="sun"><circle class="f-flame" cx="262" cy="62" r="34"/><path class="s-flame" stroke-width="7" d="M262 12 V2 M262 122 V112 M312 62 H322 M202 62 H212 M297 27 L304 20 M220 104 L227 97 M297 97 L304 104 M220 20 L227 27"/></g>
+  <g class="drops">${DROPS.map(([x, y], i) => `<path class="drop drop-${i % 3}" d="M${x} ${y} l-5 17"/>`).join('')}</g>
+  <g class="cloud"><path class="f-cloud" d="M104 96 C74 96 66 58 98 54 C98 26 140 16 154 38 C172 16 214 24 214 52 C252 48 262 94 224 96 Z"/></g>
+  <g class="kitty"><ellipse class="cat-shadow" cx="180" cy="292" rx="88" ry="10"/>
+  <path class="s-fur tail" stroke-width="20" d="M232 276 C282 282 288 238 262 228"/>
+  <path class="f-fur" d="M112 292 C104 236 136 196 180 196 C224 196 256 236 248 292 Z"/>
+  <path class="f-paper" d="M152 292 C146 256 160 232 180 232 C200 232 214 256 208 292 Z"/>
+  <path class="s-stripe" stroke-width="6" d="M118 250 C126 252 132 254 137 258 M116 270 C124 271 130 272 135 275 M242 250 C234 252 228 254 223 258 M244 270 C236 271 230 272 225 275"/>
+  <g class="cat-head">
+    <g class="ear-l"><path class="f-fur" d="M124 150 L112 100 L160 124 Z"/><path class="f-blush2" d="M127 137 L122 113 L145 125 Z"/></g>
+    <g class="ear-r"><path class="f-fur" d="M236 150 L248 100 L200 124 Z"/><path class="f-blush2" d="M233 137 L238 113 L215 125 Z"/></g>
+    <path class="f-fur" d="M180 114 C222 114 250 138 250 170 C250 202 220 218 180 218 C140 218 110 202 110 170 C110 138 138 114 180 114 Z"/>
+    <path class="s-stripe" stroke-width="6" d="M180 118 V136 M163 121 L166 134 M197 121 L194 134"/>
+    <ellipse class="f-paper" cx="180" cy="194" rx="27" ry="19"/>
+    <circle class="f-blush2" cx="130" cy="190" r="9"/><circle class="f-blush2" cx="230" cy="190" r="9"/>
+    <g class="face-sad"><path class="s-dark" stroke-width="5" d="M134 152 L154 144 M226 152 L206 144"/><circle class="f-dark" cx="149" cy="170" r="11"/><circle class="f-dark" cx="211" cy="170" r="11"/><circle class="f-paper" cx="153" cy="166" r="4"/><circle class="f-paper" cx="215" cy="166" r="4"/><path class="s-dark" stroke-width="4" d="M169 206 C173 198 187 198 191 206"/><path class="f-tear" d="M140 184 C147 193 147 201 140 202 C133 201 133 193 140 184 Z"/></g>
+    <g class="face-happy"><path class="s-dark" stroke-width="5" d="M137 172 C141 160 157 160 161 172 M199 172 C203 160 219 160 223 172"/><path class="s-dark" stroke-width="4" d="M166 197 C168 206 178 206 180 197 C182 206 192 206 194 197"/></g>
+    <path class="f-accent" d="M173 184 H187 C188 190 184 193 180 194 C176 193 172 190 173 184 Z"/>
+  </g>
+  <ellipse class="f-fur" cx="158" cy="288" rx="19" ry="11"/><ellipse class="f-fur" cx="202" cy="288" rx="19" ry="11"/></g>
+</svg>`;
+
+export const ART = {
+  months: monthsArt, birthday: birthdayArt, love: loveArt, newyear: newyearArt, thanks: thanksArt, flowers: flowersArt, sorry: sorryArt,
+};

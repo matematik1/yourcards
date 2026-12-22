@@ -17,11 +17,14 @@ card.html  ──GET /api/cards/:id─▶       │
 | `index.html`, `src/app.js` | конструктор |
 | `card.html`, `src/viewer.js` | сторінка отримувача |
 | `src/card.js`, `src/effects.js` | рендер листівки та анімації, спільні для прев'ю й отримувача |
+| `src/games.js` | екрани перед листівкою: перший екран і міні-ігри |
+| `src/qr.js`, `src/vendor/uqr.js` | QR-код посилання (бібліотека uqr, MIT) |
 | `src/db.js`, `src/config.js` | запити до API та публічні налаштування |
 | `src/i18n.js` | тексти українською, російською та англійською |
 | `src/validate.js` | перевірка даних, спільна для браузера і Worker |
 | `assets/templates.js` | whitelist шаблонів, полів, тем і лімітів довжини |
 | `assets/art.js`, `assets/card.css` | ілюстрації та кольорові теми |
+| `assets/characters/`, `assets/emoji/` | персонажі та смайлики Fluent Emoji (Microsoft, MIT, текст ліцензії в `assets/LICENSE-fluent-emoji.txt`) |
 | `worker/` | API, міграції D1, налаштування Cloudflare |
 
 База D1, а не KV: денний ліміт потребує атомарного лічильника, якого KV не має.
@@ -30,12 +33,14 @@ card.html  ──GET /api/cards/:id─▶       │
 
 - Turnstile перевіряється на сервері, токен одноразовий.
 - До 5 спроб створення на хвилину з однієї IP (Rate Limiting binding).
-- Одна листівка на добу з однієї IP. У базі лежить HMAC адреси, а не сама адреса, і зберігається до трьох діб.
+- Обмежена кількість листівок на добу з однієї IP (зараз 3). У базі лежить HMAC адреси, а не сама адреса, і зберігається до трьох діб.
 - `templateId` і всі поля лише з whitelist, невідомі поля відхиляються, тіло запиту до 16 КБ.
 - Запити з чужих `Origin` отримують 403.
 - Користувацький текст потрапляє на сторінку тільки через `textContent`, додатково стоїть CSP.
 
-Мобільні оператори часто дають одну IP багатьом людям. Якщо користувачі скаржитимуться на ліміт, збільш `GUEST_DAILY_LIMIT` у `worker/wrangler.jsonc`.
+Мобільні оператори часто дають одну IP багатьом людям. Якщо користувачі скаржитимуться на ліміт, збільш ліміт.
+
+Щоб змінити ліміт, постав однакове число `GUEST_DAILY_LIMIT` у `worker/wrangler.jsonc` і `src/config.js`, запуш і виконай `npm run deploy` у `worker/`.
 
 ## Локальний запуск
 
@@ -52,7 +57,8 @@ npm run dev
 В іншому терміналі з кореня: `npm start`, далі http://localhost:8080.
 
 Тести: `npm test` (валідація) і `npm run test:api` (потрібен запущений Worker).
-Усі шаблони поруч: http://localhost:8080/tests/gallery.html, параметри `?stage=final&lang=en&long`.
+Усі шаблони поруч: http://localhost:8080/tests/gallery.html, параметри `?stage=final&lang=en&long&t=0&hero=fox&effect=stars&motion=swirl&game=memory&cover=0`.
+Сайт у розмірі телефона: http://localhost:8080/tests/phone.html?u=/index.html
 
 ## Деплой Worker
 
@@ -75,7 +81,7 @@ npm run deploy
 1. Опиши поля й теми в `assets/templates.js`.
 2. Намалюй SVG в `assets/art.js` і додай теми в `assets/card.css`.
 3. Додай сцену в `SCENES` у `src/card.js`.
-4. Додай тексти трьома мовами в `src/i18n.js`: назву `t_<id>`, теми `theme_<id>`, `defaults`.
+4. Додай тексти трьома мовами в `src/i18n.js`: назву `t_<id>`, теми `theme_<id>`, `defaults`, `phrases`.
 5. Задеплой Worker: він тримає власну копію whitelist.
 
 ## Далі

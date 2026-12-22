@@ -10,7 +10,9 @@
   <meta property="og:description" content="Обери марку, напиши кілька слів і надішли посилання.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://matematik1.github.io/yourcards/assets/og.png">
-  <meta name="theme-color" content="#d5e3f4">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#d5e3f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121936" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,9 +36,12 @@
     <div class="stamps" id="stamps" role="radiogroup"></div>
 
     <div class="desk">
-      <section class="preview">
+      <section class="preview" id="preview-panel" aria-labelledby="preview-title">
         <div class="preview__bar">
-          <h2 data-t="preview">Перегляд</h2>
+          <button class="preview__back" id="preview-close" type="button">
+            <svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path d="M12.5 3.5 L6 10 L12.5 16.5"/></svg>
+          </button>
+          <h2 id="preview-title" data-t="preview">Перегляд</h2>
           <div class="toggle" id="stage" role="group">
             <button type="button" data-stage-btn="intro" data-t="stageIntro">Початок</button>
             <button type="button" data-stage-btn="final" data-t="stageFinal">Фінал</button>
@@ -47,6 +52,7 @@
 
       <form class="sheet" id="form" novalidate>
         <fieldset><legend data-t="words">Слова</legend><div class="fields" id="fields-words"></div></fieldset>
+        <fieldset><legend data-t="coverTitle">Перший екран</legend><p class="fields__lead" data-t="coverLead"></p><div class="fields" id="fields-cover"></div></fieldset>
         <fieldset><legend data-t="lookTitle">Вигляд</legend><div class="fields" id="fields-look"></div></fieldset>
         <div class="send">
           <div id="captcha"></div>
@@ -64,13 +70,20 @@
     </section>
   </main>
 
+  <div class="dock" id="dock">
+    <button class="btn btn--plain" id="preview-open" type="button" data-t="previewOpen">Перегляд</button>
+    <button class="btn" id="dock-submit" type="submit" form="form" data-t="create">Створити посилання</button>
+  </div>
+
   <dialog class="done" id="done" aria-labelledby="done-title">
     <h2 id="done-title" data-t="doneTitle">Листівка готова</h2>
     <p id="done-text"></p>
+    <div class="done__qr" id="done-qr" role="img"></div>
     <input id="done-link" type="text" readonly>
     <div class="done__actions">
       <button class="btn" id="done-copy" type="button" data-t="copy">Скопіювати посилання</button>
       <button class="btn btn--plain" id="done-share" type="button" data-t="share" hidden>Поділитися</button>
+      <button class="btn btn--plain" id="done-qr-save" type="button" data-t="qrSave">Зберегти QR-код</button>
       <a class="btn btn--plain" id="done-open" target="_blank" rel="noopener" data-t="open">Відкрити листівку</a>
     </div>
     <button class="done__close" id="done-close" type="button">

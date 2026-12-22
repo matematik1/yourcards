@@ -2,6 +2,7 @@
 // Кожен запуск бере випадкові IP, тож базу чистити не треба.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { GUEST_DAILY_LIMIT as LIMIT } from '../src/config.js';
 
 const API = process.env.API_URL ?? 'http://localhost:8787';
 const ORIGIN = 'http://localhost:8080';
@@ -26,7 +27,7 @@ test('створення, читання і денний ліміт', async () =
   assert.equal(created.status, 201);
   assert.equal(created.headers.get('Access-Control-Allow-Origin'), ORIGIN);
   const { id, expiresAt, remaining } = await created.json();
-  assert.equal(remaining, 0);
+  assert.equal(remaining, LIMIT - 1);
   assert.match(id, /^[2-9a-z]{7}$/);
   assert.ok(Math.abs(expiresAt - (Date.now() / 1000 + 30 * 86400)) < 60);
 
@@ -34,16 +35,18 @@ test('створення, читання і денний ліміт', async () =
   assert.equal(read.status, 200);
   assert.equal((await read.json()).payload.message, '<img src=x onerror=alert(1)>');
 
-  const second = await post(card(), `2001:db8:${run}:1:ffff::9`); // та сама /64
-  assert.equal(second.status, 429);
-  const body = await second.json();
+  // Інші адреси тієї самої /64 рахуються як один гість
+  for (let i = 1; i < LIMIT; i++) assert.equal((await post(card(), `2001:db8:${run}:1:ffff::${i}`)).status, 201);
+  const over = await post(card(), `2001:db8:${run}:1:ffff::9`);
+  assert.equal(over.status, 429);
+  const body = await over.json();
   assert.equal(body.error, 'daily_limit');
   assert.ok(body.resetAt > Date.now() / 1000);
 });
 
-test('два одночасні запити дають одну листівку', async () => {
-  const statuses = (await Promise.all([post(card(), ip(2)), post(card(), ip(2))])).map((r) => r.status);
-  assert.deepEqual(statuses.sort(), [201, 429]);
+test('одночасні запити не обходять ліміт', async () => {
+  const statuses = (await Promise.all(Array.from({ length: LIMIT + 1 }, () => post(card(), ip(2))))).map((r) => r.status);
+  assert.deepEqual(statuses.sort(), [...Array(LIMIT).fill(201), 429]);
 });
 
 test('чужий Origin, відсутній Origin і preflight', async () => {
