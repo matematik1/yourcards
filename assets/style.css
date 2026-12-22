@@ -15,6 +15,19 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; color-scheme: light dark; }
+
+/* Свій повзунок прокрутки: тонкий, заокруглений, у кольорах теми, без стрілок */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 48px; border: 3px solid transparent; border-radius: 6px; background: var(--line) content-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--text-soft); }
+::-webkit-scrollbar-button { display: none; }
+html::-webkit-scrollbar-track { background: var(--ground); }
+.done::-webkit-scrollbar-track { margin-block: 26px; }
+textarea::-webkit-scrollbar-track { margin-block: 8px; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+}
 body { margin: 0; background: var(--ground); color: var(--text); font: 400 17px/1.5 'Golos Text', system-ui, sans-serif; }
 h1, h2, p, ul, ol, fieldset { margin: 0; padding: 0; }
 button, input, textarea { font: inherit; color: inherit; }
