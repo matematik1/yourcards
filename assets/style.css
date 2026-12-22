@@ -78,13 +78,16 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Кроки: перший стоїть просто на тлі, бо марки білі */
 .sheet--bare { background: none; padding: 0; overflow: visible; }
 .sheet--bare::before { display: none; }
-.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 -14px 28px; }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 -8px 28px; }
 .sheet--bare .steps { margin-top: 4px; }
-.steps button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 16px; background: none; font-size: 14px; cursor: pointer; }
+.steps button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 44px; padding: 10px 8px; border: 0; border-radius: 16px; background: none; font-size: 14px; cursor: pointer; }
 .steps button:hover { background: var(--hover); }
 .steps__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); font-size: 13.5px; font-weight: 600; line-height: 1; }
 .steps .is-done .steps__n { border-color: transparent; background: var(--plain); }
 .steps [aria-current] { font-weight: 600; } .steps [aria-current] .steps__n { border-color: transparent; background: var(--on); color: var(--on-text); }
+/* Вужче вікно: менший відступ усередині, а далі лишаються самі номери, щоб кроки стояли в один рядок */
+@media (max-width: 1240px) { .steps { gap: 8px 16px; margin-inline: -6px; } .steps button { padding-inline: 6px; } }
+@media (max-width: 1150px) { .steps { flex-wrap: nowrap; justify-content: space-between; gap: 0; margin-inline: -9px; } .steps button { padding: 9px; border-radius: 50%; } .steps__name { display: none; } }
 .wizard { display: flex; justify-content: space-between; gap: 12px; margin-top: 36px; }
 .wizard .btn:last-child { margin-left: auto; min-width: 180px; }
 
