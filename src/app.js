@@ -23,13 +23,13 @@ const store = {
 
 const SHARED = ['to', 'from', 'lang']; // спільні для всіх шаблонів
 const COVER = ['cover', 'coverYes', 'coverNo'];
-const FINAL_FIELDS = ['message', 'from', 'bouquet']; // видно лише у фіналі
+const FINAL_FIELDS = ['message', 'from', 'bouquet', 'vase', 'greens']; // видно лише у фіналі
 
 /* Кроки створення. Поля, яких тут немає, стоять на кроці «Слова». */
 const STEP_FIELDS = {
   moments: ['count', 'unit', 'moments'],
   question: ['title', 'yes', 'no'],
-  bouquet: ['bouquet'],
+  bouquet: ['vase', 'greens', 'bouquet'],
   hero: ['hero'],
   look: ['theme', 'effect', 'motion'],
   surprise: [...COVER, 'game'],
@@ -41,6 +41,8 @@ const stepsOf = (id) => ['occasion', OWN_STEP[id], 'words', 'hero', 'look', 'sur
 let ui = LANGS.includes(store.get('yc_ui')) ? store.get('yc_ui') : browserLang();
 const draft = { templateId: 'months', shared: {}, edits: {}, ...store.get('yc_draft', {}) };
 if (!TEMPLATE_IDS.includes(draft.templateId)) draft.templateId = 'months';
+if (!draft.ownLang) delete draft.shared.lang; // чернетки з часів, коли мова листівки не йшла за мовою сайту
+draft.ownLang = true;
 let stage = 'intro';
 let step = 'occasion';
 let current = null;
@@ -62,6 +64,10 @@ function valueOf(field) {
     return CUSTOM_HEROES.includes(hero) ? photo?.kind ?? field.default : hero;
   }
   const source = SHARED.includes(field.name) ? draft.shared : draft.edits[draft.templateId];
+  // Чернетка могла зберегти квітку, якої вже немає
+  if (field.type === 'flowers' && source?.[field.name]) {
+    return source[field.name].map((id) => field.replaced[id] ?? id).filter((id) => field.values.includes(id));
+  }
   return source?.[field.name] ?? CARD[cardLang()].defaults[draft.templateId][field.name] ?? CARD[cardLang()].shared[field.name] ?? field.default ?? (field.type === 'list' ? [] : '');
 }
 
@@ -126,9 +132,10 @@ function buildStamps() {
   }));
 }
 
-const postmark = () => svg(`<svg class="postmark" viewBox="0 0 150 90" aria-hidden="true">
-  <circle cx="45" cy="45" r="38"/><circle cx="45" cy="45" r="27"/><path d="M31 45 l9 10 l19 -21"/>
-  <path d="M88 24 q8 -7 16 0 t16 0 t16 0 M90 38 q8 -7 16 0 t16 0 t16 0 M90 52 q8 -7 16 0 t16 0 t16 0 M88 66 q8 -7 16 0 t16 0 t16 0"/></svg>`);
+const MARK = `<circle cx="45" cy="45" r="38"/><circle cx="45" cy="45" r="27"/><path d="M31 45 l9 10 l19 -21"/>
+  <path d="M88 24 q8 -7 16 0 t16 0 t16 0 M90 38 q8 -7 16 0 t16 0 t16 0 M90 52 q8 -7 16 0 t16 0 t16 0 M88 66 q8 -7 16 0 t16 0 t16 0"/>`;
+// Біла підкладка відділяє штамп від будь-якого малюнка під ним
+const postmark = () => svg(`<svg class="postmark" viewBox="0 0 150 90" aria-hidden="true"><g class="postmark__halo">${MARK}</g><g>${MARK}</g></svg>`);
 
 function choose(id) {
   draft.templateId = id;
@@ -308,7 +315,7 @@ async function pickPhoto(field, input) {
 
 function buildChoice(field) {
   if (field.name === 'hero') return buildHeroes(field);
-  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), game: (v) => t(`game_${v}`) };
+  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), vase: (v) => t(`vase_${v}`), greens: (v) => t(`greens_${v}`), game: (v) => t(`game_${v}`) };
   const options = field.values.map((value) => {
     const input = el('input', {
       type: 'radio', name: `r-${field.name}`, value, checked: value === valueOf(field),
@@ -317,6 +324,7 @@ function buildChoice(field) {
         if (field.name === 'lang') buildForm(); // готові тексти міняють мову
         if (field.name === 'lang') $('panels').querySelector(`[name="r-lang"][value="${value}"]`).focus();
         if (field.name === 'theme') document.querySelectorAll('.option--bouquet .option__face, .stepper').forEach((n) => { n.dataset.theme = value; });
+        if (field.name === 'vase' || field.name === 'greens') { stage = 'final'; $('panels').querySelector('[data-field="bouquet"]').replaceWith(buildField(fieldsOf().find((f) => f.name === 'bouquet'))); }
         if (field.name === 'game' && value !== 'none') stage = 'intro';
         paint({ still: !['effect', 'motion', 'game'].includes(field.name) });
       },
@@ -325,6 +333,10 @@ function buildChoice(field) {
     const swatch = icon
       ? el('img', { class: 'option__icon', src: spriteUrl(icon), alt: '', width: 128, height: 128 })
       : field.name === 'theme' && el('span', { class: 'swatch', 'data-theme': value, 'aria-hidden': 'true' });
+    if (field.name === 'vase') {
+      return el('label', { class: 'option option--bouquet' }, input,
+        el('span', { class: 'option__face', 'data-theme': valueOf(fieldsOf().find((f) => f.name === 'theme')) }, svg(bouquetArt({ bouquet: [], vase: value, greens: 'leaves' })), el('span', { text: t(`vase_${value}`) })));
+    }
     return el('label', { class: 'option' }, input, el('span', { class: 'option__face' }, swatch, el('span', { text: names[field.name](value) })));
   });
   return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor(field.name) }), el('div', { class: 'options' }, ...options)];
@@ -361,7 +373,7 @@ function buildBouquet(field) {
   const presets = Object.entries(BOUQUETS).map(([id, flowers]) => {
     const input = el('input', { type: 'radio', name: 'r-bouquet', value: id, onchange: () => change([...flowers]) });
     return { id, input, node: el('label', { class: 'option option--bouquet' }, input,
-      el('span', { class: 'option__face', 'data-theme': theme }, svg(bouquetArt(flowers)), el('span', { text: t(`bouquet_${id}`) }))) };
+      el('span', { class: 'option__face', 'data-theme': theme }, svg(bouquetArt({ bouquet: flowers, vase: valueOf({ name: 'vase', default: 'classic' }), greens: valueOf({ name: 'greens', default: 'lush' }) })), el('span', { text: t(`bouquet_${id}`) }))) };
   });
   const steppers = FLOWERS.map((id) => {
     const name = t(`flower_${id}`);
@@ -496,7 +508,7 @@ const linkTo = (id) => new URL(`card.html?id=${encodeURIComponent(id)}`, locatio
 // М'яка перевірка для зручності. Справжній ліміт рахує сервер.
 const blockedUntil = () => {
   // Якщо ліміт змінили, старе обмеження в браузері більше не діє
-  const { until, limit } = store.get('yc_limit', {});
+  const { until, limit } = store.get('yc_day', {});
   return limit === GUEST_DAILY_LIMIT && until > Date.now() / 1000 ? until : 0;
 };
 
@@ -504,7 +516,7 @@ function paintLimit() {
   const until = blockedUntil();
   for (const button of submits) {
     const last = step === 'send';
-    button.disabled = last && (sending || until > 0);
+    button.disabled = last && sending; // памʼять браузера лише підказує про ліміт, рішення за сервером
     button.textContent = t(!last ? 'stepNext' : sending ? 'creating' : 'create');
   }
   $('limit').hidden = !until;
@@ -539,12 +551,12 @@ async function submit(event) {
     const result = await createCard(templateId, payload, captcha.token, CUSTOM_HEROES.includes(payload.hero) ? photo.blob : null);
     const cards = store.get('yc_cards', []);
     store.set('yc_cards', [{ id: result.id, key: result.key, templateId, to: payload.to, hero: payload.hero, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
-    if (result.remaining === 0) store.set('yc_limit', { until: result.resetAt, limit: GUEST_DAILY_LIMIT });
+    store.set('yc_day', result.remaining === 0 ? { until: result.resetAt, limit: GUEST_DAILY_LIMIT } : {});
     paintMine();
     showDone({ ...result, templateId, to: payload.to, hero: payload.hero, photoUrl: photo?.url });
   } catch (err) {
     if (err.code === 'daily_limit') {
-      store.set('yc_limit', { until: err.details.resetAt, limit: GUEST_DAILY_LIMIT });
+      store.set('yc_day', { until: err.details.resetAt, limit: GUEST_DAILY_LIMIT });
       $('note').scrollIntoView({ block: 'center' });
     }
     else if (err.code === 'validation') showFieldErrors(err.details.fields);
@@ -568,11 +580,13 @@ function paintQr(style) {
       el('span', { class: 'qr-style__dot', 'data-qr': id }))));
 }
 
+const COVERS = ['photo', 'chibi', 'pepper', 'kiki', 'saffron', 'coriander', 'magmah']; // квадратні: у QR заповнюють коло
+
 function showDone({ id, expiresAt, templateId, to, hero: saved = 'none', photoUrl }) {
   const hero = REPLACED_HEROES[saved] ?? saved;
   const url = linkTo(id);
   const custom = CUSTOM_HEROES.includes(hero);
-  qr = { url, name: to, cover: ['photo', 'chibi', 'pepper'].includes(hero), hero: custom && photoUrl ? photoUrl : custom || hero === 'none' ? spriteUrl('love_letter') : heroUrl(hero) };
+  qr = { url, name: to, cover: COVERS.includes(hero), hero: custom && photoUrl ? photoUrl : custom || hero === 'none' ? spriteUrl('love_letter') : heroUrl(hero) };
   paintQr(STYLE_FOR[templateId]);
   $('done-text').textContent = fill(t('doneText'), { date: formatDate(expiresAt, DATE) });
   $('done-link').value = url;
@@ -602,8 +616,10 @@ function paintMine() {
       el('a', { href: linkTo(c.id), text: `${t(`t_${c.templateId}`)}: ${c.to}` }),
       el('span', { text: fill(t('until'), { date: formatDate(c.expiresAt, DATE) }) }),
       el('button', { class: 'link-btn', type: 'button', text: t('showLink'), onclick: () => showDone(c) }),
-      // У листівок, створених раніше, ключа немає, тож і видалити їх звідси не можна
-      ...(c.key ? [el('button', { class: 'link-btn link-btn--danger', type: 'button', text: t('remove'), onclick: () => ask(row, c, usual) })] : []));
+      // У листівок, створених раніше, ключа немає: їх можна лише прибрати з цього списку
+      c.key
+        ? el('button', { class: 'link-btn link-btn--danger', type: 'button', text: t('remove'), onclick: () => ask(row, c, usual) })
+        : el('button', { class: 'link-btn', type: 'button', text: t('unlist'), onclick: () => { store.set('yc_cards', store.get('yc_cards', []).filter((x) => x.id !== c.id)); paintMine(); } }));
     usual();
     return row;
   }));
@@ -646,6 +662,8 @@ function buildLangs() {
 
 function setUi(lang) {
   ui = lang;
+  delete draft.shared.lang; // листівка йде за мовою сайту, доки її не вибрали окремо
+  store.set('yc_draft', draft);
   store.set('yc_ui', lang);
   paintUi();
   $('ui-langs').querySelector(`[lang="${lang}"]`).focus();

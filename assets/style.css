@@ -62,8 +62,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .stamp:hover .stamp__body { transform: translateY(-4px); }
 .stamp:has(:checked) .stamp__body { transform: rotate(-2.5deg); }
 .stamp:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 4px; }
-.postmark { position: absolute; right: -16px; bottom: 24px; width: 116px; fill: none; stroke: var(--navy); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; pointer-events: none; }
-.stamp:has(:checked) .postmark { opacity: .88; transform: rotate(-13deg); animation: postmark .28s cubic-bezier(.3, 0, .6, 1); }
+.postmark { position: absolute; right: -18px; bottom: 50px; width: 116px; overflow: visible; fill: none; stroke: var(--stamp-red); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; pointer-events: none; }
+.stamp:has(:checked) .postmark { opacity: 1; transform: rotate(-13deg); animation: postmark .28s cubic-bezier(.3, 0, .6, 1); }
+.postmark__halo { stroke: #fff; stroke-width: 9; }
 @keyframes postmark { from { transform: rotate(-4deg) scale(1.8); opacity: 0; } }
 
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 48px; align-items: start; }
@@ -184,7 +185,7 @@ main { padding-bottom: 80px; }
 [data-qr='post'] { background: linear-gradient(135deg, #dfeaf8, #93b7ea, #4c70c6); }
 .foot { margin-top: 40px; font-size: 15px; } .foot a, .credits a { color: inherit; }
 .credits { max-width: 860px; } .credits h1 { font: 400 40px/1.1 'Kurale', serif; margin: 24px 0 12px; }
-.credits ul { list-style: none; margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; }
+.credits ul { list-style: none; margin: 26px 0 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; }
 .credits li { display: flex; gap: 14px; align-items: center; font-size: 15px; line-height: 1.45; } .credits img { width: 76px; height: 76px; flex: none; } .credits strong { display: block; font-size: 17px; }
 .done::before { content: ''; position: absolute; inset: 0 0 auto; height: 10px; background: repeating-linear-gradient(135deg, var(--stamp-red) 0 16px, var(--white) 16px 32px, var(--stripe-2) 32px 48px, var(--white) 48px 64px); }
 .done::backdrop { background: rgb(27 42 92 / .55); }

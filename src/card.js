@@ -331,13 +331,13 @@ function flowers(ctx) {
   const { p, t, inner, art, body, cleanups } = ctx;
   const drawing = art.querySelector('svg');
   const blooms = [...art.querySelectorAll('.bloom')];
-  const spots = bouquetSpots(blooms.length);
+  const spots = bouquetSpots(p.bouquet, p.vase);
   let left = blooms.length;
 
   blooms.forEach((bloom, i) => {
     for (const place of ['loose', 'vase']) {
-      const [x, y, r, s] = spots[i][place];
-      bloom.style.setProperty(`--to-${place}`, `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`);
+      const [x, y, r] = spots[i][place];
+      bloom.style.setProperty(`--to-${place}`, `translate(${x}px, ${y}px) rotate(${r}deg)`);
     }
     bloom.classList.add('is-loose');
   });
@@ -397,11 +397,12 @@ function flowers(ctx) {
   };
 
   const buttons = blooms.map((_, i) => {
-    const [x, y, , s] = spots[i].loose;
+    const { loose: [x, y], width, height } = spots[i];
     const button = el('button', { class: 'bloom-btn', type: 'button', 'aria-label': fill(t.flower, { n: i + 1 }) });
     button.style.setProperty('--fx', x / 360);
-    button.style.setProperty('--fy', (y - 66 * s) / 330);
-    button.style.setProperty('--fs', s);
+    button.style.setProperty('--fy', (y - height / 2) / 330);
+    button.style.setProperty('--fw', Math.max(width, 44) / 360);
+    button.style.setProperty('--fh', height / 330);
     drag(button, i);
     return button;
   });

@@ -10,27 +10,33 @@ export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl'];
 export const GAMES = ['none', 'memory', 'catch'];
 export const HEROES = [
   'none', 'photo', 'sticker',
-  'miku', 'catgirl', 'moongirl', 'witch', 'elf', 'angel', 'hunter', 'samurai', 'pirate', 'critter',
-  'pepper', 'wikitan', 'commonstan', 'chibi', 'eileen', 'godette', 'konqi',
+  'miku', 'rin', 'len', 'luka', 'kaito', 'meiko', 'saffron', 'coriander', 'magmah', 'kiki',
+  'pepper', 'wikitan', 'commonstan', 'chibi', 'eileen', 'godette', 'konqi', 'katie',
   'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
   'ninja', 'dragon', 'dino', 'alien', 'robot', 'astronaut', 'prince', 'princess', 'flamingo', 'whale',
 ];
 /** Герої, яких більше немає: у старих листівках їх заступають нові. */
-export const REPLACED_HEROES = { carrot: 'catgirl', renderchan: 'angel', newsboy: 'samurai' };
+export const REPLACED_HEROES = {
+  carrot: 'pepper', renderchan: 'luka', newsboy: 'len', catgirl: 'rin', moongirl: 'rin', witch: 'magmah',
+  elf: 'luka', angel: 'rin', hunter: 'kaito', samurai: 'len', pirate: 'magmah', critter: 'kiki',
+};
 /** Своя картинка: фото в рамці або вирізаний персонаж без тла. Файл іде окремо від payload. */
 export const CUSTOM_HEROES = ['photo', 'sticker'];
 export const MAX_MOMENTS = 12;
 
-export const FLOWERS = ['tulip', 'blush', 'rose', 'peony', 'sunflower', 'chamomile', 'cornflower', 'poppy', 'mimosa'];
+export const FLOWERS = ['tulip', 'blush', 'rose', 'peony', 'sunflower', 'chamomile', 'cornflower', 'poppy', 'goldenrod', 'gerbera', 'aster'];
+export const REPLACED_FLOWERS = { mimosa: 'goldenrod' };
+export const VASES = ['classic', 'jug', 'glass', 'basket', 'kraft', 'tissue'];
+export const GREENS = ['lush', 'leaves', 'none'];
 export const MAX_FLOWERS = 11;
 /** Готові букети. Кількість завжди непарна: парну не дарують, і перевірка її не пропустить. */
 export const BOUQUETS = {
-  spring: ['tulip', 'blush', 'mimosa', 'chamomile', 'tulip'],
+  spring: ['goldenrod', 'tulip', 'chamomile', 'blush', 'tulip'],
   roses: ['rose', 'rose', 'rose', 'rose', 'rose', 'rose', 'rose'],
   tulips: ['tulip', 'blush', 'tulip', 'blush', 'tulip', 'blush', 'tulip'],
-  sunny: ['mimosa', 'sunflower', 'mimosa', 'chamomile', 'chamomile', 'sunflower', 'sunflower'],
+  sunny: ['goldenrod', 'sunflower', 'chamomile', 'sunflower', 'goldenrod', 'chamomile', 'chamomile'],
   field: ['poppy', 'cornflower', 'chamomile', 'poppy', 'cornflower', 'chamomile', 'poppy', 'cornflower', 'chamomile'],
-  tender: ['blush', 'peony', 'chamomile', 'rose', 'chamomile', 'peony', 'peony'],
+  tender: ['aster', 'blush', 'gerbera', 'peony', 'aster', 'chamomile', 'peony'],
 };
 
 const text = (name, max, extra = {}) => ({ name, type: 'text', max, ...extra });
@@ -102,7 +108,9 @@ export const TEMPLATES = {
       ...people,
       text('title', 60, { required: true }),
       multiline('message', 500, { required: true }),
-      { name: 'bouquet', type: 'flowers', values: FLOWERS, maxItems: MAX_FLOWERS, default: BOUQUETS.spring },
+      choice('vase', VASES),
+      choice('greens', GREENS),
+      { name: 'bouquet', type: 'flowers', values: FLOWERS, replaced: REPLACED_FLOWERS, maxItems: MAX_FLOWERS, default: BOUQUETS.spring },
       ...look(['peach', 'fern', 'iris'], ['sakura', 'flowers', 'butterflies', 'petals']),
     ],
   },

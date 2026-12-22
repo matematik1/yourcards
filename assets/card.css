@@ -19,9 +19,9 @@
 [data-theme='poppy'] { --bg: #dc3b32; --ground: #bd2a24; --ink: #fff2e2; --accent: #97141a; --accent2: #ffcf5c; --dark: #35090b; --env: #fff2e2; --env-in: #e2bd95; --env-flap: #fbdfc0; --env-line: #e2bd95; --poppy: #ff9c8c; --poppy2: #ffc3b8; --stem: #1d4a35; }
 [data-theme='cornflower'] { --bg: #4a68d1; --ground: #3a55b8; --ink: #fff; --accent: #d62f52; --accent2: #ffd35c; --dark: #18265e; --env: #fff; --env-in: #b9c6ee; --env-flap: #e3e9fb; --env-line: #b9c6ee; --corn: #b9ccff; --stem: #14305c; }
 
-[data-theme='peach'] { --bg: #ffc2a6; --ground: #f5a583; --ink: #5a1734; --accent: #c4264f; --accent2: #ffe08a; --dark: #5a1734; --tulip: #d92f54; --tulip2: #fff0f2; --mimosa: #ffd23e; --vase: #2f6f8f; --vase-line: #a9dbe6; }
-[data-theme='fern'] { --bg: #1f5c4d; --ground: #164638; --ink: #fff3d1; --accent: #ffd23e; --accent2: #ff9db0; --dark: #0c2b23; --tulip: #ff7f93; --tulip2: #ffd9c9; --mimosa: #ffd84d; --vase: #f6e7c8; --vase-line: #d98a5f; --stem: #7fc08a; }
-[data-theme='iris'] { --bg: #b9a7ef; --ground: #9f8be0; --ink: #2d1a63; --accent: #6b2fc0; --accent2: #ffe08a; --dark: #2d1a63; --tulip: #7a35d0; --tulip2: #ff7fae; --mimosa: #ffe066; --vase: #fff; --vase-line: #8f74e0; --stem: #2f6f55; }
+[data-theme='peach'] { --bg: #ffc2a6; --ground: #f5a583; --ink: #5a1734; --accent: #c4264f; --accent2: #ffe08a; --dark: #5a1734; --vase: #2f6f8f; --vase-line: #a9dbe6; }
+[data-theme='fern'] { --bg: #1f5c4d; --ground: #164638; --ink: #fff3d1; --accent: #ffd23e; --accent2: #ff9db0; --dark: #0c2b23; --vase: #f6e7c8; --vase-line: #d98a5f; --stem: #7fc08a; }
+[data-theme='iris'] { --bg: #b9a7ef; --ground: #9f8be0; --ink: #2d1a63; --accent: #6b2fc0; --accent2: #ffe08a; --dark: #2d1a63; --vase: #fff; --vase-line: #8f74e0; --stem: #2f6f55; }
 [data-theme='rain'] { --bg: #6d8fb8; --bg-clear: #a9dcf7; --ground: #56779f; --ink: #10254a; --accent: #d63a5c; --accent2: #ff9db0; --dark: #2a2140; --fur: #f2a54a; --stripe: #cf7a26; --cloud: #dfe8f3; --drop: #e4f0ff; }
 [data-theme='dusk'] { --bg: #8a7bb0; --bg-clear: #ffc9a8; --ground: #6f6098; --ink: #26164a; --accent: #c42f5f; --accent2: #ffe08a; --dark: #26164a; --fur: #f7efe6; --stripe: #d3bfae; --cloud: #cfc6e4; --drop: #efe9ff; }
 [data-theme='moss'] { --bg: #7da08e; --bg-clear: #cdeab0; --ground: #527465; --ink: #14352a; --accent: #cf3f4a; --accent2: #ffd35c; --dark: #20282c; --fur: #8b97a3; --stripe: #66727e; --cloud: #e3ece4; --drop: #ecf7f0; }
@@ -160,17 +160,15 @@
 /* Квіти */
 .card--flowers .card__art, .card--sorry .card__art { container-type: size; }
 .card--flowers .card__art > svg, .card--sorry .card__art > svg { overflow: visible; }
-.f-tulip { fill: var(--tulip); } .f-tulip2 { fill: var(--tulip2); } .f-mimosa { fill: var(--mimosa); } .f-petal { fill: #fff; } .f-vase { fill: var(--vase); }
+.f-vase { fill: var(--vase); }
 .s-vase { fill: none; stroke: var(--vase-line); stroke-linecap: round; }
-.petal-line { fill: none; stroke: #000; stroke-opacity: .16; stroke-width: 2.5; stroke-linecap: round; }
 .vase-shadow, .cat-shadow { fill: #000; opacity: .14; }
 .card .bloom { transform: var(--to-vase); transition: transform .85s cubic-bezier(.35, 1.25, .5, 1); }
 .card .bloom.is-loose { transform: var(--to-loose); }
 .card .bloom.is-held { transform: translate(var(--dx), var(--dy)) var(--to-loose); transition: none; }
-.f-rose { fill: #c81e3f; } .f-rose2 { fill: #ea4a62; } .f-peony { fill: #f6a3c2; } .f-peony2 { fill: #ee7fab; } .f-peony3 { fill: #fbd3e1; } .f-sun { fill: #ffbe1a; } .f-seeds { fill: #6d3f18; } .f-seeds2 { fill: #8d5a2b; }
 .vase { transform-origin: 180px 304px; transition: transform .2s; } .is-over .vase { transform: scale(1.07); }
 .bloom-btn, .pet-btn { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; --w: min(100cqw, 100cqh * var(--ratio)); --h: calc(var(--w) / var(--ratio)); transform: translate(-50%, -50%); }
-.bloom-btn { --ratio: calc(360 / 330); left: calc(50cqw - var(--w) / 2 + var(--w) * var(--fx)); top: calc(50cqh - var(--h) / 2 + var(--h) * var(--fy)); width: calc(var(--w) * .13 * var(--fs)); height: calc(var(--h) * .42 * var(--fs)); touch-action: none; cursor: grab; }
+.bloom-btn { --ratio: calc(360 / 330); left: calc(50cqw - var(--w) / 2 + var(--w) * var(--fx)); top: calc(50cqh - var(--h) / 2 + var(--h) * var(--fy)); width: calc(var(--w) * var(--fw)); height: calc(var(--h) * var(--fh)); touch-action: none; cursor: grab; }
 .bloom-btn:active { cursor: grabbing; }
 
 /* Вибачення: --calm росте від 0 до 1, поки гладять кота */

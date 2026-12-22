@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateCard, cleanText } from '../src/validate.js';
-import { TEMPLATES } from '../assets/templates.js';
+import { GREENS, REPLACED_HEROES, TEMPLATES, VASES } from '../assets/templates.js';
 
 const love = (over = {}) => ({
   templateId: 'love',
@@ -94,7 +94,7 @@ test('у кожного варіанта є переклад і файл кар�
 test('букет: лише знайомі квіти й непарна кількість', async () => {
   const { BOUQUETS, FLOWERS, MAX_FLOWERS } = await import('../assets/templates.js');
   const { UI } = await import('../src/i18n.js');
-  const { bouquetSpots, flowersArt } = await import('../assets/art.js');
+  const { VESSELS, bouquetSpots, flowersArt } = await import('../assets/art.js');
   const card = (bouquet) => validateCard({ templateId: 'flowers', payload: { to: 'Мама', title: 'Тобі', message: 'Вітаю', bouquet } });
   assert.deepEqual(card(undefined).value.payload.bouquet, BOUQUETS.spring); // листівки, створені до появи букетів
   for (const [id, list] of Object.entries(BOUQUETS)) assert.ok(card(list).ok && UI.uk[`bouquet_${id}`], id);
@@ -106,9 +106,18 @@ test('букет: лише знайомі квіти й непарна кіль�
   assert.deepEqual(codes(card(['<svg>'])), ['bouquet:not_allowed']);
   assert.deepEqual(codes(card('rose')), ['bouquet:type']);
   for (let n = 1; n <= MAX_FLOWERS; n++) {
-    assert.equal(bouquetSpots(n).length, n);
-    assert.ok(!/NaN|undefined/.test(flowersArt({ bouquet: roses(n) })), String(n));
+    assert.equal(bouquetSpots(roses(n)).length, n);
+    for (const vase of VASES) {
+      assert.ok(!/NaN|undefined/.test(flowersArt({ bouquet: roses(n), vase })), `${vase} ${n}`);
+      const { rim, half } = VESSELS[vase]();
+      for (const { vase: [x, y, angle] } of bouquetSpots(roses(n), vase)) { // стебло перетинає край вази лише в межах горла
+        const atRim = x + (y - rim) * Math.tan((angle * Math.PI) / 180);
+        assert.ok(y > rim && Math.abs(x - 180) < half && Math.abs(atRim - 180) < half, `${vase} ${n}: ${x} ${atRim}`);
+      }
+    }
   }
+  assert.equal(card(['mimosa']).value.payload.bouquet[0], 'goldenrod');
+  for (const id of [...VASES.map((v) => `vase_${v}`), ...GREENS.map((g) => `greens_${g}`)]) for (const lang of ['uk', 'ru', 'en']) assert.ok(UI[lang][id], id);
 });
 
 test('зони дотику мають висоту: пропорції в CSS узяті в calc()', async () => {
@@ -121,7 +130,7 @@ test('зони дотику мають висоту: пропорції в CSS �
 
 test('старі листівки з прибраними персонажами відкриваються з новими', async () => {
   const card = (hero) => validateCard({ templateId: 'sorry', payload: { to: 'Оля', title: 'Вибач', message: 'Мир?', hero } });
-  for (const [old, next] of [['carrot', 'catgirl'], ['renderchan', 'angel'], ['newsboy', 'samurai']]) assert.equal(card(old).value.payload.hero, next);
+  for (const [old, next] of Object.entries(REPLACED_HEROES)) assert.equal(card(old).value.payload.hero, next);
   for (const bad of ['toString', '__proto__', 'constructor']) assert.equal(card(bad).ok, false);
 });
 

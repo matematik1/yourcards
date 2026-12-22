@@ -25,8 +25,9 @@ card.html  ──GET /api/cards/:id─▶       │
 | `src/validate.js` | перевірка даних, спільна для браузера і Worker |
 | `assets/templates.js` | whitelist шаблонів, полів, тем і лімітів довжини |
 | `assets/art.js`, `assets/card.css` | ілюстрації та кольорові теми |
-| `assets/characters/`, `assets/emoji/` | персонажі та смайлики; власні малюнки лежать у `assets/characters/src/`, решта з Fluent Emoji (Microsoft, MIT, текст ліцензії в `assets/LICENSE-fluent-emoji.txt`) |
-| `credits.html` | автори й ліцензії персонажів; нового героя треба додати і сюди. Хацуне Міку має ліцензію CC BY-NC: якщо на сайті зʼявиться реклама чи оплата, її треба прибрати |
+| `assets/characters/`, `assets/emoji/` | персонажі та смайлики; автори персонажів у `credits.html`, решта з Fluent Emoji (Microsoft, MIT, текст ліцензії в `assets/LICENSE-fluent-emoji.txt`) |
+| `assets/flowers/` | квіти й зелень, вирізані з фото; розміри для них записано в `HEADS`, а вази й обгортки у `VESSELS` (`assets/art.js`) |
+| `credits.html` | автори й ліцензії персонажів і фото; нового героя чи квітку треба додати і сюди. Міку, Рін, Лен, Лука, Кайто і Мейко мають ліцензію CC BY-NC: якщо на сайті зʼявиться реклама чи оплата, їх треба прибрати |
 | `worker/` | API, міграції D1, налаштування Cloudflare |
 
 База D1, а не KV: денний ліміт потребує атомарного лічильника, якого KV не має.

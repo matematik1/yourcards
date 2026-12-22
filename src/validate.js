@@ -22,6 +22,9 @@ function checkText(field, raw) {
   return { value };
 }
 
+/** Значення, яке прибрали з вибору, у старій листівці заступає нове. */
+const current = (field, id) => (field.replaced && Object.hasOwn(field.replaced, id) ? field.replaced[id] : id);
+
 function checkField(field, raw) {
   switch (field.type) {
     case 'text':
@@ -34,17 +37,17 @@ function checkField(field, raw) {
       return { value };
     }
     case 'enum': {
-      const given = raw ?? field.default;
-      const value = field.replaced && Object.hasOwn(field.replaced, given) ? field.replaced[given] : given;
+      const value = current(field, raw ?? field.default);
       return field.values.includes(value) ? { value } : { code: 'not_allowed' };
     }
     case 'flowers': {
-      const value = raw ?? field.default;
-      if (!Array.isArray(value)) return { code: 'type' };
+      const list = raw ?? field.default;
+      if (!Array.isArray(list)) return { code: 'type' };
+      const value = list.slice(0, field.maxItems + 1).map((id) => current(field, id));
       if (!value.length) return { code: 'required' };
       if (value.length > field.maxItems) return { code: 'too_many' };
       if (!value.every((id) => field.values.includes(id))) return { code: 'not_allowed' };
-      return value.length % 2 ? { value: [...value] } : { code: 'even' };
+      return value.length % 2 ? { value } : { code: 'even' };
     }
     case 'list': {
       const list = raw ?? [];
