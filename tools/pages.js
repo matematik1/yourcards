@@ -1,10 +1,11 @@
-// Сторінки для посилань: uk/flowers.html тощо. Уміст той самий, що в card.html, але в кожної своя назва й картинка для чатів.
-// Запуск після змін у card.html чи текстах LINK: npm run pages
+// Складає готові сторінки: для посилань (uk/flowers.html), головну трьома мовами, сторінки за приводами, приватність і карту сайту.
+// Запуск після змін у card.html, index.html чи текстах: npm run pages
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LANGS, TEMPLATE_IDS } from '../assets/templates.js';
 import { SITE } from '../src/config.js';
-import { CARD, LINK } from '../src/i18n.js';
+import { CARD, LINK, LANG_FULL, LANG_NAMES, SLUG, UI } from '../src/i18n.js';
+import { LANDING, LANDING_UI } from './landing.js';
 import { PRIVACY } from './privacy.js';
 
 const root = new URL('../', import.meta.url);
@@ -42,8 +43,8 @@ export function privacyPages() {
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>${escape(t.title)}: YourCards</title>
   <meta name="description" content="${escape(t.description)}">
-  <link rel="canonical" href="${SITE}/${lang}/privacy.html">
-${LANGS.map((other) => `  <link rel="alternate" hreflang="${other}" href="${SITE}/${other}/privacy.html">`).join('\n')}
+  <link rel="canonical" href="${SITE}/${lang}/privacy">
+${alternates((other) => `${other}/privacy`)}
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/fonts.css">
@@ -63,9 +64,145 @@ ${text}    <p>${escape(t.contact)}: <a href="mailto:mtq.rust@gmail.com">mtq.rust
   });
 }
 
+const alternates = (addressOf, base) => [
+  ...LANGS.map((lang) => `  <link rel="alternate" hreflang="${lang}" href="${SITE}/${addressOf(lang)}">`),
+  ...(base === undefined ? [] : [`  <link rel="alternate" hreflang="x-default" href="${SITE}/${base}">`]),
+].join('\n');
+
+const change = (html, from, to) => {
+  if (!html.includes(from)) throw new Error(`немає «${from}»`);
+  return html.replaceAll(from, to);
+};
+
+const kindLinks = (lang, skip) => TEMPLATE_IDS.filter((id) => id !== skip).map((id) => `<li><a href="${SLUG[lang][id]}">${escape(skip ? LANDING[lang][id].name : UI[lang][`t_${id}`])}</a></li>`).join('');
+
+/** Головна кожною мовою: uk/, ru/, en/. Це index.html, у якому текст уже перекладено, щоб його бачив пошук. */
+export function homePages() {
+  const source = readFileSync(new URL('index.html', root), 'utf8');
+  return LANGS.map((lang) => {
+    const t = UI[lang];
+    let html = change(source, '<html lang="uk" class="waits">', `<html lang="${lang}" data-lang="${lang}">`);
+    html = html.replace(/(<[^>]*\bdata-t="(\w+)"[^>]*>)[^<]*/g, (_, tag, key) => {
+      if (t[key] === undefined) throw new Error(`немає тексту ${lang}.${key}`);
+      return tag + escape(t[key]);
+    });
+    html = html.replace(/<title>[^<]*/, () => `<title>${escape(t.pageTitle)}`)
+      .replace(/(<meta name="description" content=")[^"]*/, (_, tag) => tag + escape(t.pageText))
+      .replace(/(<meta property="og:title" content=")[^"]*/, (_, tag) => tag + escape(t.headline))
+      .replace(/(<meta property="og:description" content=")[^"]*/, (_, tag) => tag + escape(t.lead));
+    html = change(html, `<link rel="canonical" href="${SITE}/">`, `<link rel="canonical" href="${SITE}/${lang}/">`);
+    for (const local of ['href="assets/', 'src="assets/', 'src="src/', 'href="credits.html"']) html = change(html, local, local.replace('="', '="../'));
+    html = change(html, 'href="uk/privacy"', 'href="privacy"');
+    html = change(html, 'id="kinds"></ul>', `id="kinds">${kindLinks(lang)}</ul>`);
+    return { path: `${lang}/index.html`, html };
+  });
+}
+
+/** Сторінки за приводами: опис, жива листівка й готові тексти. Саме їх знаходять у пошуку. */
+export function landingPages() {
+  return LANGS.flatMap((lang) => TEMPLATE_IDS.map((id) => {
+    const t = LANDING[lang][id];
+    const u = LANDING_UI[lang];
+    const list = (tag, items, cls = '') => `<${tag}${cls}>\n${items.map((item) => `          <li>${item}</li>\n`).join('')}        </${tag}>`;
+    const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'YourCards', item: `${SITE}/${lang}/` },
+      { '@type': 'ListItem', position: 2, name: t.name, item: `${SITE}/${lang}/${SLUG[lang][id]}` },
+    ] };
+    return { path: `${lang}/${SLUG[lang][id]}.html`, html: `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>${escape(t.title)}</title>
+  <meta name="description" content="${escape(t.description)}">
+  <link rel="canonical" href="${SITE}/${lang}/${SLUG[lang][id]}">
+${alternates((other) => `${other}/${SLUG[other][id]}`)}
+  <meta property="og:title" content="${escape(t.title)}">
+  <meta property="og:description" content="${escape(t.description)}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${SITE}/${lang}/${SLUG[lang][id]}">
+  <meta property="og:image" content="${SITE}/assets/og/${lang}-${id}.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#d5e3f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121936" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/card.css">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script type="application/ld+json">${JSON.stringify(crumbs).replace(/</g, '\\u003c')}</script>
+  <script type="module" src="../src/landing.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="./"><img src="../assets/favicon.svg" alt="" width="30" height="36">YourCards</a>
+    <nav class="langs" aria-label="${escape(UI[lang].langLabel)}">${LANGS.map((other) => `<a href="../${other}/${SLUG[other][id]}" lang="${other}" hreflang="${other}" title="${LANG_FULL[other]}"${other === lang ? ' aria-current="page"' : ''}>${LANG_NAMES[other]}</a>`).join('')}</nav>
+  </header>
+
+  <main class="landing">
+    <div class="landing__head">
+      <h1>${escape(t.name)}</h1>
+      <p>${escape(t.lead)}</p>
+      <div class="landing__make"><a class="btn" href="./?t=${id}">${escape(u.make)}</a><span>${escape(u.free)}</span></div>
+    </div>
+    <div class="landing__demo">
+      <div class="landing__card" id="demo" data-template="${id}"><img src="../assets/og/${lang}-${id}.jpg" alt="${escape(t.name)}" width="1200" height="630"></div>
+      <p>${escape(u.demo)}</p>
+    </div>
+    <div class="landing__text">
+      <section>
+        <h2>${escape(u.inside)}</h2>
+        ${list('ul', t.inside.map(escape))}
+      </section>
+      <section>
+        <h2>${escape(u.wishes)}</h2>
+        <p>${escape(u.wishesLead)}</p>
+        ${list('ul', t.wishes.map((wish) => `<a class="wish" href="./?t=${id}">${escape(wish)}</a>`), ' class="wishes"')}
+      </section>
+      <section>
+        <h2>${escape(u.how)}</h2>
+        ${list('ol', u.steps.map(escape))}
+      </section>
+      <section>
+        <h2>${escape(u.other)}</h2>
+        <ul class="about__kinds">${kindLinks(lang, id)}</ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <section>
+      <h2>YourCards</h2>
+      <p>${escape(UI[lang].footRights)}</p>
+      <a href="./">${escape(u.home)}</a>
+      <a href="privacy">${escape(UI[lang].privacy)}</a>
+    </section>
+  </footer>
+</body>
+</html>
+` };
+  }));
+}
+
+/** Карта сайту для пошуковиків: лише сторінки, які варто знаходити. Самі листівки сюди не потрапляють. */
+export function sitemap() {
+  const groups = [(lang) => `${lang}/`, ...TEMPLATE_IDS.map((id) => (lang) => `${lang}/${SLUG[lang][id]}`), (lang) => `${lang}/privacy`];
+  const entry = (address, links) => `  <url><loc>${SITE}/${address}</loc>${links}</url>\n`;
+  const links = (group) => LANGS.map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}/${group(lang)}"/>`).join('');
+  return { path: 'sitemap.xml', html: `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${entry('', '')}${groups.map((group) => LANGS.map((lang) => entry(group(lang), links(group))).join('')).join('')}</urlset>
+` };
+}
+
+export const everything = () => [...pages(), ...privacyPages(), ...homePages(), ...landingPages(), sitemap()];
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for (const { path, html } of [...pages(), ...privacyPages()]) {
-    mkdirSync(new URL(`${path.split('/')[0]}/`, root), { recursive: true });
+  for (const { path, html } of everything()) {
+    if (path.includes('/')) mkdirSync(new URL(`${path.split('/')[0]}/`, root), { recursive: true });
     writeFileSync(fileURLToPath(new URL(path, root)), html);
   }
 }

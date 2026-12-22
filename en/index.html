@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://avatars.githubusercontent.com; connect-src 'self' https://yourcards-api.yourcards-api.workers.dev; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>Interactive greeting cards online | YourCards</title>
+  <meta name="description" content="Make an interactive greeting card and send it as a link: birthday, anniversary, thank you, apology. Your own photo, small games, no sign-up, free.">
+  <link rel="canonical" href="https://matematik1.github.io/yourcards/en/">
+  <link rel="alternate" hreflang="uk" href="https://matematik1.github.io/yourcards/uk/">
+  <link rel="alternate" hreflang="ru" href="https://matematik1.github.io/yourcards/ru/">
+  <link rel="alternate" hreflang="en" href="https://matematik1.github.io/yourcards/en/">
+  <link rel="alternate" hreflang="x-default" href="https://matematik1.github.io/yourcards/">
+  <meta property="og:title" content="A card that comes alive when touched">
+  <meta property="og:description" content="Pick a stamp, write a few words and send the link.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://matematik1.github.io/yourcards/assets/og.png">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#d5e3f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121936" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../assets/card.css">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script type="module" src="../src/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="./"><img src="../assets/favicon.svg" alt="" width="30" height="36">YourCards</a>
+    <div class="langs" id="ui-langs" role="group"></div>
+  </header>
+
+  <main>
+    <div class="intro" id="intro">
+      <div>
+        <h1 data-t="headline">A card that comes alive when touched</h1>
+        <p data-t="lead">Pick a stamp, write a few words and send the link.</p>
+      </div>
+      <aside class="author">
+        <div>
+          <a class="author__nick" href="https://github.com/matematik1" target="_blank" rel="noopener">matematik1</a>
+          <p data-t="authorRole">Maker of YourCards</p>
+          <p><span data-t="authorNote">Got an idea or found a bug?</span> <a href="https://discord.com/users/991689794742669405" target="_blank" rel="noopener" data-t="authorLink">Message me on Discord</a></p>
+        </div>
+        <span class="author__stamp"><img id="author-photo" src="https://avatars.githubusercontent.com/u/108004117?v=4&amp;s=240" alt="" width="240" height="240" referrerpolicy="no-referrer"></span>
+      </aside>
+    </div>
+
+    <div class="desk">
+      <form class="sheet" id="form" novalidate>
+        <ol class="steps" id="steps"></ol>
+        <section class="step" data-step="occasion" aria-labelledby="step-occasion">
+          <h2 id="step-occasion" tabindex="-1" data-t="chooseTemplate">Occasion</h2>
+          <div class="stamps" id="stamps" role="radiogroup"></div>
+          <p class="send__note" id="limit" hidden></p>
+        </section>
+        <div id="panels"></div>
+        <section class="step" data-step="send" aria-labelledby="step-send" hidden>
+          <h2 id="step-send" tabindex="-1" data-t="step_send">Finish</h2>
+          <p class="fields__lead" data-t="sendLead">Play the card in the preview the way the recipient will, then create the link.</p>
+          <div class="send">
+            <div id="captcha"></div>
+            <p class="send__error" id="error" role="alert"></p>
+            <p class="send__note" id="note"></p>
+          </div>
+        </section>
+        <div class="wizard">
+          <button class="btn btn--plain" id="back" type="button" data-t="stepBack">Back</button>
+          <button class="btn" id="submit" type="submit">Далі</button>
+        </div>
+      </form>
+
+      <section class="preview" id="preview-panel" aria-labelledby="preview-title">
+        <div class="preview__bar">
+          <h2 id="preview-title" data-t="preview">Preview</h2>
+          <div class="toggle" id="stage" role="group">
+            <button type="button" data-stage-btn="intro" data-t="stageIntro">Start</button>
+            <button type="button" data-stage-btn="final" data-t="stageFinal">Finale</button>
+          </div>
+        </div>
+        <div class="preview__card" id="preview"></div>
+      </section>
+    </div>
+
+    <section class="mine" id="mine" hidden>
+      <h2 id="mine-title" tabindex="-1" data-t="mine">Your cards</h2>
+      <ul id="mine-list"></ul>
+      <p data-t="mineNote">This list is kept only in this browser.</p>
+    </section>
+
+    <div class="about" id="about">
+      <section>
+        <h2 data-t="kinds">Cards by occasion</h2>
+        <ul class="about__kinds" id="kinds"><li><a href="anniversary-card">Together</a></li><li><a href="birthday-card">Birthday</a></li><li><a href="ask-someone-out">Date</a></li><li><a href="christmas-card">New Year and Christmas</a></li><li><a href="thank-you-card">Thank you</a></li><li><a href="mothers-day-card">Mother’s Day and 8 March</a></li><li><a href="apology-card">Apology</a></li></ul>
+      </section>
+      <section>
+        <h2 data-t="faq">Common questions</h2>
+        <details>
+          <summary data-t="faqQ1">How much does it cost?</summary>
+          <p data-t="faqA1">Nothing. YourCards is free and needs no sign-up.</p>
+        </details>
+        <details>
+          <summary data-t="faqQ2">How do I send a card?</summary>
+          <p data-t="faqA2">At the end you get a link and a QR code. The link opens in any messenger or browser, with nothing to install.</p>
+        </details>
+        <details>
+          <summary data-t="faqQ3">How long does the link work?</summary>
+          <p data-t="faqA3">30 days. After that the card and your picture are deleted. You can remove it sooner in the “Your cards” list.</p>
+        </details>
+        <details>
+          <summary data-t="faqQ4">Can I keep the card?</summary>
+          <p data-t="faqA4">Yes. The last screen has a “Save the card” button that makes a picture you can keep or print.</p>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <section>
+      <h2>YourCards</h2>
+      <p data-t="footRights">© 2026 matematik1. A free, non-commercial project. Illustrations and characters belong to their authors.</p>
+      <a href="../credits.html" data-t="credits">Illustration credits</a>
+      <a id="privacy" href="privacy" data-t="privacy">Privacy</a>
+    </section>
+    <section>
+      <h2 data-t="footWrite">Bugs and ideas</h2>
+      <a href="https://discord.com/users/991689794742669405" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v9H9l-4 3v-3H3z"/></svg><span data-t="footDm">My Discord</span></a>
+      <a href="mailto:mtq.rust@gmail.com"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 4.5h15v11h-15zM3 5l7 6 7-6"/></svg>mtq.rust@gmail.com</a>
+    </section>
+    <section>
+      <h2 data-t="footTeam">Community</h2>
+      <a href="https://discord.gg/aErumZF58E" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 9a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6M2 16.5c0-3 2.300-5 5.500-5s5.500 2 5.500 5M13 3.600a2.700 2.700 0 0 1 0 5.200M15 11.800c1.900.7 3 2.400 3 4.700"/></svg><span data-t="footServer">Discord server LIGALIZ</span></a>
+      <a href="https://github.com/matematik1/yourcards" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 5.500 2 10l4.500 4.500M13.500 5.500 18 10l-4.500 4.500M11.500 3.500l-3 13"/></svg><span data-t="footCode">Code on GitHub</span></a>
+    </section>
+  </footer>
+
+  <div class="dock" id="dock">
+    <button class="btn btn--plain dock__back" id="dock-back" type="button">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 3.5 L6 10 L12.5 16.5"/></svg>
+    </button>
+    <button class="btn btn--plain" id="preview-open" type="button" data-t="previewOpen">Preview</button>
+    <button class="btn" id="dock-submit" type="submit" form="form">Далі</button>
+  </div>
+
+  <dialog class="done" id="done" aria-labelledby="done-title">
+    <div class="done__head">
+      <h2 id="done-title" tabindex="-1" autofocus data-t="doneTitle">Your card is ready</h2>
+      <button class="done__close" id="done-close" type="button">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16"/></svg>
+      </button>
+    </div>
+    <div class="done__scroll">
+      <div class="done__code">
+        <canvas class="done__qr" id="done-qr" role="img" width="1080" height="1380"></canvas>
+        <div class="done__styles" id="done-styles" role="radiogroup"></div>
+      </div>
+      <div class="done__side">
+        <p id="done-text"></p>
+        <input id="done-link" type="text" readonly>
+        <div class="done__actions">
+          <button class="btn" id="done-copy" type="button" data-t="copy">Copy link</button>
+          <button class="btn btn--plain" id="done-share" type="button" data-t="share" hidden>Share</button>
+          <button class="btn btn--plain" id="done-qr-save" type="button" data-t="qrSave">Save QR code</button>
+          <a class="btn btn--plain" id="done-open" target="_blank" rel="noopener" data-t="open">Open card</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -6,7 +6,7 @@ import { createCard, deleteCard, getLocale } from './db.js';
 import { heroUrl, renderCard } from './card.js';
 import { SPRITES, spriteUrl } from './effects.js';
 import { validateCard, lengthOf } from './validate.js';
-import { CARD, UI, LANG_FULL, LANG_NAMES, browserLang, fill } from './i18n.js';
+import { CARD, UI, LANG_FULL, LANG_NAMES, SLUG, browserLang, fill } from './i18n.js';
 import { el, svg } from './dom.js';
 import { preparePhoto } from './photo.js';
 import { SHELF_MAX, loadShelf, putOnShelf, takeOffShelf } from './shelf.js';
@@ -43,7 +43,9 @@ const stepsOf = (id) => ['occasion', OWN_STEP[id], 'words', 'hero', 'look', 'sur
 
 // Вибрана вручну мова головна, далі мова за країною, а без звʼязку мова браузера.
 // Поки країна невідома, сторінка схована (style.css), щоб не блимнути чужою мовою.
-const chosen = store.get('yc_ui');
+// Сторінки uk/, ru/ та en/ мають свою мову: людина прийшла саме на неї.
+const pageLang = document.documentElement.dataset.lang;
+const chosen = pageLang ?? store.get('yc_ui');
 let ui = LANGS.includes(chosen) ? chosen : await getLocale().catch(() => null);
 if (!LANGS.includes(ui)) ui = browserLang();
 document.documentElement.classList.add('is-ready');
@@ -204,7 +206,7 @@ function paintSteps() {
         el('span', { class: 'steps__n', text: String(i + 1) }), el('span', { class: 'steps__name', text: t(`step_${id}`) })))));
   for (const panel of document.querySelectorAll('.step')) panel.hidden = panel.dataset.step !== step;
   $('form').classList.toggle('sheet--bare', step === 'occasion');
-  $('intro').hidden = step !== 'occasion';
+  $('intro').hidden = $('about').hidden = step !== 'occasion';
   $('back').hidden = $('dock-back').hidden = at === 0;
   paintLimit();
 }
@@ -850,6 +852,7 @@ function setUi(lang) {
   delete draft.shared.lang; // листівка йде за мовою сайту, доки її не вибрали окремо
   store.set('yc_draft', draft);
   store.set('yc_ui', lang);
+  if (pageLang) history.replaceState(null, '', new URL(`${lang}/`, ROOT));
   paintUi();
   $('ui-langs').querySelector(`[lang="${lang}"]`).focus();
   renderCaptcha();
@@ -865,7 +868,8 @@ function paintUi() {
   $('done-qr').setAttribute('aria-label', t('qrLabel'));
   $('done-styles').setAttribute('aria-label', t('qrStyle'));
   $('dock-back').setAttribute('aria-label', t('stepBack'));
-  $('privacy').href = new URL(`${ui}/privacy.html`, ROOT).href;
+  $('privacy').href = new URL(`${ui}/privacy`, ROOT).href;
+  $('kinds').replaceChildren(...TEMPLATE_IDS.map((id) => el('li', {}, el('a', { href: new URL(`${ui}/${SLUG[ui][id]}`, ROOT).href, text: t(`t_${id}`) }))));
   $('error').textContent = '';
   buildLangs();
   buildStamps();
@@ -908,5 +912,19 @@ try {
   const saved = sessionStorage.getItem('yc_step');
   if (stepsOf(draft.templateId).includes(saved)) step = saved;
 } catch { /* приватний режим */ }
+
+// Зі сторінки за приводом (?t=birthday) одразу до справи, разом із вибраним там текстом
+const wanted = new URLSearchParams(location.search).get('t');
+if (TEMPLATE_IDS.includes(wanted)) {
+  draft.templateId = wanted;
+  step = stepsOf(wanted)[1];
+  try {
+    const wish = sessionStorage.getItem('yc_wish');
+    if (wish) { setValue('message', wish); step = 'words'; }
+    sessionStorage.removeItem('yc_wish');
+  } catch { /* приватний режим */ }
+  store.set('yc_draft', draft);
+  history.replaceState(null, '', location.pathname);
+}
 paintUi();
 loadCaptcha();

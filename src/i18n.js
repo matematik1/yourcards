@@ -8,7 +8,7 @@ export const UI = {
     riddleAnswer: 'Відповідь {n}', riddleRight: 'Правильна', riddleRightN: 'Відповідь {n} правильна', riddleAdd: 'Додати відповідь', riddleDel: 'Прибрати відповідь {n}', riddleHint: 'Підказка (необовʼязково)',
     riddleMark: 'Познач кружечком правильну відповідь.', e_riddle: 'Загадка {n}: заповни текст і всі відповіді', e_same_answers: 'Загадка {n}: відповіді мають бути різними', e_letters: 'Лише літери й цифри, від 2 символів', vase_box: 'Капелюшна коробка', flower_daylily: 'Лілійник',
     removeHero: 'Прибрати персонажа', shelfFull: 'Тут уміщується {n} своїх персонажів. Прибери зайвого, щоб додати нового.',
-    pageTitle: 'YourCards: інтерактивні листівки за посиланням',
+    pageTitle: 'Інтерактивні листівки онлайн за посиланням | YourCards', pageText: 'Створи інтерактивну листівку й надішли її посиланням: день народження, річниця, подяка, вибачення. Своє фото, міні-ігри, без реєстрації й безкоштовно.',
     headline: 'Листівка, що оживає від дотику',
     lead: 'Обери марку, напиши кілька слів і надішли посилання.',
     chooseTemplate: 'Привід',
@@ -56,7 +56,8 @@ export const UI = {
     upload: 'Своя картинка', uploadOther: 'Інша картинка', hero_photo: 'Моє фото', hero_sticker: 'Моя картинка',
     cutBackground: 'Прибрати однотонний фон',
     h_hero: 'Бери лише свої картинки або ті, на які маєш дозвіл. Файл зникне разом із листівкою.',
-    e_bad_image: 'Цей файл не підійшов. Вибери PNG, JPEG або WebP до 15 МБ.', credits: 'Автори ілюстрацій', privacy: 'Приватність',
+    e_bad_image: 'Цей файл не підійшов. Вибери PNG, JPEG або WebP до 15 МБ.', kinds: 'Привітання за приводом', faq: 'Часті питання', faqQ1: 'Скільки це коштує?', faqA1: 'Нічого. YourCards безкоштовний, реєстрація не потрібна.', faqQ2: 'Як надіслати листівку?', faqA2: 'Наприкінці ти отримаєш посилання і QR-код. Посилання відкривається в будь-якому месенджері та браузері, встановлювати нічого не треба.', faqQ3: 'Скільки працює посилання?', faqA3: '30 днів. Потім листівка видаляється сама разом із твоєю картинкою. Прибрати її раніше можна у списку «Твої листівки».', faqQ4: 'Чи можна зберегти листівку собі?', faqA4: 'Так. У фіналі є кнопка «Зберегти листівку»: вона робить картинку, яку можна залишити на згадку або роздрукувати.',
+    credits: 'Автори ілюстрацій', privacy: 'Приватність',
     authorRole: 'Автор YourCards', authorNote: 'Є ідея чи щось зламалось?', authorLink: 'Напиши мені в Discord',
     footRights: '© 2026 matematik1. Проєкт безкоштовний і некомерційний. Ілюстрації та персонажі належать їхнім авторам.',
     footWrite: 'Баги та ідеї', footDm: 'Мій Discord', footTeam: 'Спільнота', footServer: 'Discord-сервер LIGALIZ', footCode: 'Код на GitHub',
@@ -71,7 +72,7 @@ export const UI = {
     riddleAnswer: 'Ответ {n}', riddleRight: 'Правильный', riddleRightN: 'Ответ {n} правильный', riddleAdd: 'Добавить ответ', riddleDel: 'Убрать ответ {n}', riddleHint: 'Подсказка (необязательно)',
     riddleMark: 'Отметь кружком правильный ответ.', e_riddle: 'Загадка {n}: заполни текст и все ответы', e_same_answers: 'Загадка {n}: ответы должны быть разными', e_letters: 'Только буквы и цифры, от 2 символов', vase_box: 'Шляпная коробка', flower_daylily: 'Лилейник',
     removeHero: 'Убрать персонажа', shelfFull: 'Здесь помещается {n} своих персонажей. Убери лишнего, чтобы добавить нового.',
-    pageTitle: 'YourCards: интерактивные открытки по ссылке',
+    pageTitle: 'Интерактивные открытки онлайн по ссылке | YourCards', pageText: 'Создай интерактивную открытку и отправь её ссылкой: день рождения, годовщина, благодарность, извинение. Своё фото, мини-игры, без регистрации и бесплатно.',
     headline: 'Открытка, которая оживает от касания',
     lead: 'Выбери марку, напиши несколько слов и отправь ссылку.',
     chooseTemplate: 'Повод',
@@ -119,7 +120,8 @@ export const UI = {
     upload: 'Своя картинка', uploadOther: 'Другая картинка', hero_photo: 'Моё фото', hero_sticker: 'Моя картинка',
     cutBackground: 'Убрать однотонный фон',
     h_hero: 'Бери только свои картинки или те, на которые есть разрешение. Файл исчезнет вместе с открыткой.',
-    e_bad_image: 'Этот файл не подошёл. Выбери PNG, JPEG или WebP до 15 МБ.', credits: 'Авторы иллюстраций', privacy: 'Приватность',
+    e_bad_image: 'Этот файл не подошёл. Выбери PNG, JPEG или WebP до 15 МБ.', kinds: 'Поздравления по поводу', faq: 'Частые вопросы', faqQ1: 'Сколько это стоит?', faqA1: 'Нисколько. YourCards бесплатный, регистрация не нужна.', faqQ2: 'Как отправить открытку?', faqA2: 'В конце ты получишь ссылку и QR-код. Ссылка открывается в любом мессенджере и браузере, устанавливать ничего не нужно.', faqQ3: 'Сколько работает ссылка?', faqA3: '30 дней. Потом открытка удаляется сама вместе с твоей картинкой. Убрать её раньше можно в списке «Твои открытки».', faqQ4: 'Можно ли сохранить открытку себе?', faqA4: 'Да. В финале есть кнопка «Сохранить открытку»: она делает картинку, которую можно оставить на память или распечатать.',
+    credits: 'Авторы иллюстраций', privacy: 'Приватность',
     authorRole: 'Автор YourCards', authorNote: 'Есть идея или что-то сломалось?', authorLink: 'Напиши мне в Discord',
     footRights: '© 2026 matematik1. Проект бесплатный и некоммерческий. Иллюстрации и персонажи принадлежат их авторам.',
     footWrite: 'Баги и идеи', footDm: 'Мой Discord', footTeam: 'Сообщество', footServer: 'Discord-сервер LIGALIZ', footCode: 'Код на GitHub',
@@ -134,7 +136,7 @@ export const UI = {
     riddleAnswer: 'Answer {n}', riddleRight: 'Correct', riddleRightN: 'Answer {n} is correct', riddleAdd: 'Add an answer', riddleDel: 'Remove answer {n}', riddleHint: 'Hint (optional)',
     riddleMark: 'Mark the correct answer with the round button.', e_riddle: 'Riddle {n}: fill in the text and every answer', e_same_answers: 'Riddle {n}: the answers must differ', e_letters: 'Letters and digits only, at least 2', vase_box: 'Hat box', flower_daylily: 'Daylily',
     removeHero: 'Remove character', shelfFull: 'There is room for {n} of your own characters. Remove one to add another.',
-    pageTitle: 'YourCards: interactive cards you send as a link',
+    pageTitle: 'Interactive greeting cards online | YourCards', pageText: 'Make an interactive greeting card and send it as a link: birthday, anniversary, thank you, apology. Your own photo, small games, no sign-up, free.',
     headline: 'A card that comes alive when touched',
     lead: 'Pick a stamp, write a few words and send the link.',
     chooseTemplate: 'Occasion',
@@ -182,7 +184,8 @@ export const UI = {
     upload: 'Your picture', uploadOther: 'Another picture', hero_photo: 'My photo', hero_sticker: 'My picture',
     cutBackground: 'Remove the plain background',
     h_hero: 'Use only your own pictures or ones you have permission for. The file disappears together with the card.',
-    e_bad_image: 'This file did not work. Choose a PNG, JPEG or WebP under 15 MB.', credits: 'Illustration credits', privacy: 'Privacy',
+    e_bad_image: 'This file did not work. Choose a PNG, JPEG or WebP under 15 MB.', kinds: 'Cards by occasion', faq: 'Common questions', faqQ1: 'How much does it cost?', faqA1: 'Nothing. YourCards is free and needs no sign-up.', faqQ2: 'How do I send a card?', faqA2: 'At the end you get a link and a QR code. The link opens in any messenger or browser, with nothing to install.', faqQ3: 'How long does the link work?', faqA3: '30 days. After that the card and your picture are deleted. You can remove it sooner in the “Your cards” list.', faqQ4: 'Can I keep the card?', faqA4: 'Yes. The last screen has a “Save the card” button that makes a picture you can keep or print.',
+    credits: 'Illustration credits', privacy: 'Privacy',
     authorRole: 'Maker of YourCards', authorNote: 'Got an idea or found a bug?', authorLink: 'Message me on Discord',
     footRights: '© 2026 matematik1. A free, non-commercial project. Illustrations and characters belong to their authors.',
     footWrite: 'Bugs and ideas', footDm: 'My Discord', footTeam: 'Community', footServer: 'Discord server LIGALIZ', footCode: 'Code on GitHub',
@@ -345,6 +348,13 @@ export const LINK = {
   uk: { open: 'Відкрий листівку', months: 'Це про нас із тобою', birthday: 'З днем народження!', love: 'Маю до тебе запитання', newyear: 'З Новим роком і Різдвом!', thanks: 'Хочу подякувати тобі', flowers: 'Ці квіти для тебе', sorry: 'Хочу помиритися' },
   ru: { open: 'Открой открытку', months: 'Это про нас с тобой', birthday: 'С днём рождения!', love: 'У меня к тебе вопрос', newyear: 'С Новым годом и Рождеством!', thanks: 'Хочу поблагодарить тебя', flowers: 'Эти цветы для тебя', sorry: 'Хочу помириться' },
   en: { open: 'Open the card', months: 'This is about us', birthday: 'Happy birthday!', love: 'I have a question for you', newyear: 'Merry Christmas and Happy New Year!', thanks: 'I want to thank you', flowers: 'These flowers are for you', sorry: 'Let’s make up' },
+};
+
+/** Адреси сторінок за приводами: <мова>/<адреса>. Їхні тексти в tools/landing.js */
+export const SLUG = {
+  uk: { months: 'lystivka-na-richnytsiu', birthday: 'lystivka-z-dnem-narodzhennia', love: 'zaproshennia-na-pobachennia', newyear: 'lystivka-z-novym-rokom', thanks: 'lystivka-podiaka', flowers: 'lystivka-na-8-bereznia', sorry: 'lystivka-vybachennia' },
+  ru: { months: 'otkrytka-na-godovshchinu', birthday: 'otkrytka-s-dnem-rozhdeniya', love: 'priglashenie-na-svidanie', newyear: 'otkrytka-s-novym-godom', thanks: 'otkrytka-spasibo', flowers: 'otkrytka-na-8-marta', sorry: 'otkrytka-izvinenie' },
+  en: { months: 'anniversary-card', birthday: 'birthday-card', love: 'ask-someone-out', newyear: 'christmas-card', thanks: 'thank-you-card', flowers: 'mothers-day-card', sorry: 'apology-card' },
 };
 
 export const LANG_NAMES = { uk: 'Укр', ru: 'Рус', en: 'Eng' };

@@ -229,6 +229,37 @@ test('сторінки посилань свіжі: npm run pages', async () => 
   }
 });
 
+test('сторінки для пошуку: свіжі, з описом, без битих посилань і чужих мов', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const { everything, landingPages, homePages, sitemap } = await import('../tools/pages.js');
+  const { SITE } = await import('../src/config.js');
+  const at = (path) => new URL(`../${path}`, import.meta.url);
+  for (const { path, html } of everything()) assert.equal(readFileSync(at(path), 'utf8'), html, path);
+  const found = [...landingPages(), ...homePages()];
+  const titles = new Set();
+  for (const { path, html } of found) {
+    const title = /<title>([^<]+)/.exec(html)[1];
+    const text = /name="description" content="([^"]+)/.exec(html)[1];
+    assert.ok(title.length <= 65, `${path}: ${title.length}`);
+    assert.ok(text.length >= 70 && text.length <= 165, `${path}: ${text.length}`);
+    assert.ok(!titles.has(title), title);
+    titles.add(title);
+    assert.ok(!/noindex|undefined/.test(html), path);
+    assert.equal(html.match(/<h1/g).length, 1, path);
+    assert.equal(html.match(/hreflang="(uk|ru|en)" href/g).length, 3, path);
+    for (const [, link] of html.matchAll(/(?:href|src)="(?!https?:|mailto:|data:)([^"#?]+)/g)) {
+      const file = new URL(link, new URL(path, 'http://x/')).pathname.slice(1);
+      assert.ok(existsSync(at(file)) || existsSync(at(`${file}.html`)), `${path}: ${link}`);
+    }
+  }
+  for (const [, address] of sitemap().html.matchAll(/<loc>([^<]+)/g)) {
+    const file = address.slice(SITE.length + 1);
+    assert.ok(existsSync(at(file.endsWith('/') || !file ? `${file}index.html` : `${file}.html`)), address);
+  }
+  const index = readFileSync(at('index.html'), 'utf8');
+  assert.ok(index.includes(`<link rel="canonical" href="${SITE}/">`));
+});
+
 test('мова сайту за країною: Україна, країни СНД, решта світу', () => {
   assert.equal(langByCountry('UA'), 'uk');
   for (const country of ['RU', 'BY', 'KZ', 'KG', 'TJ', 'TM', 'UZ', 'AM', 'AZ', 'MD']) assert.equal(langByCountry(country), 'ru', country);

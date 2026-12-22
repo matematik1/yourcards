@@ -1,0 +1,163 @@
+// Тексти сторінок за приводами: <мова>/<адреса>.html. Адреси лежать у src/i18n.js (SLUG). Після змін: npm run pages
+export const LANDING = {
+  uk: {
+    birthday: {
+      title: 'Листівка з днем народження онлайн, що оживає від дотику', name: 'Листівка з днем народження',
+      description: 'Інтерактивна листівка з днем народження за посиланням: торт зі свічками, які треба задути пальцем, своє фото й міні-ігри. Безкоштовно.',
+      lead: 'Іменинник відкриває посилання, загадує бажання і сам задуває свічки на торті. Лише тоді зʼявляється твоє привітання.',
+      inside: ['Торт зі свічками: вкажи вік, і їх буде стільки, скільки треба', 'Своє фото або персонаж, який тримає листівку', 'Загадки, пазл чи гра перед привітанням, якщо хочеш потягнути інтригу'],
+      wishes: ['З днем народження! Нехай цього року буде більше смішних історій і менше причин вставати о шостій.', 'Бажаю тобі людей, з якими легко, роботи, яка подобається, і часу на все, що любиш. Вітаю!', 'Мамо, з днем народження! Дякую за твоє терпіння, твої жарти й твій борщ. Люблю тебе.', 'Друже, ще один рік позаду, а ми досі сміємося з тих самих жартів. Нехай так і буде. Зі святом!', 'З днем народження, сонце моє. Найкраще, що сталося зі мною, це ти.'],
+    },
+    love: {
+      title: 'Запросити на побачення листівкою за посиланням', name: 'Запрошення на побачення',
+      description: 'Оригінальне запрошення на побачення: листівка із запитанням, де кнопка «Ні» тікає. Напиши запитання й надішли посилання.',
+      lead: 'Напиши запитання, а відповісти «Ні» буде непросто: цю кнопку забирають просто з-під пальця. Після «Так» відкриється, де й коли зустрічаєтесь.',
+      inside: ['Своє запитання і свої написи на кнопках', 'Текст, який побачать лише після згоди: місце, час або сюрприз', 'Гуска, кіт чи твоє фото, що не дадуть відмовити'],
+      wishes: ['Субота, 19:00, та кавʼярня на розі. Я вже зайняв столик, бракує тільки тебе.', 'Обіцяю каву, прогулянку й жодного незручного мовчання. Ну, майже.', 'Підемо в кіно? Фільм обираєш ти, попкорн із мене.', 'Давно хочу запитати, та все не наважувався. Сходимо кудись удвох?', 'Знаю місце з найкращим краєвидом у місті. Але без тебе там не так гарно.'],
+    },
+    months: {
+      title: 'Листівка на річницю стосунків: скільки ви разом', name: 'Листівка на річницю',
+      description: 'Інтерактивна листівка на річницю або місяць разом: сердечка зі спогадами, скільки ви разом і лист наприкінці. За посиланням, безкоштовно.',
+      lead: 'Вкажи, скільки ви разом: днів, місяців чи років. На нитках зависнуть сердечка, і під кожним буде ваш спогад.',
+      inside: ['До дванадцяти сердечок зі своїми моментами', 'Лист, який відкриється, коли торкнуться кожного', 'Ніч, захід сонця або світанок на тлі'],
+      wishes: ['Рік тому я не знав, що можна так чекати на звичайний вечір удома. Дякую тобі за нього.', 'Сім місяців, сотні кав і жодного дня, який хотілося б пропустити. Люблю тебе.', 'Ми навчилися мовчати разом, і це моя улюблена розмова.', 'З річницею! Нехай далі буде ще більше доріг, фільмів до ночі та сніданків опівдні.', 'Ти досі найкраще, що є в моєму телефоні, у моєму домі й у моєму житті.'],
+    },
+    newyear: {
+      title: 'Новорічна листівка онлайн і листівка з Різдвом', name: 'Листівка з Новим роком і Різдвом',
+      description: 'Новорічна листівка за посиланням: замерзле вікно, яке треба протерти, а за ним ялинка з гірляндою і твоє привітання. Безкоштовно.',
+      lead: 'Спершу видно лише іній на шибці. Протираєш вікно пальцем, а за ним сяє ялинка й чекає твоє привітання.',
+      inside: ['Ялинка з іграшками та гірляндою, що світиться', 'Сніг, зірки або солодощі, які падають так, як ти вибереш', 'Одне посилання можна надіслати всій родині'],
+      wishes: ['З Новим роком! Нехай у ньому буде більше добрих новин, теплих зустрічей і спокійних ночей.', 'Щасливого Різдва! Нехай за столом буде тісно від рідних, а на душі легко.', 'Бажаю миру, здоровʼя і щоб усі, кого любиш, були поруч.', 'Нехай старий рік забере з собою втому, а новий принесе те, на що ти давно чекаєш.', 'Колего, дякую за цей рік! Нехай у новому дедлайни будуть добрішими. Зі святами!'],
+    },
+    thanks: {
+      title: 'Листівка-подяка онлайн: сказати дякую гарно', name: 'Листівка-подяка',
+      description: 'Листівка зі словами подяки за посиланням: конверт серед польових квітів, усередині твій лист. Для вчителя, лікаря, друга чи колеги.',
+      lead: 'Серед квітучого поля лежить запечатаний конверт. Торкнися печатки, і з нього вийде лист із твоїми словами.',
+      inside: ['Обʼємний конверт, який відкривається від дотику', 'Ромашки, маки або волошки на тлі', 'Місце для підпису, щоб було зрозуміло, від кого'],
+      wishes: ['Дякую, що відповідаєш навіть тоді, коли я пишу опівночі. Це багато важить.', 'Дорога вчителько, дякуємо за терпіння і за те, що вірите в нас більше, ніж ми самі.', 'Дякую вам за турботу й уважність. Завдяки вам було зовсім не страшно.', 'Ти допоміг, хоча міг пройти повз. Я цього не забуду.', 'Дякую за роботу разом: з тобою навіть складні проєкти закінчуються сміхом.'],
+    },
+    flowers: {
+      title: 'Листівка на 8 Березня і День матері з букетом', name: 'Листівка на 8 Березня і День матері',
+      description: 'Букет за посиланням: склади його з тюльпанів, троянд чи соняшників, вибери вазу й додай вітання. На 8 Березня, День матері чи просто так.',
+      lead: 'Склади букет зі справжніх квітів, а вона сама перенесе кожну у вазу. Коли букет готовий, відкриється вітання.',
+      inside: ['Тюльпани, троянди, соняшники, маки та інші квіти', 'Кілька ваз, кошик, коробка або крафтовий папір', 'Готові букети, якщо не хочеться складати самому'],
+      wishes: ['Мамо, дякую, що ти завжди відчуваєш, коли треба подзвонити. Зі святом!', 'Нехай квіти будуть не лише сьогодні, а приводи усміхнутися щодня.', 'З Днем матері! Усе добре, що в мені є, почалося з тебе.', 'Бабусю, ці квіти не вʼянуть, як і моя любов до тебе.', 'Сестричко, будь щаслива, смілива і трохи ледача, хоча б сьогодні.'],
+    },
+    sorry: {
+      title: 'Листівка-вибачення онлайн: як попросити пробачення', name: 'Листівка-вибачення',
+      description: 'Листівка, щоб попросити вибачення: сумний кіт під дощем, якого треба погладити, і тоді відкриється твій лист. За посиланням, безкоштовно.',
+      lead: 'Кіт мокне під дощем, доки його не погладять. Коли хмари розійдуться, людина прочитає те, що сказати вголос було складно.',
+      inside: ['Дощ, який минає від дотику', 'Лист до 500 символів, щоб пояснити все спокійно', 'Замість кота можна поставити свого персонажа'],
+      wishes: ['Пробач, я був неправий і зрозумів це надто пізно. Хочу все виправити.', 'Мені шкода не того, що ми посварилися, а того, що я тебе не почула.', 'Не прошу забути, прошу дати мені ще одну спробу поговорити.', 'Я сказав зайве. Ти не заслуговуєш на такі слова, вибач.', 'Миримось? З мене чай, твоє улюблене печиво і жодного «але».'],
+    },
+  },
+  ru: {
+    birthday: {
+      title: 'Открытка с днём рождения онлайн, которая оживает', name: 'Открытка с днём рождения',
+      description: 'Интерактивная открытка с днём рождения по ссылке: торт со свечами, которые нужно задуть пальцем, своё фото и мини-игры. Бесплатно.',
+      lead: 'Именинник открывает ссылку, загадывает желание и сам задувает свечи на торте. Только тогда появляется твоё поздравление.',
+      inside: ['Торт со свечами: укажи возраст, и их будет столько, сколько нужно', 'Своё фото или персонаж, который держит открытку', 'Загадки, пазл или игра перед поздравлением, если хочется интриги'],
+      wishes: ['С днём рождения! Пусть в этом году будет больше смешных историй и меньше поводов вставать в шесть утра.', 'Желаю людей, с которыми легко, работы, которая нравится, и времени на всё любимое. Поздравляю!', 'Мама, с днём рождения! Спасибо за твоё терпение и твои шутки. Люблю тебя.', 'Друг, ещё один год позади, а мы смеёмся над теми же шутками. Пусть так и будет. С праздником!', 'С днём рождения, солнце моё. Лучшее, что со мной случилось, это ты.'],
+    },
+    love: {
+      title: 'Пригласить на свидание открыткой по ссылке', name: 'Приглашение на свидание',
+      description: 'Оригинальное приглашение на свидание: открытка с вопросом, где кнопка «Нет» убегает. Напиши вопрос и отправь ссылку.',
+      lead: 'Напиши вопрос, а ответить «Нет» будет непросто: эту кнопку уносят прямо из-под пальца. После «Да» откроется, где и когда вы встречаетесь.',
+      inside: ['Свой вопрос и свои надписи на кнопках', 'Текст, который увидят только после согласия: место, время или сюрприз', 'Гусь, кот или твоё фото, которые не дадут отказаться'],
+      wishes: ['Суббота, 19:00, та кофейня на углу. Столик уже занят, не хватает только тебя.', 'Обещаю кофе, прогулку и никакого неловкого молчания. Ну, почти.', 'Пойдём в кино? Фильм выбираешь ты, попкорн с меня.', 'Давно хочу спросить и всё не решаюсь. Сходим куда-нибудь вдвоём?', 'Знаю место с лучшим видом в городе. Но без тебя там не так красиво.'],
+    },
+    months: {
+      title: 'Открытка на годовщину отношений: сколько вы вместе', name: 'Открытка на годовщину',
+      description: 'Интерактивная открытка на годовщину или месяц вместе: сердечки с воспоминаниями, сколько вы вместе и письмо в конце. По ссылке, бесплатно.',
+      lead: 'Укажи, сколько вы вместе: дней, месяцев или лет. На нитях повиснут сердечки, и под каждым будет ваше воспоминание.',
+      inside: ['До двенадцати сердечек со своими моментами', 'Письмо, которое откроется, когда коснутся каждого', 'Ночь, закат или рассвет на фоне'],
+      wishes: ['Год назад я не думал, что можно так ждать обычного вечера дома. Спасибо тебе за него.', 'Семь месяцев, сотни чашек кофе и ни одного дня, который хотелось бы пропустить. Люблю тебя.', 'Мы научились молчать вместе, и это мой любимый разговор.', 'С годовщиной! Пусть дальше будет ещё больше дорог, фильмов до ночи и завтраков в полдень.', 'Ты до сих пор лучшее, что есть в моём телефоне, доме и жизни.'],
+    },
+    newyear: {
+      title: 'Новогодняя открытка онлайн и открытка с Рождеством', name: 'Открытка с Новым годом и Рождеством',
+      description: 'Новогодняя открытка по ссылке: замёрзшее окно, которое нужно протереть, а за ним ёлка с гирляндой и твоё поздравление. Бесплатно.',
+      lead: 'Сначала виден только иней на стекле. Протираешь окно пальцем, а за ним сияет ёлка и ждёт твоё поздравление.',
+      inside: ['Ёлка с игрушками и светящейся гирляндой', 'Снег, звёзды или сладости, которые падают так, как ты выберешь', 'Одну ссылку можно отправить всей семье'],
+      wishes: ['С Новым годом! Пусть в нём будет больше добрых новостей, тёплых встреч и спокойных ночей.', 'Счастливого Рождества! Пусть за столом будет тесно от родных, а на душе легко.', 'Желаю мира, здоровья и чтобы все, кого любишь, были рядом.', 'Пусть старый год заберёт усталость, а новый принесёт то, чего ты давно ждёшь.', 'Коллега, спасибо за этот год! Пусть в новом дедлайны будут добрее. С праздниками!'],
+    },
+    thanks: {
+      title: 'Открытка «Спасибо» онлайн: красиво поблагодарить', name: 'Открытка «Спасибо»',
+      description: 'Открытка со словами благодарности по ссылке: конверт среди полевых цветов, внутри твоё письмо. Для учителя, врача, друга или коллеги.',
+      lead: 'Среди цветущего поля лежит запечатанный конверт. Коснись печати, и из него выйдет письмо с твоими словами.',
+      inside: ['Объёмный конверт, который открывается от касания', 'Ромашки, маки или васильки на фоне', 'Место для подписи, чтобы было понятно, от кого'],
+      wishes: ['Спасибо, что отвечаешь, даже когда я пишу в полночь. Это много значит.', 'Дорогая учительница, спасибо за терпение и за то, что верите в нас больше, чем мы сами.', 'Спасибо вам за заботу и внимание. Благодаря вам было совсем не страшно.', 'Ты помог, хотя мог пройти мимо. Я этого не забуду.', 'Спасибо за работу вместе: с тобой даже сложные проекты заканчиваются смехом.'],
+    },
+    flowers: {
+      title: 'Открытка на 8 Марта и День матери с букетом', name: 'Открытка на 8 Марта и День матери',
+      description: 'Букет по ссылке: собери его из тюльпанов, роз или подсолнухов, выбери вазу и добавь поздравление. На 8 Марта, День матери или просто так.',
+      lead: 'Собери букет из настоящих цветов, а она сама перенесёт каждый в вазу. Когда букет готов, откроется поздравление.',
+      inside: ['Тюльпаны, розы, подсолнухи, маки и другие цветы', 'Несколько ваз, корзина, коробка или крафтовая бумага', 'Готовые букеты, если не хочется собирать самому'],
+      wishes: ['Мама, спасибо, что всегда чувствуешь, когда нужно позвонить. С праздником!', 'Пусть цветы будут не только сегодня, а поводы улыбнуться каждый день.', 'С Днём матери! Всё хорошее, что во мне есть, началось с тебя.', 'Бабушка, эти цветы не вянут, как и моя любовь к тебе.', 'Сестрёнка, будь счастливой, смелой и немного ленивой, хотя бы сегодня.'],
+    },
+    sorry: {
+      title: 'Открытка-извинение онлайн: как попросить прощения', name: 'Открытка-извинение',
+      description: 'Открытка, чтобы попросить прощения: грустный кот под дождём, которого нужно погладить, и тогда откроется твоё письмо. По ссылке, бесплатно.',
+      lead: 'Кот мокнет под дождём, пока его не погладят. Когда тучи разойдутся, человек прочитает то, что трудно было сказать вслух.',
+      inside: ['Дождь, который проходит от касания', 'Письмо до 500 символов, чтобы спокойно всё объяснить', 'Вместо кота можно поставить своего персонажа'],
+      wishes: ['Прости, я был неправ и понял это слишком поздно. Хочу всё исправить.', 'Мне жаль не того, что мы поссорились, а того, что я тебя не услышала.', 'Не прошу забыть, прошу дать мне ещё одну попытку поговорить.', 'Я сказал лишнее. Ты не заслуживаешь таких слов, извини.', 'Миримся? С меня чай, твоё любимое печенье и ни одного «но».'],
+    },
+  },
+  en: {
+    birthday: {
+      title: 'Interactive birthday card online, sent as a link', name: 'Birthday card',
+      description: 'A birthday card you send as a link: a cake with candles to blow out by finger, your own photo and small games before the message. Free.',
+      lead: 'They open the link, make a wish and put out the candles on the cake themselves. Only then does your message appear.',
+      inside: ['A cake with candles: enter the age and there will be exactly that many', 'Your photo or a character holding the card', 'Riddles, a jigsaw or a game first, if you like some suspense'],
+      wishes: ['Happy birthday! May this year bring more funny stories and fewer alarms at six.', 'Wishing you easy company, work you enjoy and time for everything you love.', 'Mum, happy birthday! Thank you for your patience and your terrible jokes. I love you.', 'Another year, and we still laugh at the same things. Let’s keep it that way. Happy birthday!', 'Happy birthday, my love. You are the best thing that ever happened to me.'],
+    },
+    love: {
+      title: 'Ask someone out with a card where “No” runs away', name: 'Date invitation',
+      description: 'A playful way to ask someone on a date: a card with your question, and the “No” button gets taken away. Write it and send the link.',
+      lead: 'Write your question. Saying “No” will be tricky, because that button gets snatched from under the finger. After “Yes” they see where and when.',
+      inside: ['Your own question and your own words on the buttons', 'A message shown only after a yes: the place, the time or a surprise', 'A goose, a cat or your photo that will not take no for an answer'],
+      wishes: ['Saturday, 7 pm, the café on the corner. The table is booked, only you are missing.', 'I promise coffee, a walk and no awkward silence. Well, almost none.', 'Cinema? You pick the film, I bring the popcorn.', 'I have wanted to ask this for a while. Shall we go somewhere, just the two of us?', 'I know the best view in town. It is not as good without you.'],
+    },
+    months: {
+      title: 'Anniversary card online: how long you are together', name: 'Anniversary card',
+      description: 'An interactive anniversary card: hearts that hide your memories, how long you have been together and a letter at the end. Free, sent as a link.',
+      lead: 'Enter how long you have been together in days, months or years. Hearts appear on strings, and each one hides a memory of yours.',
+      inside: ['Up to twelve hearts with your own moments', 'A letter that opens once every heart is touched', 'Night, sunset or dawn in the background'],
+      wishes: ['A year ago I did not know an ordinary evening at home could be worth waiting for. Thank you for it.', 'Seven months, hundreds of coffees and not one day I would skip. I love you.', 'We learned to be quiet together, and it is my favourite conversation.', 'Happy anniversary! Here is to more roads, late films and breakfasts at noon.', 'You are still the best thing in my phone, my home and my life.'],
+    },
+    newyear: {
+      title: 'Christmas and New Year card online, sent as a link', name: 'Christmas and New Year card',
+      description: 'A Christmas card you send as a link: wipe the frozen window to find a tree with glowing lights and your greeting behind it. Free.',
+      lead: 'At first there is only frost on the glass. Wipe the window with a finger and a glowing tree is waiting with your greeting.',
+      inside: ['A decorated tree with lights that glow', 'Snow, stars or sweets falling the way you choose', 'One link works for the whole family'],
+      wishes: ['Happy New Year! May it bring good news, warm evenings and quiet nights.', 'Merry Christmas! May the table be crowded and the heart light.', 'Wishing you peace, health and everyone you love close by.', 'May the old year take the tiredness with it and the new one bring what you have been waiting for.', 'Thank you for this year at work! May the next one have kinder deadlines. Happy holidays!'],
+    },
+    thanks: {
+      title: 'Thank you card online with an envelope that opens', name: 'Thank you card',
+      description: 'A thank you card sent as a link: an envelope in a field of wild flowers with your letter inside. For a teacher, a doctor, a friend or a colleague.',
+      lead: 'A sealed envelope lies in a flowering field. Touch the seal and a letter with your words comes out.',
+      inside: ['A real-looking envelope that opens when touched', 'Daisies, poppies or cornflowers in the background', 'Room for a signature, so they know who it is from'],
+      wishes: ['Thank you for answering even when I write at midnight. It means a lot.', 'Dear teacher, thank you for your patience and for believing in us more than we did.', 'Thank you for your care and attention. Because of you it was not scary at all.', 'You helped when you could have walked by. I will not forget it.', 'Thank you for working with me: even hard projects end in laughter with you.'],
+    },
+    flowers: {
+      title: 'Mother’s Day card online with a bouquet to arrange', name: 'Mother’s Day card',
+      description: 'A bouquet sent as a link: choose tulips, roses or sunflowers, pick a vase and add your words. For Mother’s Day, 8 March or no reason at all.',
+      lead: 'Choose the flowers, and she will place each one in the vase herself. When the bouquet is ready, your message opens.',
+      inside: ['Tulips, roses, sunflowers, poppies and more', 'Several vases, a basket, a box or kraft paper', 'Ready-made bouquets if you would rather not arrange one'],
+      wishes: ['Mum, thank you for always knowing when to call. Happy Mother’s Day!', 'May there be flowers not only today and reasons to smile every day.', 'Everything good in me started with you. Happy Mother’s Day!', 'Grandma, these flowers do not fade, and neither does my love for you.', 'Be happy, be brave and be a little lazy, at least today.'],
+    },
+    sorry: {
+      title: 'Apology card online: a kind way to say sorry', name: 'Apology card',
+      description: 'A card to say sorry: a sad cat in the rain that needs to be petted before your letter opens. Free, sent as a link, no sign-up.',
+      lead: 'A cat sits in the rain until someone pets it. When the clouds part, they can read what was hard to say out loud.',
+      inside: ['Rain that stops when the cat is petted', 'A letter of up to 500 characters to explain things calmly', 'Your own character can take the cat’s place'],
+      wishes: ['I am sorry. I was wrong and understood it too late. I want to make it right.', 'What I regret is not the argument, it is that I did not listen to you.', 'I am not asking you to forget, only for one more chance to talk.', 'I said too much. You did not deserve those words. I am sorry.', 'Peace? I will bring tea, your favourite biscuits and not a single “but”.'],
+    },
+  },
+};
+
+/** Спільні написи цих сторінок. */
+export const LANDING_UI = {
+  uk: { make: 'Зробити таку листівку', free: 'Безкоштовно і без реєстрації', inside: 'Що всередині', wishes: 'Готові тексти', wishesLead: 'Торкнись тексту, і він одразу стане в листівку. Далі його можна змінити.', how: 'Як надіслати', steps: ['Вибери кольори, персонажа й анімацію та напиши свої слова.', 'Натисни «Створити посилання» і скопіюй посилання або QR-код.', 'Надішли його в Telegram, Viber, Instagram чи будь-куди. Листівка працює 30 днів.'], other: 'Інші листівки', demo: 'Спробуй: це справжня листівка', home: 'Усі листівки' },
+  ru: { make: 'Сделать такую открытку', free: 'Бесплатно и без регистрации', inside: 'Что внутри', wishes: 'Готовые тексты', wishesLead: 'Коснись текста, и он сразу встанет в открытку. Потом его можно изменить.', how: 'Как отправить', steps: ['Выбери цвета, персонажа и анимацию и напиши свои слова.', 'Нажми «Создать ссылку» и скопируй её или QR-код.', 'Отправь её в Telegram, WhatsApp, Instagram или куда угодно. Открытка работает 30 дней.'], other: 'Другие открытки', demo: 'Попробуй: это настоящая открытка', home: 'Все открытки' },
+  en: { make: 'Make a card like this', free: 'Free, no sign-up', inside: 'What is inside', wishes: 'Ready-made messages', wishesLead: 'Tap a message and it goes straight into the card. You can edit it afterwards.', how: 'How to send it', steps: ['Choose the colours, a character and an animation, then write your words.', 'Press “Create link” and copy it or the QR code.', 'Send it by WhatsApp, Instagram, email or anywhere else. The card works for 30 days.'], other: 'Other cards', demo: 'Try it: this is a real card', home: 'All cards' },
+};

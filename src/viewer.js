@@ -30,7 +30,7 @@ function setUpReport(language) {
   const [yes, no] = [at('report-yes'), at('report-no')];
   open.textContent = t.report;
   at('privacy').textContent = t.privacy;
-  at('privacy').href = new URL(`../${language}/privacy.html`, import.meta.url).href;
+  at('privacy').href = new URL(`../${language}/privacy`, import.meta.url).href;
   at('report-title').textContent = t.reportTitle;
   no.textContent = t.reportCancel;
   yes.textContent = t.reportSend;

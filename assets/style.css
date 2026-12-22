@@ -239,6 +239,22 @@ main { padding-bottom: 80px; } main:has(+ .foot) { padding-bottom: 0; }
 .viewer__finale[hidden] { display: none; } .viewer__finale.is-shown { opacity: 1; transform: none; }
 .viewer__finale .btn { flex: 1 1 0; min-width: 0; min-height: 60px; padding: 8px 12px; font-size: 16px; line-height: 1.2; } .viewer__finale .field__error { flex: 1 1 100%; text-align: center; } .viewer__finale .field__error:empty { display: none; }
 .offscreen { position: fixed; left: -3000px; top: 0; pointer-events: none; }
+/* Під конструктором і на сторінках за приводами */
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 36px clamp(28px, 6vw, 80px); margin-top: 56px; }
+:is(.about, .landing) h2 { font: 400 27px/1.15 'Kurale', serif; margin-bottom: 12px; }
+.about__kinds { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 26px; } .about__kinds a { display: inline-flex; align-items: center; min-height: 40px; color: inherit; text-underline-offset: 4px; }
+.about details { border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent); } .about details:last-child { border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.about summary { padding: 12px 0; font-weight: 600; cursor: pointer; } .about details p { padding-bottom: 16px; color: var(--text-soft); max-width: 60ch; }
+.langs a { display: flex; align-items: center; min-height: 40px; padding: 6px 12px; border-radius: 20px; color: inherit; text-decoration: none; } .langs a:hover { background: var(--hover); } .langs a[aria-current] { background: var(--on); color: var(--on-text); }
+.landing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 0 clamp(32px, 7vw, 96px); padding-top: 22px; }
+.landing__head h1 { font: 400 clamp(33px, 4.6vw, 54px)/1.07 'Kurale', serif; text-wrap: balance; } .landing__head p { margin-top: 16px; font-size: 19px; max-width: 54ch; }
+.landing__make { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 26px; } .landing__make .btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; } .landing__make span { color: var(--text-soft); font-size: 16px; }
+.landing__demo { grid-column: 2; grid-row: 1 / span 2; } .landing__demo > p { margin-top: 12px; text-align: center; font-size: 15px; color: var(--text-soft); }
+.landing__card { position: relative; height: min(680px, 100svh - 120px); min-height: 480px; border-radius: 28px; overflow: hidden; box-shadow: 0 18px 40px -24px var(--shadow); } .landing__card > img { width: 100%; height: 100%; object-fit: cover; }
+.landing__text section { margin-top: 38px; } .landing__text ul:not(.about__kinds), .landing__text ol { padding-left: 22px; } .landing__text :is(ul:not(.about__kinds), ol) > li + li { margin-top: 8px; }
+.landing__text .wishes.wishes { list-style: none; padding: 0; margin-top: 14px; display: grid; gap: 10px; } .landing__text .wishes.wishes > li { margin: 0; }
+.wish { display: block; padding: 14px 18px; border-radius: 18px; background: var(--surface); color: inherit; text-decoration: none; } .wish:hover { background: var(--plain); }
+
 /* Дрібний рядок під листівкою: скарга і приватність */
 .viewer__small { flex: none; display: flex; align-items: center; gap: 22px; margin: -6px 0 -4px; min-height: 24px; font-size: 14px; color: var(--text-soft); }
 .viewer__small :is(a, button) { min-height: 0; line-height: 24px; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
@@ -256,7 +272,8 @@ main { padding-bottom: 80px; } main:has(+ .foot) { padding-bottom: 0; }
 @media (max-width: 860px) {
   html { scroll-padding-bottom: 110px; }
   .foot { padding-bottom: 120px; margin-top: 44px; }
-  .intro { grid-template-columns: minmax(0, 1fr); }
+  .intro, .about, .landing { grid-template-columns: minmax(0, 1fr); } .about { margin-top: 40px; }
+  .landing__demo { grid-column: 1; grid-row: auto; margin-top: 30px; } .landing__card { width: min(100% - 60px, 380px); height: min(640px, 100svh - 120px); min-height: 440px; margin-inline: auto; }
   .desk { display: block; }
   /* Перегляд стоїть під полями. З боків лишається місце, щоб гортати сторінку пальцем повз гру в листівці */
   .preview { --tall: clamp(400px, 100svh - 180px, 640px); position: static; margin-top: 34px; scroll-margin-top: 14px; }
