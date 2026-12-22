@@ -166,6 +166,35 @@ test('картинки: метадані зникають, підробки не
   assert.equal(cleanImage(new Uint8Array(MAX_IMAGE_BYTES + 1)), null);
 });
 
+test('анімації: GPS, коментарі й звук зникають, чужі формати не проходять', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { cleanImage, MAX_MOVING_BYTES } = await import('../src/image.js');
+  const files = JSON.parse(readFileSync(new URL('./images.json', import.meta.url), 'utf8'));
+  const bytes = (name) => new Uint8Array(Buffer.from(files[name], 'base64'));
+  for (const [name, type] of [['gif', 'image/gif'], ['webpmoving', 'image/webp'], ['mp4', 'video/mp4']]) {
+    const source = bytes(name);
+    assert.ok(Buffer.from(source).includes('SECRET-GPS'), `${name}: у фікстурі є зайве`);
+    const clean = cleanImage(source);
+    assert.deepEqual([clean.type, clean.moving], [type, true]);
+    assert.ok(!Buffer.from(clean.bytes).includes('SECRET-GPS') && !Buffer.from(clean.bytes).includes('+50.45'), name);
+    assert.deepEqual(cleanImage(clean.bytes).bytes, clean.bytes, `${name}: повторне очищення нічого не міняє`);
+    assert.equal(cleanImage(source.slice(0, source.length >> 1)), null, `${name}: обрізаний файл`);
+    const tail = cleanImage(new Uint8Array([...source, ...Buffer.from('<script>alert(1)</script>')]));
+    assert.ok(!tail || !Buffer.from(tail.bytes).includes('<script>'), `${name}: хвіст`);
+    // Зіпсований файл не має ні повісити сервер, ні впасти з помилкою
+    for (let i = 0; i < 400; i++) {
+      const broken = source.slice();
+      for (let k = 0; k < 6; k++) broken[Math.floor(Math.random() * broken.length)] = Math.floor(Math.random() * 256);
+      cleanImage(broken);
+    }
+  }
+  const clean = Buffer.from(cleanImage(bytes('mp4')).bytes);
+  assert.ok(!clean.includes('mp4a') && !clean.includes('soun'), 'звукової доріжки немає');
+  for (const name of ['hevc', 'mov']) assert.equal(cleanImage(bytes(name)), null, name);
+  assert.equal(cleanImage(new Uint8Array(MAX_MOVING_BYTES + 1)), null);
+  assert.equal(cleanImage(bytes('mp4'), { anySize: true }).moving, true);
+});
+
 test('ігри: порядок сталий, стара листівка з однією грою працює', () => {
   assert.deepEqual(validateCard(love({ games: ['catch', 'riddles'], riddles: [riddle()] })).value.payload.games, ['riddles', 'catch']);
   assert.deepEqual(validateCard(love({ game: 'memory' })).value.payload.games, ['memory']);

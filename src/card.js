@@ -8,15 +8,25 @@ import { el, svg } from './dom.js';
 import { addGates } from './games.js';
 
 export const heroUrl = (id) => new URL(`../assets/characters/${id}.webp`, import.meta.url).href;
-function heroImage(id, cls, photoUrl) {
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** photo: { url, poster, video } зі своєю картинкою. frozen: лише перший кадр, без руху. */
+function heroImage(id, cls, photo, frozen = calm()) {
   const custom = CUSTOM_HEROES.includes(id);
-  const image = el('img', {
-    class: `hero ${cls}${id === 'photo' ? ' hero--photo' : ''}`, src: custom ? photoUrl : heroUrl(id),
-    alt: '', width: 320, height: 320, draggable: 'false',
-    crossorigin: custom && photoUrl?.startsWith('http') && 'anonymous', // інакше картинку не можна зберегти разом із листівкою
-  });
-  // Якщо своя картинка не завантажилась, замість порожнечі буде конверт
-  if (custom) image.addEventListener('error', () => { image.classList.remove('hero--photo'); image.src = spriteUrl('love_letter'); }, { once: true });
+  const look = `hero ${cls}${id === 'photo' ? ' hero--photo' : ''}`;
+  if (custom && photo?.video && !frozen) {
+    const video = el('video', { class: look, poster: photo.poster, playsinline: true, loop: true, disablepictureinpicture: true, 'aria-hidden': 'true', width: 320, height: 320 });
+    video.muted = true; // без цього браузер не запустить відео сам
+    video.autoplay = true;
+    video.src = photo.url;
+    return video;
+  }
+  const src = !custom ? heroUrl(id) : (frozen ? photo?.poster : photo?.url) || spriteUrl('love_letter');
+  const image = el('img', { class: look, src, alt: '', width: 320, height: 320, draggable: 'false' });
+  // Якщо своєї картинки немає, замість порожнечі буде конверт
+  const spare = () => { image.classList.remove('hero--photo'); image.src = spriteUrl('love_letter'); };
+  if (custom && !photo?.url) image.classList.remove('hero--photo');
+  if (custom) image.addEventListener('error', spare, { once: true });
   return image;
 }
 
@@ -26,7 +36,7 @@ const HERO_IN_SCENE = ['months', 'love', 'sorry'];
 /**
  * @param {HTMLElement} host контейнер із заданими розмірами
  * @param {{templateId: string, payload: object}} card дані, що пройшли validateCard
- * @param {{revealed?: boolean, still?: boolean, gates?: ('cover'|'games'|string)[], photoUrl?: string, openMoment?: number, onReveal?: () => void}} options
+ * @param {{revealed?: boolean, still?: boolean, gates?: ('cover'|'games'|string)[], photo?: {url: string, poster: string|null, video: boolean}, frozen?: boolean, openMoment?: number, onReveal?: () => void}} options
  */
 export function renderCard(host, { templateId, payload: p }, options = {}) {
   const t = CARD[p.lang];
@@ -43,7 +53,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   const body = el('div', { class: 'card__body', 'aria-live': 'polite' });
   const art = el('div', { class: 'card__art' }, svg(ART[templateId](p)));
 
-  const picture = (cls) => heroImage(p.hero, cls, options.photoUrl);
+  const picture = (cls) => heroImage(p.hero, cls, options.photo, options.frozen || calm());
   const inScene = p.hero !== 'none' && HERO_IN_SCENE.includes(templateId);
   const beside = p.hero !== 'none' && !inScene;
   if (inScene) {
@@ -55,7 +65,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
     p, t, root, inScene, picture,
     puzzlePicture: () => [
       el('img', { class: 'piece__bg', src: backdropUrl(templateId, p.theme), alt: '', draggable: 'false' }),
-      p.hero === 'none' ? el('span', { class: 'piece__art' }, svg(ART[templateId](p))) : heroImage(p.hero, 'piece__hero', options.photoUrl),
+      p.hero === 'none' ? el('span', { class: 'piece__art' }, svg(ART[templateId](p))) : heroImage(p.hero, 'piece__hero', options.photo, true),
     ],
     letter: () => letter(p, beside && picture('hero--peek')),
     hint: (text) => (beside ? guide(picture('hero--guide'), text) : hint(text)), inner, art, body, fx, options, cleanups,

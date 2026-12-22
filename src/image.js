@@ -1,7 +1,10 @@
-// Перевірка й очищення завантаженої картинки. Працює у Worker, без бібліотек.
-// Приймаємо лише PNG, JPEG і WebP; EXIF, GPS, коментарі та дані після кінця файла викидаємо.
-export const MAX_IMAGE_BYTES = 400 * 1024;
+// Перевірка й очищення завантаженої картинки чи короткого відео. Працює і у Worker, і в браузері, без бібліотек.
+// Приймаємо PNG, JPEG, WebP, GIF і MP4 (H.264); EXIF, GPS, коментарі, звук та дані після кінця файла викидаємо.
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+export const MAX_MOVING_BYTES = 3 * 1024 * 1024; // GIF, анімований WebP, MP4
 export const MAX_IMAGE_SIDE = 1024;
+const MAX_VIDEO_SIDE = 1920;
+const MAX_FRAMES = 1000;
 
 const ascii = (b, at, n) => String.fromCharCode(...b.subarray(at, at + n));
 const join = (parts) => {
@@ -10,13 +13,17 @@ const join = (parts) => {
   for (const p of parts) { out.set(p, at); at += p.length; }
   return out;
 };
-const sane = (w, h) => w > 0 && h > 0 && w <= MAX_IMAGE_SIDE && h <= MAX_IMAGE_SIDE;
+const sane = (w, h, max = MAX_IMAGE_SIDE) => w > 0 && h > 0 && w <= max && h <= max;
 
-/** @returns {{type: string, bytes: Uint8Array} | null} */
-export function cleanImage(bytes) {
+/**
+ * anySize: лише розібрати файл, не дивлячись на вагу. Так браузер відрізняє завелику анімацію від зіпсованого файла.
+ * @returns {{type: string, bytes: Uint8Array, moving?: boolean} | null}
+ */
+export function cleanImage(bytes, { anySize = false } = {}) {
   try {
-    if (bytes.length > MAX_IMAGE_BYTES) return null;
-    return cleanPng(bytes) ?? cleanJpeg(bytes) ?? cleanWebp(bytes);
+    if (!anySize && bytes.length > MAX_MOVING_BYTES) return null;
+    const clean = cleanPng(bytes) ?? cleanJpeg(bytes) ?? cleanWebp(bytes) ?? cleanGif(bytes) ?? cleanMp4(bytes);
+    return !clean || anySize || clean.moving || clean.bytes.length <= MAX_IMAGE_BYTES ? clean : null;
   } catch {
     return null; // обрізаний або зіпсований файл
   }
@@ -59,7 +66,7 @@ function cleanJpeg(b) {
     if (marker === 0xda) {
       // Далі стиснені дані до кінця файла; усе після EOI відрізаємо
       let stop = b.length - 1;
-      for (let i = end; i < b.length - 1; i++) if (b[i] === 0xff && b[i + 1] === 0xd9) { stop = i + 2; break; }
+      for (let i = b.indexOf(0xff, end); i >= 0 && i < b.length - 1; i = b.indexOf(0xff, i + 1)) if (b[i + 1] === 0xd9) { stop = i + 2; break; }
       if (!framed || b[stop - 2] !== 0xff || b[stop - 1] !== 0xd9) return null;
       parts.push(b.subarray(at, stop));
       return { type: 'image/jpeg', bytes: join(parts) };
@@ -71,22 +78,33 @@ function cleanJpeg(b) {
   return null;
 }
 
-const WEBP_KEEP = new Set(['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ICCP']);
+const WEBP_KEEP = new Set(['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ICCP', 'ANIM']);
+const u24 = (b, at) => b[at] | (b[at + 1] << 8) | (b[at + 2] << 16);
 function cleanWebp(b) {
   if (ascii(b, 0, 4) !== 'RIFF' || ascii(b, 8, 4) !== 'WEBP') return null;
   const view = new DataView(b.buffer, b.byteOffset, b.length);
   const limit = Math.min(b.length, 8 + view.getUint32(4, true));
   const parts = [];
   let picture = false;
+  let frames = 0;
   for (let at = 12; at + 8 <= limit;) {
     const name = ascii(b, at, 4);
     const size = view.getUint32(at + 4, true);
     const end = at + 8 + size + (size & 1);
     if (at + 8 + size > limit) return null;
     const d = at + 8;
-    if (name === 'ANIM' || name === 'ANMF') return null;
+    if (name === 'ANMF') {
+      if (++frames > MAX_FRAMES || !sane(1 + u24(b, d + 6), 1 + u24(b, d + 9))) return null;
+      // Усередині кадру теж може бути лише зображення
+      for (let sub = d + 16; sub < d + size;) {
+        const inner = view.getUint32(sub + 4, true);
+        if (!['ALPH', 'VP8 ', 'VP8L'].includes(ascii(b, sub, 4)) || sub + 8 + inner > d + size) return null;
+        sub += 8 + inner + (inner & 1);
+      }
+      parts.push(b.subarray(at, end));
+    }
     if (name === 'VP8X') {
-      if (!sane(1 + (b[d + 4] | (b[d + 5] << 8) | (b[d + 6] << 16)), 1 + (b[d + 7] | (b[d + 8] << 8) | (b[d + 9] << 16)))) return null;
+      if (!sane(1 + u24(b, d + 4), 1 + u24(b, d + 7))) return null;
       const chunk = b.slice(at, end);
       chunk[8] &= ~0x0c; // прапорці EXIF і XMP
       parts.push(chunk);
@@ -105,10 +123,124 @@ function cleanWebp(b) {
     }
     at = end;
   }
-  if (!picture) return null;
+  if (picture === frames > 0) return null; // або одна картинка, або кадри
   const body = join(parts);
   const head = new Uint8Array(12);
   head.set(b.subarray(0, 12));
   new DataView(head.buffer).setUint32(4, body.length + 4, true);
-  return { type: 'image/webp', bytes: join([head, body]) };
+  return { type: 'image/webp', bytes: join([head, body]), ...(frames && { moving: true }) };
+}
+
+/** GIF: лишаємо кадри, їхній час і повтор; коментарі, XMP та інші вставки викидаємо. */
+function cleanGif(b) {
+  if (!['GIF87a', 'GIF89a'].includes(ascii(b, 0, 6)) || !sane(b[6] | (b[7] << 8), b[8] | (b[9] << 8))) return null;
+  const colours = (flags) => (flags & 0x80 ? 3 * (2 << (flags & 7)) : 0);
+  const skip = (at) => {
+    while (b[at]) at += b[at] + 1;
+    if (at >= b.length) throw new Error('truncated');
+    return at + 1;
+  };
+  let at = 13 + colours(b[10]);
+  const parts = [b.subarray(0, at)];
+  let frames = 0;
+  while (at < b.length && b[at] !== 0x3b) {
+    let end;
+    let keep = true;
+    if (b[at] === 0x2c) {
+      if (++frames > MAX_FRAMES || !sane(b[at + 5] | (b[at + 6] << 8), b[at + 7] | (b[at + 8] << 8))) return null;
+      end = skip(at + 11 + colours(b[at + 9]));
+    } else if (b[at] === 0x21) {
+      end = skip(at + 2);
+      const loop = b[at + 1] === 0xff && ['NETSCAPE2.0', 'ANIMEXTS1.0'].includes(ascii(b, at + 3, 11)) && end - at === 19;
+      keep = b[at + 1] === 0xf9 || loop;
+    } else return null;
+    if (keep) parts.push(b.subarray(at, end));
+    at = end;
+  }
+  if (!frames) return null;
+  parts.push(new Uint8Array([0x3b]));
+  return { type: 'image/gif', bytes: join(parts), ...(frames > 1 && { moving: true }) };
+}
+
+/**
+ * MP4 з одним відео H.264. Розміщення даних не міняємо, бо на нього посилається сам файл:
+ * усе зайве (GPS, назви, дати) та звук затираємо нулями на місці.
+ */
+function cleanMp4(source) {
+  if (ascii(source, 4, 4) !== 'ftyp' || ascii(source, 8, 4) === 'qt  ') return null;
+  const b = source.slice();
+  const view = new DataView(b.buffer);
+  const boxes = (from, to) => {
+    const list = [];
+    for (let at = from; at < to;) {
+      let size = view.getUint32(at);
+      let head = 8;
+      if (size === 1) { size = Number(view.getBigUint64(at + 8)); head = 16; }
+      if (size === 0) size = to - at;
+      if (size < head || at + size > to || list.length > 200) throw new Error('bad box');
+      list.push({ name: ascii(b, at + 4, 4), at, body: at + head, end: at + size });
+      at += size;
+    }
+    return list;
+  };
+  const inside = (box, name) => (box ? boxes(box.body, box.end).find((x) => x.name === name) : undefined);
+  const wipe = (box) => { for (let i = 0; i < 4; i++) b[box.at + 4 + i] = 'free'.charCodeAt(i); b.fill(0, box.body, box.end); };
+  const only = (box, names) => boxes(box.body, box.end).filter((x) => names.includes(x.name) || wipe(x));
+  const undate = (box) => b.fill(0, box.body + 4, box.body + 4 + (b[box.body] === 1 ? 16 : 8));
+
+  const file = boxes(0, b.length);
+  const moov = file.find((x) => x.name === 'moov');
+  if (!moov || !file.some((x) => x.name === 'mdat') || file.some((x) => x.name === 'moof')) return null;
+  for (const box of file) if (!['ftyp', 'moov', 'mdat', 'free'].includes(box.name)) wipe(box);
+  for (const box of file) if (box.name === 'free') b.fill(0, box.body, box.end);
+
+  let videos = 0;
+  for (const box of only(moov, ['mvhd', 'trak'])) {
+    if (box.name === 'mvhd') { undate(box); continue; }
+    const mdia = inside(box, 'mdia');
+    const hdlr = inside(mdia, 'hdlr');
+    const stbl = inside(inside(mdia, 'minf'), 'stbl');
+    if (!hdlr || !stbl) return null;
+    if (ascii(b, hdlr.body + 8, 4) !== 'vide') {
+      wipeSamples(stbl);
+      wipe(box);
+      continue;
+    }
+    const entry = inside(stbl, 'stsd').body + 8;
+    if (++videos > 1 || !['avc1', 'avc3'].includes(ascii(b, entry + 4, 4))) return null;
+    if (!sane(view.getUint16(entry + 32), view.getUint16(entry + 34), MAX_VIDEO_SIDE)) return null;
+    for (const part of only(box, ['tkhd', 'edts', 'mdia'])) if (part.name === 'tkhd') undate(part);
+    for (const part of only(mdia, ['mdhd', 'hdlr', 'minf'])) if (part.name === 'mdhd') undate(part);
+    b.fill(0, hdlr.body + 24, hdlr.end); // назва програми, що записала відео
+  }
+  return videos ? { type: 'video/mp4', bytes: b, moving: true } : null;
+
+  /** Затирає дані доріжки, яка не є відео: звук, координати з камери, субтитри. */
+  function wipeSamples(stbl) {
+    const table = (name) => {
+      const box = inside(stbl, name);
+      return box && { at: box.body, count: view.getUint32(box.body + 4), room: box.end - box.body };
+    };
+    const wide = table('co64');
+    const chunks = wide ?? table('stco');
+    const [runs, sizes] = [table('stsc'), table('stsz')];
+    if (!chunks || !runs || !sizes) throw new Error('no table');
+    const step = wide ? 8 : 4;
+    const same = view.getUint32(sizes.at + 4);
+    const total = view.getUint32(sizes.at + 8);
+    if (8 + chunks.count * step > chunks.room || 8 + runs.count * 12 > runs.room || (!same && 12 + total * 4 > sizes.room)) throw new Error('bad table');
+    let run = 0;
+    let sample = 0;
+    for (let i = 0; i < chunks.count && sample < total; i++) {
+      while (run + 1 < runs.count && view.getUint32(runs.at + 8 + (run + 1) * 12) <= i + 1) run += 1;
+      const until = Math.min(total, sample + view.getUint32(runs.at + 12 + run * 12));
+      let size = 0;
+      if (same) size = (until - sample) * same;
+      else for (let k = sample; k < until; k++) size += view.getUint32(sizes.at + 12 + k * 4);
+      sample = until;
+      const from = wide ? Number(view.getBigUint64(chunks.at + 8 + i * 8)) : view.getUint32(chunks.at + 8 + i * 4);
+      if (from + size > b.length) throw new Error('bad chunk');
+      b.fill(0, from, from + size);
+    }
+  }
 }

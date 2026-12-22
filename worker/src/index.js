@@ -1,10 +1,12 @@
 import { langByCountry } from '../../src/locale.js';
 import { CUSTOM_HEROES } from '../../assets/templates.js';
-import { MAX_IMAGE_BYTES, cleanImage } from '../../src/image.js';
+import { MAX_MOVING_BYTES, cleanImage } from '../../src/image.js';
 import { REPORT_REASONS, validateCard } from '../../src/validate.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_FORM_BYTES = MAX_IMAGE_BYTES + MAX_BODY_BYTES;
+const MAX_FORM_BYTES = MAX_MOVING_BYTES + MAX_BODY_BYTES;
+// У безкоштовному сховищі 1 ГБ. Спершу перестаємо брати анімації, а останнє місце лишаємо звичайним фото
+const ROOM = { moving: 700 * 1024 * 1024, still: 950 * 1024 * 1024 };
 const ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'; // без 0/o, 1/i/l
 const ID_LENGTH = 12;
 const ID_PATTERN = new RegExp(`^(?:[${ID_ALPHABET}]{${ID_LENGTH}}|[${ID_ALPHABET}]{7})$`); // 7: листівки, створені раніше
@@ -143,6 +145,7 @@ async function createCard(request, env) {
   }
 
   await verifyTurnstile(input.turnstileToken, request, env);
+  if (image) await checkRoom(image, env);
 
   const quota = await takeDailyQuota(ip, env);
   try {
@@ -150,7 +153,7 @@ async function createCard(request, env) {
     const createdAt = nowSeconds();
     const expiresAt = createdAt + positiveInt(env.GUEST_TTL_DAYS, 30) * DAY;
     const key = hex(crypto.getRandomValues(new Uint8Array(16)));
-    const id = await insertCard(env, templateId, JSON.stringify(payload), createdAt, expiresAt, await sha256(key));
+    const id = await insertCard(env, templateId, JSON.stringify(payload), createdAt, expiresAt, await sha256(key), image?.bytes.length ?? 0);
     if (image) await saveImage(env, id, image, expiresAt);
     return { status: 201, body: { id, key, expiresAt, remaining: quota.remaining, resetAt: quota.resetAt } };
   } catch (err) {
@@ -161,13 +164,19 @@ async function createCard(request, env) {
 
 const imageKey = (id) => `img:${id}`;
 
+async function checkRoom({ bytes, moving }, env) {
+  const { used } = await env.DB.prepare('SELECT coalesce(sum(image_bytes), 0) AS used FROM cards WHERE image_bytes > 0').first();
+  if (used + bytes.length > (moving ? ROOM.moving : ROOM.still)) throw new ApiError(503, 'storage_full');
+}
+
 /** Картинка лежить у KV і зникає сама разом зі строком листівки. */
 async function saveImage(env, id, { type, bytes }, expiresAt) {
   try {
     await env.IMAGES.put(imageKey(id), bytes, { expiration: expiresAt, metadata: { type } });
   } catch (err) {
     await env.DB.prepare('DELETE FROM cards WHERE id = ?').bind(id).run();
-    throw err;
+    console.error('image save', String(err)); // найчастіше це денний ліміт записів у KV
+    throw new ApiError(503, 'storage_full');
   }
 }
 
@@ -275,10 +284,13 @@ async function readInput(request) {
   }
   if (!/^multipart\/form-data\b/i.test(type)) throw new ApiError(415, 'json_required');
 
-  const body = await readBytes(request, MAX_FORM_BYTES);
+  // Форму браузер завжди шле з довжиною; без неї розбирати наосліп не будемо
+  const length = Number(request.headers.get('Content-Length'));
+  if (!length) throw new ApiError(411, 'length_required');
+  if (length > MAX_FORM_BYTES) throw new ApiError(413, 'too_large');
   let form;
   try {
-    form = await new Response(body, { headers: { 'Content-Type': type } }).formData();
+    form = await request.formData();
   } catch {
     throw new ApiError(400, 'bad_form');
   }
@@ -365,13 +377,13 @@ async function takeDailyQuota(ip, env) {
   };
 }
 
-async function insertCard(env, templateId, payload, createdAt, expiresAt, deleteHash) {
+async function insertCard(env, templateId, payload, createdAt, expiresAt, deleteHash, imageBytes) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = randomId();
     const row = await env.DB.prepare(
-      `INSERT INTO cards (id, owner_id, template_id, payload, created_at, expires_at, delete_hash)
-       VALUES (?, NULL, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`
-    ).bind(id, templateId, payload, createdAt, expiresAt, deleteHash).first();
+      `INSERT INTO cards (id, owner_id, template_id, payload, created_at, expires_at, delete_hash, image_bytes)
+       VALUES (?, NULL, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`
+    ).bind(id, templateId, payload, createdAt, expiresAt, deleteHash, imageBytes).first();
     if (row) return row.id;
   }
   throw new Error('could not allocate a card id');

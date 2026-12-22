@@ -13,7 +13,7 @@ export async function cardImage(card, options = {}) {
   host.style.height = `${MIN_HEIGHT}px`;
   document.body.append(host);
   const quiet = { templateId: card.templateId, payload: { ...card.payload, effect: 'none' } };
-  const { destroy } = renderCard(host, quiet, { ...options, revealed: true, still: true });
+  const { destroy } = renderCard(host, quiet, { ...options, revealed: true, still: true, frozen: true });
   try {
     const root = host.firstElementChild;
     const inner = root.querySelector('.card__inner');

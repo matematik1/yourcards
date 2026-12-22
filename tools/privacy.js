@@ -4,7 +4,7 @@ export const PRIVACY = {
     title: 'Приватність',
     description: 'Що YourCards зберігає, як довго, хто це бачить і як видалити листівку чи поскаржитися.',
     sections: [
-      ['Що ми зберігаємо', ['Текст листівки, імена, вибране оформлення і твою картинку, якщо вона є. Усе це лежить на серверах Cloudflare.', 'Через 30 днів листівка й картинка видаляються самі.', 'Чернетка, свої персонажі та список «Твої листівки» лежать лише у твоєму браузері.']],
+      ['Що ми зберігаємо', ['Текст листівки, імена, вибране оформлення і твою картинку, якщо вона є. Усе це лежить на серверах Cloudflare.', 'З фото, GIF і відео прибираємо приховані дані, зокрема місце зйомки, а з відео ще й звук.', 'Через 30 днів листівка й картинка видаляються самі.', 'Чернетка, свої персонажі та список «Твої листівки» лежать лише у твоєму браузері.']],
       ['Хто бачить листівку', ['Кожен, у кого є посилання. Не пиши в листівці паролів, адрес чи номерів карток.', 'Власник сайту може переглянути завантажені картинки, щоб прибрати заборонене.', 'У пошуку листівки не зʼявляються.']],
       ['Що з IP-адресою', ['Щоб рахувати денний ліміт, адреса перетворюється на код, з якого її не дізнатися. Код міняється щодня і зникає за кілька днів.', 'Cloudflare, де працює сервер, кілька днів зберігає технічні журнали запитів. У них може бути й адреса.', 'Перевірку «ви не робот» теж робить Cloudflare. Фото автора на головній вантажиться з GitHub.']],
       ['Чого немає', ['Реклами, реєстрації та лічильників відвідувань. Для кожної листівки рахуємо лише кількість відкриттів.']],
@@ -17,7 +17,7 @@ export const PRIVACY = {
     title: 'Приватность',
     description: 'Что YourCards хранит, как долго, кто это видит и как удалить открытку или пожаловаться.',
     sections: [
-      ['Что мы храним', ['Текст открытки, имена, выбранное оформление и твою картинку, если она есть. Всё это лежит на серверах Cloudflare.', 'Через 30 дней открытка и картинка удаляются сами.', 'Черновик, свои персонажи и список «Твои открытки» лежат только в твоём браузере.']],
+      ['Что мы храним', ['Текст открытки, имена, выбранное оформление и твою картинку, если она есть. Всё это лежит на серверах Cloudflare.', 'Из фото, GIF и видео убираем скрытые данные, в том числе место съёмки, а из видео ещё и звук.', 'Через 30 дней открытка и картинка удаляются сами.', 'Черновик, свои персонажи и список «Твои открытки» лежат только в твоём браузере.']],
       ['Кто видит открытку', ['Каждый, у кого есть ссылка. Не пиши в открытке паролей, адресов или номеров карт.', 'Владелец сайта может посмотреть загруженные картинки, чтобы убрать запрещённое.', 'В поиске открытки не появляются.']],
       ['Что с IP-адресом', ['Чтобы считать дневной лимит, адрес превращается в код, из которого его не узнать. Код меняется каждый день и исчезает через несколько дней.', 'Cloudflare, где работает сервер, несколько дней хранит технические журналы запросов. В них может быть и адрес.', 'Проверку «вы не робот» тоже делает Cloudflare. Фото автора на главной загружается с GitHub.']],
       ['Чего нет', ['Рекламы, регистрации и счётчиков посещений. Для каждой открытки считаем только количество открытий.']],
@@ -30,7 +30,7 @@ export const PRIVACY = {
     title: 'Privacy',
     description: 'What YourCards stores, for how long, who can see it, and how to delete or report a card.',
     sections: [
-      ['What we store', ['The card text, the names, the design you chose and your picture, if you added one. All of it sits on Cloudflare servers.', 'After 30 days the card and the picture are deleted automatically.', 'Your draft, your own characters and the “Your cards” list stay only in your browser.']],
+      ['What we store', ['The card text, the names, the design you chose and your picture, if you added one. All of it sits on Cloudflare servers.', 'We strip hidden data from photos, GIFs and videos, including where they were taken, and remove the sound from videos.', 'After 30 days the card and the picture are deleted automatically.', 'Your draft, your own characters and the “Your cards” list stay only in your browser.']],
       ['Who can see a card', ['Anyone who has the link. Do not put passwords, addresses or card numbers in it.', 'The site owner can look at uploaded pictures in order to remove anything prohibited.', 'Cards do not appear in search engines.']],
       ['What happens to your IP address', ['To count the daily limit, the address is turned into a code that does not reveal it. The code changes every day and is gone within a few days.', 'Cloudflare, which runs the server, keeps technical request logs for a few days. They may include the address.', 'Cloudflare also runs the “not a robot” check. The author photo on the home page loads from GitHub.']],
       ['What we do not have', ['No ads, no sign-up, no visitor tracking. For each card we count only how many times it was opened.']],

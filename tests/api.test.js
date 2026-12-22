@@ -90,7 +90,7 @@ test('своя картинка: зберігається разом із лис
   const jpeg = Buffer.from(files.jpeg, 'base64');
   const [ok, none, fake, big] = await Promise.all([
     send(20, { hero: 'photo' }, jpeg), send(21, { hero: 'photo' }), send(22, { hero: 'photo' }, '<svg onload=alert(1)>'),
-    send(23, { hero: 'photo' }, Buffer.alloc(500 * 1024)),
+    send(23, { hero: 'photo' }, Buffer.alloc(3.2 * 1024 * 1024)),
   ]);
   assert.deepEqual([ok.status, none.status, fake.status, big.status], [201, 400, 400, 413]);
   assert.deepEqual((await fake.json()).fields, [{ field: 'hero', code: 'bad_image' }]);
@@ -101,6 +101,12 @@ test('своя картинка: зберігається разом із лис
   assert.equal(image.headers.get('Content-Type'), 'image/jpeg');
   assert.equal(image.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.ok(!Buffer.from(await image.arrayBuffer()).includes('SECRET-GPS'));
+
+  const [clip, wrong] = await Promise.all([send(25, { hero: 'photo' }, Buffer.from(files.mp4, 'base64')), send(26, { hero: 'photo' }, Buffer.from(files.hevc, 'base64'))]);
+  assert.deepEqual([clip.status, wrong.status], [201, 400]);
+  const video = await fetch(`${API}/api/cards/${(await clip.json()).id}/image`);
+  assert.equal(video.headers.get('Content-Type'), 'video/mp4');
+  assert.ok(!Buffer.from(await video.arrayBuffer()).includes('SECRET-GPS'));
 
   const plain = await (await post(card(), ip(24))).json();
   assert.equal((await fetch(`${API}/api/cards/${plain.id}/image`)).status, 404);

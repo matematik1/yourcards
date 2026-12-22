@@ -28,7 +28,7 @@ export function createCard(templateId, payload, turnstileToken, image) {
   const body = new FormData();
   body.set('card', card);
   body.set('image', image, 'image');
-  return request('/api/cards', { method: 'POST', body }, 45000);
+  return request('/api/cards', { method: 'POST', body }, 120000);
 }
 
 /** key сервер віддає лише раз, під час створення; він лежить у браузері автора. */
@@ -38,7 +38,12 @@ export const deleteCard = (id, key) =>
 export const reportCard = (id, reason) =>
   request(`/api/cards/${encodeURIComponent(id)}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
 
-export const imageUrl = (id) => `${API_BASE}/api/cards/${encodeURIComponent(id)}/image`;
+/** Своя картинка, GIF чи відео з листівки. */
+export async function getImage(id) {
+  const response = await fetch(`${API_BASE}/api/cards/${encodeURIComponent(id)}/image`, { signal: AbortSignal.timeout(60000) });
+  if (!response.ok) throw new ApiError('not_found');
+  return response.blob();
+}
 
 export const getCard = (id) => request(`/api/cards/${encodeURIComponent(id)}`);
 

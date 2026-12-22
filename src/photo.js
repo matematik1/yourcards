@@ -1,17 +1,22 @@
 // Своя картинка: зменшуємо й перекодовуємо в браузері ще до надсилання.
-import { MAX_IMAGE_BYTES } from './image.js';
+import { MAX_IMAGE_BYTES, MAX_MOVING_BYTES, cleanImage } from './image.js';
+import { firstFrame } from './media.js';
 
 const MAX_FILE = 15 * 1024 * 1024;
-const SIDES = [640, 512, 400, 320];
+const SIDES = [900, 720, 512, 320];
 
 /**
  * Фото без прозорості (kind: photo) стає квадратом у рамці,
  * вирізаний персонаж (kind: sticker) лишається без тла.
  * Однотонне тло малюнка прибираємо самі, якщо cut не вимкнено.
- * @returns {Promise<{blob: Blob, url: string, kind: 'photo'|'sticker', file: File, plain: boolean, cut: boolean}>}
+ * GIF, анімований WebP і відео йдуть як є: canvas лишив би від них один кадр.
+ * @returns {Promise<{blob: Blob, url: string, poster: string, kind: 'photo'|'sticker', file: File, plain: boolean, cut: boolean}>}
  */
 export async function preparePhoto(file, cut = true) {
-  if (!file.type.startsWith('image/') || file.size > MAX_FILE) throw new Error('bad_image');
+  if (file.size > MAX_FILE) throw new Error(file.type.startsWith('video/') ? 'too_heavy' : 'bad_image');
+  const parsed = cleanImage(new Uint8Array(await file.arrayBuffer()), { anySize: true });
+  if (parsed?.moving) return prepareMoving(file, parsed);
+  if (!file.type.startsWith('image/') || (!parsed && file.type === 'image/gif')) throw new Error('bad_image');
   const image = await load(file);
   const clean = cutBackground(image);
   const source = cut && clean ? clean : image;
@@ -21,9 +26,29 @@ export async function preparePhoto(file, cut = true) {
     // Safari не вміє кодувати WebP і мовчки віддає PNG: для фото тоді беремо JPEG
     let blob = await encode(canvas, 'image/webp', 0.86);
     if (blob?.type !== 'image/webp') blob = await encode(canvas, kind === 'photo' ? 'image/jpeg' : 'image/png', 0.86);
-    if (blob && blob.size <= MAX_IMAGE_BYTES) return { blob, url: URL.createObjectURL(blob), kind, file, plain: Boolean(clean), cut };
+    if (blob && blob.size <= MAX_IMAGE_BYTES) return { ...withUrls({ blob, kind }), file, plain: Boolean(clean), cut };
   }
   throw new Error('bad_image');
+}
+
+async function prepareMoving(file, { type, bytes }) {
+  if (bytes.length > MAX_MOVING_BYTES) throw new Error('too_heavy');
+  const blob = new Blob([bytes], { type });
+  const video = type === 'video/mp4';
+  const url = URL.createObjectURL(blob);
+  try {
+    const frame = await firstFrame(url, video);
+    const kind = video ? 'photo' : inspect(await load(frame)).kind;
+    return { ...withUrls({ blob, kind, frame }), file, plain: false, cut: false };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Адреси для показу. frame є лише в анімацій: це їхній перший кадр. */
+export function withUrls(item) {
+  const url = URL.createObjectURL(item.blob);
+  return { ...item, url, poster: item.frame ? URL.createObjectURL(item.frame) : url, video: item.blob.type === 'video/mp4', moving: Boolean(item.frame) };
 }
 
 const encode = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));

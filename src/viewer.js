@@ -1,5 +1,7 @@
 // Сторінка отримувача: card.html?id=... або uk/flowers?id=... (той самий вміст, але зі своїм прев'ю в чатах)
-import { getCard, imageUrl, reportCard } from './db.js';
+import { CUSTOM_HEROES } from '../assets/templates.js';
+import { getCard, getImage, reportCard } from './db.js';
+import { openMedia } from './media.js';
 import { REPORT_REASONS, validateCard } from './validate.js';
 import { renderCard } from './card.js';
 import { CARD, UI, browserLang } from './i18n.js';
@@ -83,6 +85,11 @@ async function load() {
     return showMessage(t.failTitle, err.code === 'rate_limited' ? t.busyText : t.failText, true);
   }
 
+  // Без картинки листівка теж відкриється: на її місці буде конверт
+  const photo = CUSTOM_HEROES.includes(card.payload.hero)
+    ? await getImage(id).then(openMedia).catch((err) => { console.error(err); return undefined; })
+    : undefined;
+
   document.documentElement.lang = card.payload.lang;
   document.title = card.payload.title || UI[card.payload.lang].t_months;
   setUpReport(card.payload.lang);
@@ -90,10 +97,10 @@ async function load() {
   stage.replaceChildren(holder);
   // Кнопки зʼявляються лише у фіналі, а місце під них є одразу: листівка не стрибає
   finale.hidden = false;
-  renderCard(holder, card, { photoUrl: imageUrl(id), onReveal: () => setTimeout(() => showFinale(card), 900) });
+  renderCard(holder, card, { photo, onReveal: () => setTimeout(() => showFinale(card, photo), 900) });
 }
 
-function showFinale(card) {
+function showFinale(card, photo) {
   const t = CARD[card.payload.lang];
   save.textContent = t.save;
   save.hidden = false;
@@ -102,7 +109,7 @@ function showFinale(card) {
     save.textContent = t.saving;
     saveError.textContent = '';
     try {
-      await saveCard(card, { photoUrl: imageUrl(id) }, `yourcards-${id}.png`);
+      await saveCard(card, { photo }, `yourcards-${id}.png`);
     } catch (err) {
       console.error(err);
       saveError.textContent = t.saveFail;

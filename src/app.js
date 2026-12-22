@@ -134,7 +134,7 @@ function paint({ still = false, openMoment, gates = still ? [] : ['cover', 'game
   p.riddles = p.riddles.filter((x) => x.q.trim() && x.answers.every((a) => a.trim())); // недописані загадки перегляд пропускає
   current?.destroy();
   current = renderCard($('preview'), card, {
-    revealed: stage === 'final', still, openMoment, gates, photoUrl: photo?.url,
+    revealed: stage === 'final', still, openMoment, gates, photo: photo ?? undefined,
     onReveal: () => { stage = 'final'; paintStage(); },
   });
 }
@@ -329,7 +329,7 @@ function buildHeroes(field) {
     return el('div', { class: 'own-hero' }, label, el('button', { class: 'own-hero__drop', type: 'button', title: t('removeHero'), 'aria-label': t('removeHero'), onclick: () => dropHero(field, item) },
       svg('<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10"/></svg>')));
   };
-  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif', multiple: true, onchange: () => pickPhoto(field, [...file.files], file) });
+  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4', multiple: true, onchange: () => pickPhoto(field, [...file.files], file) });
   const cut = photo?.plain && CUSTOM_HEROES.includes(now) && el('label', { class: 'cut' },
     el('input', { type: 'checkbox', checked: photo.cut, onchange: (e) => pickPhoto(field, [photo.file], null, e.target.checked) }), t('cutBackground'));
   const upload = el('label', { class: 'option option--hero option--upload' }, file,
@@ -338,7 +338,7 @@ function buildHeroes(field) {
       el('span', { class: 'option__none', text: t(mine.length ? 'uploadOther' : 'upload') })));
   const ready = field.values.filter((v) => v !== 'none' && !CUSTOM_HEROES.includes(v)).map((v) => option(v, heroUrl(v)));
   return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor('hero') }),
-    el('div', { class: 'options' }, option('none'), upload, ...mine.map((item) => option(item.kind, item.url, item)), ...ready), cut].filter(Boolean);
+    el('div', { class: 'options' }, option('none'), upload, ...mine.map((item) => option(item.kind, item.poster, item)), ...ready), cut].filter(Boolean);
 }
 
 async function pickPhoto(field, files, input, cut = true) {
@@ -353,14 +353,14 @@ async function pickPhoto(field, files, input, cut = true) {
     let next;
     try {
       next = await preparePhoto(file, cut);
-    } catch {
+    } catch (err) {
       if (input) input.value = '';
       refreshHeroes(field);
-      return showFieldErrors([{ field: 'hero', code: 'bad_image' }], false);
+      return showFieldErrors([{ field: 'hero', code: err.message === 'too_heavy' ? 'too_heavy' : 'bad_image' }], false);
     }
     next.id = await putOnShelf({ ...next, id: again ? photo.id : undefined });
     if (again) {
-      URL.revokeObjectURL(photo.url);
+      dropUrls(photo);
       mine[mine.indexOf(photo)] = next;
     } else mine.unshift(next);
     photo = next;
@@ -382,6 +382,8 @@ function refreshHeroes(field) {
   document.querySelector('[data-field="hero"]')?.replaceWith(buildField(field));
 }
 
+const dropUrls = ({ url, poster }) => [url, poster].forEach((x) => URL.revokeObjectURL(x));
+
 function dropHero(field, item) {
   mine.splice(mine.indexOf(item), 1);
   takeOffShelf(item.id);
@@ -389,7 +391,7 @@ function dropHero(field, item) {
     if (CUSTOM_HEROES.includes(valueOf(field))) setValue('hero', 'none');
     photo = null;
   }
-  URL.revokeObjectURL(item.url);
+  dropUrls(item);
   refreshHeroes(field);
   document.querySelector('[name="r-hero"]:checked')?.focus({ preventScroll: true });
   paint({ still: true });
@@ -651,7 +653,7 @@ function showFieldErrors(errors, submitting = true) {
 }
 
 const ERROR_TEXT = {
-  rate_limited: 'e_rate_limited', captcha_failed: 'e_captcha_failed', captcha_unavailable: 'e_captcha_failed', network: 'e_network',
+  rate_limited: 'e_rate_limited', captcha_failed: 'e_captcha_failed', captcha_unavailable: 'e_captcha_failed', network: 'e_network', storage_full: 'e_storage_full',
 };
 
 /* ---------- Капча ---------- */
@@ -740,7 +742,7 @@ async function submit(event) {
     store.set('yc_cards', [{ id: result.id, key: result.key, templateId, lang: payload.lang, to: payload.to, hero: payload.hero, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
     store.set('yc_day', result.remaining === 0 ? { until: result.resetAt, limit: GUEST_DAILY_LIMIT } : {});
     paintMine();
-    showDone({ ...result, templateId, lang: payload.lang, to: payload.to, hero: payload.hero, photoUrl: photo?.url });
+    showDone({ ...result, templateId, lang: payload.lang, to: payload.to, hero: payload.hero, photoUrl: photo?.poster });
   } catch (err) {
     if (err.code === 'daily_limit') {
       store.set('yc_day', { until: err.details.resetAt, limit: GUEST_DAILY_LIMIT });
