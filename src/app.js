@@ -121,12 +121,6 @@ function collect() {
 function paint({ still = false, openMoment, gates = still ? [] : ['cover', 'games'] } = {}) {
   clearTimeout(timer); // інакше відкладене перемальовування затре щойно відкритий перегляд
   paintStage();
-  // На телефоні прев'ю сховане, поки його не відкриють: не малюємо даремно
-  if (!$('preview').getClientRects().length) {
-    current?.destroy();
-    current = null;
-    return;
-  }
   const card = collect();
   const p = card.payload;
   for (const f of fieldsOf()) {
@@ -870,7 +864,6 @@ function paintUi() {
   $('done-qr').setAttribute('aria-label', t('qrLabel'));
   $('done-styles').setAttribute('aria-label', t('qrStyle'));
   $('dock-back').setAttribute('aria-label', t('stepBack'));
-  $('preview-close').setAttribute('aria-label', t('back'));
   $('error').textContent = '';
   buildLangs();
   buildStamps();
@@ -879,27 +872,11 @@ function paintUi() {
   showStep(step, { focus: false });
 }
 
-/* ---------- Перегляд на весь екран (телефон) ---------- */
-const phone = matchMedia('(max-width: 860px)');
-const behind = () => document.querySelectorAll('.top, .intro, .sheet, .mine, .dock');
-
-function setPreview(open) {
-  document.body.classList.toggle('preview-open', open);
-  behind().forEach((node) => { node.inert = open; });
-  if (open) stage = 'intro';
-  paint();
-  $(open ? 'preview-close' : 'preview-open').focus({ preventScroll: true });
-}
-const previewOpen = () => document.body.classList.contains('preview-open');
-
+/* На телефоні перегляд лежить під полями, кнопка внизу веде до нього */
 $('preview-open').addEventListener('click', () => {
-  history.pushState({ preview: true }, ''); // щоб кнопка «Назад» телефона закривала перегляд, а не сайт
-  setPreview(true);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('preview-panel').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
 });
-$('preview-close').addEventListener('click', () => history.back());
-addEventListener('popstate', () => { if (previewOpen()) setPreview(false); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && previewOpen()) history.back(); });
-phone.addEventListener('change', () => { if (previewOpen()) history.back(); else paint({ still: true }); });
 
 $('form').addEventListener('submit', submit);
 $('back').addEventListener('click', () => move(-1));

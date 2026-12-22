@@ -226,26 +226,20 @@ main { padding-bottom: 80px; }
 .viewer__message h1 { font: 400 36px/1.1 'Kurale', serif; } .viewer__message p { margin: 12px 0 22px; }
 .viewer__loading { font: 700 26px/1.2 'Caveat', cursive; }
 
-.preview__back, .dock { display: none; }
-.preview__back { width: 48px; height: 48px; margin-left: -12px; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
-.preview__back path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.dock { display: none; }
 
 @media (max-width: 860px) {
   html { scroll-padding-bottom: 110px; }
   main { padding-bottom: 130px; }
   .desk { display: block; }
-  /* Перегляд займає весь екран і відкривається з нижньої панелі */
-  .preview { display: none; }
+  /* Перегляд стоїть під полями. З боків лишається місце, щоб гортати сторінку пальцем повз гру в листівці */
+  .preview { --tall: clamp(400px, 100svh - 180px, 640px); position: static; margin-top: 34px; scroll-margin-top: 14px; }
+  .preview__card { width: min(100%, var(--tall) * .61); height: var(--tall); min-height: 0; margin-inline: auto; padding: 8px; border-radius: 34px; }
   .done__scroll { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 10px 20px 22px; } .done__head { padding-left: 20px; } .done__qr { width: min(230px, 70%); }
-  .preview-open { overflow: hidden; }
-  .preview-open .preview { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 10; padding: 6px 16px max(14px, env(safe-area-inset-bottom)); background: var(--ground); }
-  .preview__back { display: grid; }
-  .preview__bar { margin-bottom: 6px; gap: 4px; } .preview h2 { margin-right: auto; font-size: 23px; }
-  .preview__card { flex: 1; min-height: 0; height: auto; width: min(100%, 460px); margin-inline: auto; padding: 0; border-radius: 28px; }
   .dock { display: flex; gap: 10px; position: fixed; inset: auto 0 0; z-index: 5; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -8px 24px -14px var(--shadow); }
   .dock .btn.dock__back { flex: 0 0 50px; padding: 0; } .dock__back path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .dock .btn { flex: 1 1 auto; min-height: 50px; padding: 10px 16px; font-size: 16.5px; }
-  .preview-open .dock, .wizard { display: none; }
+  .wizard { display: none; }
 }
 @media (max-width: 560px) {
   .top, main { width: calc(100% - 32px); }
@@ -257,6 +251,9 @@ main { padding-bottom: 80px; }
   .sheet:not(.sheet--bare) { padding: 30px 18px 26px; margin-inline: -8px; }
   .field--to, .field--from, .field--count, .field--unit, .field--age { grid-column: 1 / -1; }
   .moments { grid-template-columns: 1fr; }
+}
+@media (max-width: 370px) {
+  .langs button, .toggle button { padding-inline: 8px; } .logo { font-size: 20px; gap: 7px; } .preview h2 { font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .cut { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; cursor: pointer; }

@@ -136,7 +136,7 @@
 .frost__hint, .frost__btn { position: absolute; left: 50%; transform: translateX(-50%); }
 .frost__hint { top: 40%; width: 84%; text-align: center; color: #173a5e; font: 400 clamp(24px, 8.4cqw, 40px)/1.15 'Kurale', serif; pointer-events: none; transition: opacity .3s; }
 .frost.is-touched .frost__hint { opacity: 0; }
-.frost__btn { bottom: 5cqh; background: #173a5e; color: #fff; }
+.frost__btn { bottom: 5cqh; width: max-content; max-width: 88%; background: #173a5e; color: #fff; }
 .frost__btn:active { transform: translateX(-50%) scale(.97); }
 .bulb { animation: blink 2.4s ease-in-out infinite; } .bulb-1 { animation-delay: -.8s; } .bulb-2 { animation-delay: -1.6s; }
 @keyframes blink { 0%, 60% { opacity: 1; } 70%, 92% { opacity: .12; } 100% { opacity: 1; } }

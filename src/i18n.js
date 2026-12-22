@@ -60,7 +60,7 @@ export const UI = {
     qrScan: 'Відскануй, щоб відкрити листівку', qrStyle: 'Фон QR-коду', qr_night: 'Ніч', qr_sunset: 'Захід сонця', qr_candy: 'Цукерка', qr_mint: 'Мʼята', qr_post: 'Пошта',
     phrases: 'Готові фрази',
     f_cover: 'Запитання або оголошення', f_coverYes: 'Кнопка згоди', f_coverNo: 'Кнопка відмови', h_coverNo: 'З кожним дотиком меншає і зникає.',
-    previewOpen: 'Перегляд', back: 'Назад до редагування', qrLabel: 'QR-код посилання на листівку', qrSave: 'Зберегти QR-код', showLink: 'Посилання і QR',
+    previewOpen: 'Перегляд', qrLabel: 'QR-код посилання на листівку', qrSave: 'Зберегти QR-код', showLink: 'Посилання і QR',
   },
   ru: {
     f_games: 'Мини-игры перед открыткой', h_games: 'Можно выбрать несколько: получатель пройдёт их по очереди. Каждую игру можно пропустить.', game_riddles: 'Загадки', game_word: 'Слово из шариков', game_puzzle: 'Пазл', f_word: 'Слово для шариков',
@@ -120,7 +120,7 @@ export const UI = {
     qrScan: 'Отсканируй, чтобы открыть', qrStyle: 'Фон QR-кода', qr_night: 'Ночь', qr_sunset: 'Закат', qr_candy: 'Конфета', qr_mint: 'Мята', qr_post: 'Почта',
     phrases: 'Готовые фразы',
     f_cover: 'Вопрос или объявление', f_coverYes: 'Кнопка согласия', f_coverNo: 'Кнопка отказа', h_coverNo: 'С каждым касанием уменьшается и исчезает.',
-    previewOpen: 'Просмотр', back: 'Назад к редактированию', qrLabel: 'QR-код ссылки на открытку', qrSave: 'Сохранить QR-код', showLink: 'Ссылка и QR',
+    previewOpen: 'Просмотр', qrLabel: 'QR-код ссылки на открытку', qrSave: 'Сохранить QR-код', showLink: 'Ссылка и QR',
   },
   en: {
     f_games: 'Mini-games before the card', h_games: 'Pick several and the recipient plays them in turn. Every game can be skipped.', game_riddles: 'Riddles', game_word: 'Word bubbles', game_puzzle: 'Jigsaw', f_word: 'Word for the bubbles',
@@ -180,7 +180,7 @@ export const UI = {
     qrScan: 'Scan to open the card', qrStyle: 'QR background', qr_night: 'Night', qr_sunset: 'Sunset', qr_candy: 'Candy', qr_mint: 'Mint', qr_post: 'Post',
     phrases: 'Ready-made phrases',
     f_cover: 'Question or announcement', f_coverYes: 'Yes button', f_coverNo: 'No button', h_coverNo: 'Shrinks with every tap, then disappears.',
-    previewOpen: 'Preview', back: 'Back to editing', qrLabel: 'QR code with the card link', qrSave: 'Save QR code', showLink: 'Link and QR',
+    previewOpen: 'Preview', qrLabel: 'QR code with the card link', qrSave: 'Save QR code', showLink: 'Link and QR',
   },
 };
 
