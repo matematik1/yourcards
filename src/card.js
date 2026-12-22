@@ -1,6 +1,6 @@
 // Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
 import { CUSTOM_HEROES, heartsFor } from '../assets/templates.js';
-import { ART, BOUQUET, CANDLES, candlePosition, heartArt } from '../assets/art.js';
+import { ART, CANDLES, bouquetSpots, candlePosition, heartArt } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
 import { Effects, spriteUrl } from './effects.js';
 import { el, svg } from './dom.js';
@@ -39,7 +39,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   const fx = new Effects(canvas, p.effect, { ambient: templateId !== 'sorry', motion: p.motion });
   const cleanups = [() => fx.destroy()];
   const body = el('div', { class: 'card__body', 'aria-live': 'polite' });
-  const art = el('div', { class: 'card__art' }, svg(ART[templateId]()));
+  const art = el('div', { class: 'card__art' }, svg(ART[templateId](p)));
 
   const picture = (cls) => heroImage(p.hero, cls, options.photoUrl);
   const inScene = p.hero !== 'none' && HERO_IN_SCENE.includes(templateId);
@@ -326,38 +326,86 @@ function thanks(ctx) {
   body.append(ctx.hint(t.hintEnvelope));
 }
 
-/* ---------- Квіти: отримувач сам складає букет у вазу ---------- */
+/* ---------- Квіти: отримувач сам переносить кожну у вазу ---------- */
 function flowers(ctx) {
   const { p, t, inner, art, body, cleanups } = ctx;
+  const drawing = art.querySelector('svg');
   const blooms = [...art.querySelectorAll('.bloom')];
+  const spots = bouquetSpots(blooms.length);
   let left = blooms.length;
 
   blooms.forEach((bloom, i) => {
     for (const place of ['loose', 'vase']) {
-      const [x, y, r] = BOUQUET[i][place];
-      bloom.style.setProperty(`--to-${place}`, `translate(${x}px, ${y}px) rotate(${r}deg)`);
+      const [x, y, r, s] = spots[i][place];
+      bloom.style.setProperty(`--to-${place}`, `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`);
     }
     bloom.classList.add('is-loose');
   });
 
-  const pick = (i) => {
-    blooms[i].classList.remove('is-loose');
+  const put = (i, byKeyboard) => {
+    blooms[i].classList.remove('is-loose', 'is-held');
     buttons[i].remove();
     if (--left === 0) {
       const timer = setTimeout(() => ctx.reveal(), 1000);
       cleanups.push(() => clearTimeout(timer));
-    } else {
+    } else if (byKeyboard) {
       buttons.find((b) => b.isConnected)?.focus({ preventScroll: true });
     }
   };
+
+  const drag = (button, i) => {
+    let from = null; // точка дотику і скільки пікселів в одиниці малюнка
+    const offset = (e) => ({ x: (e.clientX - from.x) / from.unit, y: (e.clientY - from.y) / from.unit });
+    const overVase = (e) => {
+      const box = drawing.getScreenCTM();
+      const finger = [(e.clientX - box.e) / box.a, (e.clientY - box.f) / box.d];
+      const { x, y } = offset(e);
+      const foot = [spots[i].loose[0] + x, spots[i].loose[1] + y];
+      return [finger, foot].some(([px, py]) => px > 112 && px < 248 && py > 40 && py < 312);
+    };
+    const release = () => {
+      from = null;
+      art.classList.remove('is-over');
+      button.style.translate = '';
+      blooms[i].classList.remove('is-held');
+    };
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button || from) return;
+      from = { x: e.clientX, y: e.clientY, unit: drawing.getScreenCTM().a, moved: false };
+      button.setPointerCapture(e.pointerId);
+      blooms[i].style.setProperty('--dx', '0px');
+      blooms[i].style.setProperty('--dy', '0px');
+      blooms[i].classList.add('is-held');
+    });
+    button.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      const { x, y } = offset(e);
+      if (Math.hypot(x, y) > 6) from.moved = true;
+      blooms[i].style.setProperty('--dx', `${x}px`);
+      blooms[i].style.setProperty('--dy', `${y}px`);
+      button.style.translate = `${e.clientX - from.x}px ${e.clientY - from.y}px`;
+      art.classList.toggle('is-over', from.moved && overVase(e));
+    });
+    button.addEventListener('pointerup', (e) => {
+      if (!from) return;
+      const done = !from.moved || overVase(e); // простий дотик теж ставить квітку у вазу
+      release();
+      if (done) put(i);
+    });
+    button.addEventListener('pointercancel', () => { if (from) release(); });
+    button.addEventListener('click', (e) => { if (e.detail === 0) put(i, true); }); // клавіатура
+  };
+
   const buttons = blooms.map((_, i) => {
-    const [x, y] = BOUQUET[i].loose;
-    const button = el('button', { class: 'bloom-btn', type: 'button', 'aria-label': fill(t.flower, { n: i + 1 }), onclick: () => pick(i) });
+    const [x, y, , s] = spots[i].loose;
+    const button = el('button', { class: 'bloom-btn', type: 'button', 'aria-label': fill(t.flower, { n: i + 1 }) });
     button.style.setProperty('--fx', x / 360);
-    button.style.setProperty('--fy', (y - 66) / 330);
+    button.style.setProperty('--fy', (y - 66 * s) / 330);
+    button.style.setProperty('--fs', s);
+    drag(button, i);
     return button;
   });
-  ctx.onFinal = () => { blooms.forEach((b) => b.classList.remove('is-loose')); buttons.forEach((b) => b.remove()); };
+  ctx.onFinal = () => { blooms.forEach((b) => b.classList.remove('is-loose', 'is-held')); buttons.forEach((b) => b.remove()); };
 
   art.append(...buttons);
   inner.append(title(p.title), art, body);
@@ -366,25 +414,42 @@ function flowers(ctx) {
 
 /* ---------- Вибачення: погладжений кіт проганяє дощ ---------- */
 function sorry(ctx) {
-  const { p, t, inner, art, body, root } = ctx;
+  const { p, t, inner, art, body, root, cleanups } = ctx;
   let calm = 0;
   let last = null;
+  let heartAt = 0;
   const button = el('button', { class: 'pet-btn', type: 'button', 'aria-label': t.petCat });
 
-  const pet = (amount) => {
+  // Сердечко там, де гладять: одразу видно, що котик це відчуває
+  const purr = ({ clientX, clientY }) => {
+    heartAt = performance.now();
+    const box = art.getBoundingClientRect();
+    const heart = el('img', { class: 'purr', src: spriteUrl('red_heart'), alt: '', width: 128, height: 128, draggable: 'false' });
+    heart.style.left = `${clientX - box.left}px`;
+    heart.style.top = `${clientY - box.top}px`;
+    art.append(heart);
+    const timer = setTimeout(() => heart.remove(), 900);
+    cleanups.push(() => clearTimeout(timer));
+  };
+  const pet = (amount, point) => {
     if (calm >= 1) return;
     calm = Math.min(1, calm + amount);
     root.style.setProperty('--calm', calm);
     root.classList.add('is-petted');
+    if (point && performance.now() - heartAt > 220) purr(point);
     if (calm >= 1) ctx.reveal();
   };
-  button.addEventListener('pointermove', (e) => {
-    if (last) pet(Math.hypot(e.clientX - last.x, e.clientY - last.y) / (button.clientWidth * 7));
+  // Рахуємо і від точки дотику, і до точки відпускання: швидкий помах браузер складає в одну подію
+  const stroke = (e) => {
+    if (last) pet(Math.hypot(e.clientX - last.x, e.clientY - last.y) / (button.clientWidth * 4), e);
     last = { x: e.clientX, y: e.clientY };
-  });
+  };
+  button.addEventListener('pointerdown', stroke);
+  button.addEventListener('pointermove', stroke);
+  button.addEventListener('pointerup', (e) => { stroke(e); last = null; });
   button.addEventListener('pointerleave', () => { last = null; });
-  button.addEventListener('pointerup', () => { last = null; });
-  button.addEventListener('click', () => pet(0.2));
+  button.addEventListener('pointercancel', () => { last = null; });
+  button.addEventListener('click', (e) => pet(0.25, e.detail ? e : null));
   ctx.onFinal = () => { root.style.setProperty('--calm', 1); button.remove(); };
 
   art.append(button);

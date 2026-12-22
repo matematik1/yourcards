@@ -25,8 +25,8 @@ card.html  ──GET /api/cards/:id─▶       │
 | `src/validate.js` | перевірка даних, спільна для браузера і Worker |
 | `assets/templates.js` | whitelist шаблонів, полів, тем і лімітів довжини |
 | `assets/art.js`, `assets/card.css` | ілюстрації та кольорові теми |
-| `assets/characters/`, `assets/emoji/` | персонажі та смайлики Fluent Emoji (Microsoft, MIT, текст ліцензії в `assets/LICENSE-fluent-emoji.txt`) |
-| `credits.html` | автори й ліцензії персонажів; нового героя треба додати і сюди |
+| `assets/characters/`, `assets/emoji/` | персонажі та смайлики; власні малюнки лежать у `assets/characters/src/`, решта з Fluent Emoji (Microsoft, MIT, текст ліцензії в `assets/LICENSE-fluent-emoji.txt`) |
+| `credits.html` | автори й ліцензії персонажів; нового героя треба додати і сюди. Хацуне Міку має ліцензію CC BY-NC: якщо на сайті зʼявиться реклама чи оплата, її треба прибрати |
 | `worker/` | API, міграції D1, налаштування Cloudflare |
 
 База D1, а не KV: денний ліміт потребує атомарного лічильника, якого KV не має.
@@ -61,6 +61,7 @@ npm run dev
 
 Тести: `npm test` (валідація) і `npm run test:api` (потрібен запущений Worker).
 Усі шаблони поруч: http://localhost:8080/tests/gallery.html, QR-коди: http://localhost:8080/tests/qr.html. Параметри галереї `?stage=final&lang=en&long&t=0&hero=fox&effect=stars&motion=swirl&game=memory&cover=0`.
+Усі кроки створення: http://localhost:8080/tests/steps.html?template=flowers, букети: http://localhost:8080/tests/bouquets.html
 Сайт у розмірі телефона: http://localhost:8080/tests/phone.html?u=/index.html
 
 ## Деплой Worker
@@ -81,6 +82,8 @@ npm run deploy
 Сайт публікує GitHub Pages із гілки `main`.
 
 ## Видалити листівку
+
+Автор видаляє свою листівку сам у списку «Твої листівки»: ключ для цього лежить у його браузері, а в базі є лише SHA-256 ключа.
 
 Якщо хтось поскаржився на вміст, виконай у `worker/` (id стоїть у посиланні). Картинка перестане відкриватися одразу разом із листівкою; у кеші браузера вона може лишитися до години.
 

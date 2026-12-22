@@ -28,12 +28,10 @@
   </header>
 
   <main>
-    <div class="intro">
+    <div class="intro" id="intro">
       <h1 data-t="headline">Листівка, що оживає від дотику</h1>
       <p data-t="lead">Обери марку, напиши кілька слів і надішли посилання.</p>
     </div>
-
-    <div class="stamps" id="stamps" role="radiogroup"></div>
 
     <div class="desk">
       <section class="preview" id="preview-panel" aria-labelledby="preview-title">
@@ -51,20 +49,31 @@
       </section>
 
       <form class="sheet" id="form" novalidate>
-        <fieldset><legend data-t="words">Слова</legend><div class="fields" id="fields-words"></div></fieldset>
-        <fieldset><legend data-t="coverTitle">Перший екран</legend><p class="fields__lead" data-t="coverLead"></p><div class="fields" id="fields-cover"></div></fieldset>
-        <fieldset><legend data-t="lookTitle">Вигляд</legend><div class="fields" id="fields-look"></div></fieldset>
-        <div class="send">
-          <div id="captcha"></div>
-          <p class="send__error" id="error" role="alert"></p>
-          <button class="btn" id="submit" type="submit" data-t="create">Створити посилання</button>
-          <p class="send__note" id="note"></p>
+        <ol class="steps" id="steps"></ol>
+        <section class="step" data-step="occasion" aria-labelledby="step-occasion">
+          <h2 id="step-occasion" tabindex="-1" data-t="chooseTemplate">Привід</h2>
+          <div class="stamps" id="stamps" role="radiogroup"></div>
+          <p class="send__note" id="limit" hidden></p>
+        </section>
+        <div id="panels"></div>
+        <section class="step" data-step="send" aria-labelledby="step-send" hidden>
+          <h2 id="step-send" tabindex="-1" data-t="step_send">Готово</h2>
+          <p class="fields__lead" data-t="sendLead"></p>
+          <div class="send">
+            <div id="captcha"></div>
+            <p class="send__error" id="error" role="alert"></p>
+            <p class="send__note" id="note"></p>
+          </div>
+        </section>
+        <div class="wizard">
+          <button class="btn btn--plain" id="back" type="button" data-t="stepBack">Назад</button>
+          <button class="btn" id="submit" type="submit">Далі</button>
         </div>
       </form>
     </div>
 
     <section class="mine" id="mine" hidden>
-      <h2 data-t="mine">Твої листівки</h2>
+      <h2 id="mine-title" tabindex="-1" data-t="mine">Твої листівки</h2>
       <ul id="mine-list"></ul>
       <p data-t="mineNote">Список зберігається лише в цьому браузері.</p>
     </section>
@@ -72,25 +81,36 @@
   </main>
 
   <div class="dock" id="dock">
+    <button class="btn btn--plain dock__back" id="dock-back" type="button">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 3.5 L6 10 L12.5 16.5"/></svg>
+    </button>
     <button class="btn btn--plain" id="preview-open" type="button" data-t="previewOpen">Перегляд</button>
-    <button class="btn" id="dock-submit" type="submit" form="form" data-t="create">Створити посилання</button>
+    <button class="btn" id="dock-submit" type="submit" form="form">Далі</button>
   </div>
 
   <dialog class="done" id="done" aria-labelledby="done-title">
-    <h2 id="done-title" data-t="doneTitle">Листівка готова</h2>
-    <p id="done-text"></p>
-    <canvas class="done__qr" id="done-qr" role="img" width="1080" height="1380"></canvas>
-    <div class="done__styles" id="done-styles" role="radiogroup"></div>
-    <input id="done-link" type="text" readonly>
-    <div class="done__actions">
-      <button class="btn" id="done-copy" type="button" autofocus data-t="copy">Скопіювати посилання</button>
-      <button class="btn btn--plain" id="done-share" type="button" data-t="share" hidden>Поділитися</button>
-      <button class="btn btn--plain" id="done-qr-save" type="button" data-t="qrSave">Зберегти QR-код</button>
-      <a class="btn btn--plain" id="done-open" target="_blank" rel="noopener" data-t="open">Відкрити листівку</a>
+    <div class="done__head">
+      <h2 id="done-title" tabindex="-1" autofocus data-t="doneTitle">Листівка готова</h2>
+      <button class="done__close" id="done-close" type="button">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16"/></svg>
+      </button>
     </div>
-    <button class="done__close" id="done-close" type="button">
-      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16"/></svg>
-    </button>
+    <div class="done__scroll">
+      <div class="done__code">
+        <canvas class="done__qr" id="done-qr" role="img" width="1080" height="1380"></canvas>
+        <div class="done__styles" id="done-styles" role="radiogroup"></div>
+      </div>
+      <div class="done__side">
+        <p id="done-text"></p>
+        <input id="done-link" type="text" readonly>
+        <div class="done__actions">
+          <button class="btn" id="done-copy" type="button" data-t="copy">Скопіювати посилання</button>
+          <button class="btn btn--plain" id="done-share" type="button" data-t="share" hidden>Поділитися</button>
+          <button class="btn btn--plain" id="done-qr-save" type="button" data-t="qrSave">Зберегти QR-код</button>
+          <a class="btn btn--plain" id="done-open" target="_blank" rel="noopener" data-t="open">Відкрити листівку</a>
+        </div>
+      </div>
+    </div>
   </dialog>
 </body>
 </html>

@@ -7,6 +7,7 @@ const MAX_FORM_BYTES = MAX_IMAGE_BYTES + MAX_BODY_BYTES;
 const ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'; // без 0/o, 1/i/l
 const ID_LENGTH = 7;
 const ID_PATTERN = new RegExp(`^[${ID_ALPHABET}]{${ID_LENGTH}}$`);
+const KEY_PATTERN = /^[0-9a-f]{32}$/;
 const DAY = 86400;
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -80,6 +81,16 @@ async function route(request, env, ctx, originAllowed, headers) {
 
   const match = pathname.match(/^\/api\/cards\/([^/]+?)(\/image)?$/);
   if (match) {
+    if (!match[2] && request.method === 'OPTIONS') {
+      headers['Access-Control-Allow-Methods'] = 'GET, DELETE, OPTIONS';
+      headers['Access-Control-Allow-Headers'] = 'X-Card-Key';
+      headers['Access-Control-Max-Age'] = '86400';
+      return { status: 204, body: null };
+    }
+    if (!match[2] && request.method === 'DELETE') {
+      if (!originAllowed) throw new ApiError(403, 'origin_not_allowed');
+      return deleteCard(match[1], request, env);
+    }
     if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
     return match[2] ? readImage(match[1], request, env) : readCard(match[1], request, env, ctx);
   }
@@ -114,9 +125,10 @@ async function createCard(request, env) {
     const { templateId, payload } = checked.value;
     const createdAt = nowSeconds();
     const expiresAt = createdAt + positiveInt(env.GUEST_TTL_DAYS, 30) * DAY;
-    const id = await insertCard(env, templateId, JSON.stringify(payload), createdAt, expiresAt);
+    const key = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const id = await insertCard(env, templateId, JSON.stringify(payload), createdAt, expiresAt, await sha256(key));
     if (image) await saveImage(env, id, image, expiresAt);
-    return { status: 201, body: { id, expiresAt, remaining: quota.remaining, resetAt: quota.resetAt } };
+    return { status: 201, body: { id, key, expiresAt, remaining: quota.remaining, resetAt: quota.resetAt } };
   } catch (err) {
     await quota.refund(); // листівка не збереглася, тож спробу повертаємо
     throw err;
@@ -133,6 +145,21 @@ async function saveImage(env, id, { type, bytes }, expiresAt) {
     await env.DB.prepare('DELETE FROM cards WHERE id = ?').bind(id).run();
     throw err;
   }
+}
+
+/** Видаляє листівку той, у кого є ключ. Чужий ключ і чужий id відповідають однаково. */
+async function deleteCard(id, request, env) {
+  const { success } = await env.READ_LIMITER.limit({ key: clientIp(request) });
+  if (!success) throw new ApiError(429, 'rate_limited');
+
+  const key = request.headers.get('X-Card-Key') ?? '';
+  const row = ID_PATTERN.test(id) && KEY_PATTERN.test(key)
+    ? await env.DB.prepare('DELETE FROM cards WHERE id = ? AND delete_hash = ? RETURNING id').bind(id, await sha256(key)).first()
+    : null;
+  if (!row) throw new ApiError(404, 'not_found');
+  // Без рядка в базі картинку вже не віддаємо; якщо KV не відповів, вона зникне зі строком
+  await env.IMAGES.delete(imageKey(id)).catch((err) => console.error('image delete', String(err)));
+  return { status: 200, body: { deleted: true } };
 }
 
 async function readImage(id, request, env) {
@@ -286,17 +313,20 @@ async function takeDailyQuota(ip, env) {
   };
 }
 
-async function insertCard(env, templateId, payload, createdAt, expiresAt) {
+async function insertCard(env, templateId, payload, createdAt, expiresAt, deleteHash) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = randomId();
     const row = await env.DB.prepare(
-      `INSERT INTO cards (id, owner_id, template_id, payload, created_at, expires_at)
-       VALUES (?, NULL, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`
-    ).bind(id, templateId, payload, createdAt, expiresAt).first();
+      `INSERT INTO cards (id, owner_id, template_id, payload, created_at, expires_at, delete_hash)
+       VALUES (?, NULL, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`
+    ).bind(id, templateId, payload, createdAt, expiresAt, deleteHash).first();
     if (row) return row.id;
   }
   throw new Error('could not allocate a card id');
 }
+
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+const sha256 = async (text) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
 
 function randomId() {
   let id = '';
@@ -324,5 +354,5 @@ async function hashIp(ip, day, secret) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`yourcards-quota:${day}:${ip}`));
-  return [...new Uint8Array(mac).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hex(new Uint8Array(mac).slice(0, 16));
 }

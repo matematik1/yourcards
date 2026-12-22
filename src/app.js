@@ -1,8 +1,8 @@
 // Конструктор: вибір марки, форма, живе прев'ю, створення посилання.
-import { CUSTOM_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
-import { ART } from '../assets/art.js';
+import { BOUQUETS, CUSTOM_HEROES, FLOWERS, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
+import { ART, bouquetArt, flowerArt } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
-import { createCard } from './db.js';
+import { createCard, deleteCard } from './db.js';
 import { heroUrl, renderCard } from './card.js';
 import { SPRITES, spriteUrl } from './effects.js';
 import { validateCard, lengthOf } from './validate.js';
@@ -21,15 +21,28 @@ const store = {
   },
 };
 
-const LOOK = ['lang', 'theme', 'hero', 'effect', 'motion', 'game'];
 const SHARED = ['to', 'from', 'lang']; // спільні для всіх шаблонів
 const COVER = ['cover', 'coverYes', 'coverNo'];
-const FINAL_FIELDS = ['message', 'from']; // видно лише у фіналі
+const FINAL_FIELDS = ['message', 'from', 'bouquet']; // видно лише у фіналі
+
+/* Кроки створення. Поля, яких тут немає, стоять на кроці «Слова». */
+const STEP_FIELDS = {
+  moments: ['count', 'unit', 'moments'],
+  question: ['title', 'yes', 'no'],
+  bouquet: ['bouquet'],
+  hero: ['hero'],
+  look: ['theme', 'effect', 'motion'],
+  surprise: [...COVER, 'game'],
+};
+/** Крок, який є лише в цього приводу. */
+const OWN_STEP = { months: 'moments', love: 'question', flowers: 'bouquet' };
+const stepsOf = (id) => ['occasion', OWN_STEP[id], 'words', 'hero', 'look', 'surprise', 'send'].filter(Boolean);
 
 let ui = LANGS.includes(store.get('yc_ui')) ? store.get('yc_ui') : browserLang();
 const draft = { templateId: 'months', shared: {}, edits: {}, ...store.get('yc_draft', {}) };
 if (!TEMPLATE_IDS.includes(draft.templateId)) draft.templateId = 'months';
 let stage = 'intro';
+let step = 'occasion';
 let current = null;
 let captcha = { id: null, token: '', failed: false };
 let sending = false;
@@ -44,7 +57,8 @@ const cardLang = () => (LANGS.includes(draft.shared.lang) ? draft.shared.lang : 
 function valueOf(field) {
   if (field.name === 'lang') return cardLang();
   if (field.name === 'hero') {
-    const hero = draft.edits[draft.templateId]?.hero ?? field.default;
+    const saved = draft.edits[draft.templateId]?.hero ?? field.default;
+    const hero = REPLACED_HEROES[saved] ?? saved;
     return CUSTOM_HEROES.includes(hero) ? photo?.kind ?? field.default : hero;
   }
   const source = SHARED.includes(field.name) ? draft.shared : draft.edits[draft.templateId];
@@ -122,6 +136,7 @@ function choose(id) {
   stage = 'intro';
   $('error').textContent = '';
   buildForm();
+  paintSteps();
   paint();
 }
 
@@ -130,16 +145,65 @@ function labelFor(name) {
   return UI[ui][`f_${name}_${draft.templateId}`] ?? t(`f_${name}`);
 }
 
+const stepOfField = (name) => stepsOf(draft.templateId).find((id) => STEP_FIELDS[id]?.includes(name)) ?? 'words';
+
 function buildForm() {
-  const words = [];
-  const look = [];
-  const cover = [];
-  for (const field of fieldsOf()) {
-    (LOOK.includes(field.name) ? look : COVER.includes(field.name) ? cover : words).push(buildField(field));
+  const own = stepsOf(draft.templateId).filter((id) => id !== 'occasion' && id !== 'send');
+  $('panels').replaceChildren(...own.map((id) =>
+    el('section', { class: 'step', 'data-step': id, 'aria-labelledby': `step-${id}`, hidden: id !== step },
+      el('h2', { id: `step-${id}`, tabindex: '-1', text: t(`step_${id}`) }),
+      UI[ui][`lead_${id}`] && el('p', { class: 'fields__lead', text: t(`lead_${id}`) }),
+      el('div', { class: 'fields' }, ...fieldsOf().filter((f) => stepOfField(f.name) === id).map(buildField)))));
+}
+
+/* ---------- Кроки ---------- */
+function paintSteps() {
+  const ids = stepsOf(draft.templateId);
+  const at = ids.indexOf(step);
+  $('steps').setAttribute('aria-label', t('stepsLabel'));
+  $('steps').replaceChildren(...ids.map((id, i) =>
+    el('li', { class: i < at ? 'is-done' : '' },
+      el('button', { type: 'button', 'aria-current': id === step && 'step', title: t(`step_${id}`), onclick: () => goTo(id) },
+        el('span', { class: 'steps__n', text: String(i + 1) }), el('span', { class: 'steps__name', text: t(`step_${id}`) })))));
+  for (const panel of document.querySelectorAll('.step')) panel.hidden = panel.dataset.step !== step;
+  $('form').classList.toggle('sheet--bare', step === 'occasion');
+  $('intro').hidden = step !== 'occasion';
+  $('back').hidden = $('dock-back').hidden = at === 0;
+  paintLimit();
+}
+
+function showStep(id, { focus = true } = {}) {
+  step = id;
+  try { sessionStorage.setItem('yc_step', id); } catch { /* приватний режим */ }
+  $('error').textContent = '';
+  paintSteps();
+  if (id === 'send' && captcha.id === null) renderCaptcha();
+  stage = id === 'bouquet' ? 'final' : 'intro';
+  // Наприкінці перегляд показує все так, як побачить отримувач
+  if (id === 'send') paint();
+  else paint({ still: true, gates: id === 'surprise' ? ['cover'] : [] });
+  if (!focus) return;
+  scrollTo({ top: 0 });
+  $(`step-${id}`).focus({ preventScroll: true });
+}
+
+/** Уперед лише через перевірку кожного кроку, назад завжди вільно. */
+function goTo(id) {
+  const ids = stepsOf(draft.templateId);
+  const checked = validateCard(collect());
+  for (const passed of ids.slice(ids.indexOf(step), Math.max(0, ids.indexOf(id)))) {
+    const errors = checked.ok ? [] : checked.errors.filter((e) => stepOfField(e.field) === passed);
+    if (errors.length) {
+      if (passed !== step) showStep(passed);
+      return showFieldErrors(errors);
+    }
   }
-  $('fields-cover').replaceChildren(...cover);
-  $('fields-words').replaceChildren(...words);
-  $('fields-look').replaceChildren(...look);
+  showStep(id);
+}
+
+function move(by) {
+  const ids = stepsOf(draft.templateId);
+  goTo(ids[Math.max(0, Math.min(ids.length - 1, ids.indexOf(step) + by))]);
 }
 
 function buildField(field) {
@@ -152,6 +216,7 @@ function buildField(field) {
     el(tag, { class: `field field--${field.name}`, 'data-field': field.name, ...extra }, ...control, hint, error);
 
   if (field.type === 'enum') return wrap('div', buildChoice(field), { role: 'radiogroup', 'aria-label': labelFor(field.name) });
+  if (field.type === 'flowers') return wrap('div', buildBouquet(field), {});
   if (field.type === 'list') return wrap('div', buildMoments(field, id), {});
 
   const label = el('label', { class: 'field__label', for: id, text: labelFor(field.name) });
@@ -250,7 +315,8 @@ function buildChoice(field) {
       onchange: () => {
         setValue(field.name, value);
         if (field.name === 'lang') buildForm(); // готові тексти міняють мову
-        if (field.name === 'lang') $('fields-look').querySelector(`[name="r-lang"][value="${value}"]`).focus();
+        if (field.name === 'lang') $('panels').querySelector(`[name="r-lang"][value="${value}"]`).focus();
+        if (field.name === 'theme') document.querySelectorAll('.option--bouquet .option__face, .stepper').forEach((n) => { n.dataset.theme = value; });
         if (field.name === 'game' && value !== 'none') stage = 'intro';
         paint({ still: !['effect', 'motion', 'game'].includes(field.name) });
       },
@@ -262,6 +328,57 @@ function buildChoice(field) {
     return el('label', { class: 'option' }, input, el('span', { class: 'option__face' }, swatch, el('span', { text: names[field.name](value) })));
   });
   return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor(field.name) }), el('div', { class: 'options' }, ...options)];
+}
+
+/* Букет: готовий або складений поштучно. Парну кількість не дарують, тож далі з нею не пройти. */
+function buildBouquet(field) {
+  const list = () => valueOf(field);
+  const same = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
+  const theme = valueOf(fieldsOf().find((f) => f.name === 'theme'));
+  const status = el('p', { class: 'bouquet__status', role: 'status' });
+
+  const refresh = () => {
+    const now = list();
+    presets.forEach(({ input, id }) => { input.checked = same(now, BOUQUETS[id]); });
+    steppers.forEach(({ id, less, more, count }) => {
+      const n = now.filter((x) => x === id).length;
+      count.textContent = String(n);
+      less.disabled = n === 0;
+      more.disabled = now.length >= field.maxItems;
+    });
+    const bad = now.length % 2 === 0;
+    status.classList.toggle('is-bad', bad);
+    status.textContent = fill(t(!now.length ? 'bouquetEmpty' : bad ? 'e_even' : now.length === field.maxItems ? 'bouquetFull' : 'bouquetOk'), { n: now.length });
+  };
+  const change = (next) => {
+    setValue(field.name, next);
+    clearError(field.name);
+    refresh();
+    stage = 'final';
+    paint({ still: true });
+  };
+
+  const presets = Object.entries(BOUQUETS).map(([id, flowers]) => {
+    const input = el('input', { type: 'radio', name: 'r-bouquet', value: id, onchange: () => change([...flowers]) });
+    return { id, input, node: el('label', { class: 'option option--bouquet' }, input,
+      el('span', { class: 'option__face', 'data-theme': theme }, svg(bouquetArt(flowers)), el('span', { text: t(`bouquet_${id}`) }))) };
+  });
+  const steppers = FLOWERS.map((id) => {
+    const name = t(`flower_${id}`);
+    const sign = (text, label, onclick) => el('button', { class: 'stepper__btn', type: 'button', 'aria-label': `${label}: ${name}`, text, onclick });
+    const less = sign('−', t('less'), () => { const now = [...list()]; now.splice(now.lastIndexOf(id), 1); change(now); });
+    const more = sign('+', t('more'), () => change([...list(), id]));
+    const count = el('span', { class: 'stepper__n' });
+    return { id, less, more, count, node: el('li', { class: 'stepper', 'data-theme': theme }, svg(flowerArt(id)), el('span', { class: 'stepper__name', text: name }), less, count, more) };
+  });
+  refresh();
+  return [
+    el('span', { class: 'field__label', id: 'bouquet-ready', text: t('bouquetReady') }),
+    el('div', { class: 'options', role: 'radiogroup', 'aria-labelledby': 'bouquet-ready' }, ...presets.map((x) => x.node)),
+    el('span', { class: 'field__label field__label--next', id: 'bouquet-own', text: t('bouquetOwn') }),
+    status,
+    el('ul', { class: 'steppers', 'aria-labelledby': 'bouquet-own' }, ...steppers.map((x) => x.node)),
+  ];
 }
 
 function buildMoments(field, id) {
@@ -322,6 +439,8 @@ function clearError(name) {
 }
 
 function showFieldErrors(errors, submitting = true) {
+  const target = stepOfField(errors[0].field);
+  if (target !== step) showStep(target);
   for (const { field, code } of errors) {
     const box = document.querySelector(`[data-field="${field}"]`);
     if (!box) continue;
@@ -331,7 +450,6 @@ function showFieldErrors(errors, submitting = true) {
   }
   if (!submitting) return;
   document.querySelector('.has-error :is(input, textarea)')?.focus();
-  $('error').textContent = t('e_validation');
 }
 
 const ERROR_TEXT = {
@@ -347,9 +465,12 @@ function loadCaptcha() {
   }));
 }
 
+/** Перевірка на бота потрібна лише на останньому кроці: раніше її не видно, а токен живе недовго. */
 function renderCaptcha() {
   if (!window.turnstile) return;
   if (captcha.id !== null) window.turnstile.remove(captcha.id);
+  captcha = { id: null, token: '', failed: false };
+  if (step !== 'send') return;
   captcha = {
     token: '', failed: false,
     id: window.turnstile.render('#captcha', {
@@ -382,9 +503,12 @@ const blockedUntil = () => {
 function paintLimit() {
   const until = blockedUntil();
   for (const button of submits) {
-    button.disabled = sending || until > 0;
-    button.textContent = t(sending ? 'creating' : 'create');
+    const last = step === 'send';
+    button.disabled = last && (sending || until > 0);
+    button.textContent = t(!last ? 'stepNext' : sending ? 'creating' : 'create');
   }
+  $('limit').hidden = !until;
+  $('limit').textContent = until ? fill(t('limitToday'), { when: formatDate(until, DATE_TIME) }) : '';
   $('note').textContent = until ? fill(t('limitToday'), { when: formatDate(until, DATE_TIME) }) : fill(t('guestNote'), { n: GUEST_DAILY_LIMIT });
 }
 
@@ -397,6 +521,7 @@ function showError(key) {
 
 async function submit(event) {
   event.preventDefault();
+  if (step !== 'send') return move(1);
   if (sending || blockedUntil()) return;
   $('error').textContent = '';
   fieldsOf().forEach((f) => clearError(f.name));
@@ -413,7 +538,7 @@ async function submit(event) {
     const { templateId, payload } = checked.value;
     const result = await createCard(templateId, payload, captcha.token, CUSTOM_HEROES.includes(payload.hero) ? photo.blob : null);
     const cards = store.get('yc_cards', []);
-    store.set('yc_cards', [{ id: result.id, templateId, to: payload.to, hero: payload.hero, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
+    store.set('yc_cards', [{ id: result.id, key: result.key, templateId, to: payload.to, hero: payload.hero, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
     if (result.remaining === 0) store.set('yc_limit', { until: result.resetAt, limit: GUEST_DAILY_LIMIT });
     paintMine();
     showDone({ ...result, templateId, to: payload.to, hero: payload.hero, photoUrl: photo?.url });
@@ -443,10 +568,11 @@ function paintQr(style) {
       el('span', { class: 'qr-style__dot', 'data-qr': id }))));
 }
 
-function showDone({ id, expiresAt, templateId, to, hero = 'none', photoUrl }) {
+function showDone({ id, expiresAt, templateId, to, hero: saved = 'none', photoUrl }) {
+  const hero = REPLACED_HEROES[saved] ?? saved;
   const url = linkTo(id);
   const custom = CUSTOM_HEROES.includes(hero);
-  qr = { url, name: to, cover: ['photo', 'chibi', 'pepper', 'carrot'].includes(hero), hero: custom && photoUrl ? photoUrl : custom || hero === 'none' ? spriteUrl('love_letter') : heroUrl(hero) };
+  qr = { url, name: to, cover: ['photo', 'chibi', 'pepper'].includes(hero), hero: custom && photoUrl ? photoUrl : custom || hero === 'none' ? spriteUrl('love_letter') : heroUrl(hero) };
   paintQr(STYLE_FOR[templateId]);
   $('done-text').textContent = fill(t('doneText'), { date: formatDate(expiresAt, DATE) });
   $('done-link').value = url;
@@ -470,11 +596,45 @@ async function copyLink() {
 function paintMine() {
   const cards = store.get('yc_cards', []).filter((c) => c.expiresAt > Date.now() / 1000);
   $('mine').hidden = cards.length === 0;
-  $('mine-list').replaceChildren(...cards.map((c) =>
-    el('li', {},
+  $('mine-list').replaceChildren(...cards.map((c) => {
+    const row = el('li', {});
+    const usual = () => row.replaceChildren(
       el('a', { href: linkTo(c.id), text: `${t(`t_${c.templateId}`)}: ${c.to}` }),
       el('span', { text: fill(t('until'), { date: formatDate(c.expiresAt, DATE) }) }),
-      el('button', { class: 'link-btn', type: 'button', text: t('showLink'), onclick: () => showDone(c) }))));
+      el('button', { class: 'link-btn', type: 'button', text: t('showLink'), onclick: () => showDone(c) }),
+      // У листівок, створених раніше, ключа немає, тож і видалити їх звідси не можна
+      ...(c.key ? [el('button', { class: 'link-btn link-btn--danger', type: 'button', text: t('remove'), onclick: () => ask(row, c, usual) })] : []));
+    usual();
+    return row;
+  }));
+}
+
+function ask(row, card, cancel) {
+  const problem = el('p', { class: 'field__error', role: 'alert' });
+  const yes = el('button', {
+    class: 'btn btn--small', type: 'button', text: t('removeYes'),
+    onclick: async () => {
+      yes.disabled = no.disabled = true;
+      try {
+        await deleteCard(card.id, card.key);
+      } catch (err) {
+        if (err.code !== 'not_found') { // not_found: її вже немає, лишилось прибрати зі списку
+          problem.textContent = t(ERROR_TEXT[err.code] ?? 'e_remove');
+          yes.disabled = no.disabled = false;
+          return;
+        }
+      }
+      store.set('yc_cards', store.get('yc_cards', []).filter((c) => c.id !== card.id));
+      paintMine();
+      $('mine-title').focus({ preventScroll: true });
+    },
+  });
+  const no = el('button', {
+    class: 'btn btn--plain btn--small', type: 'button', text: t('removeNo'),
+    onclick: () => { cancel(); row.querySelector('.link-btn--danger').focus({ preventScroll: true }); },
+  });
+  row.replaceChildren(el('p', { class: 'mine__ask', text: fill(t('removeAsk'), { name: card.to }) }), yes, no, problem);
+  no.focus({ preventScroll: true });
 }
 
 /* ---------- Мова сайту ---------- */
@@ -501,19 +661,19 @@ function paintUi() {
   $('done-close').setAttribute('aria-label', t('close'));
   $('done-qr').setAttribute('aria-label', t('qrLabel'));
   $('done-styles').setAttribute('aria-label', t('qrStyle'));
+  $('dock-back').setAttribute('aria-label', t('stepBack'));
   $('preview-close').setAttribute('aria-label', t('back'));
   $('error').textContent = '';
   buildLangs();
   buildStamps();
   buildForm();
-  paintLimit();
   paintMine();
-  paint({ still: true });
+  showStep(step, { focus: false });
 }
 
 /* ---------- Перегляд на весь екран (телефон) ---------- */
 const phone = matchMedia('(max-width: 860px)');
-const behind = () => document.querySelectorAll('.top, .intro, .stamps, .sheet, .mine, .dock');
+const behind = () => document.querySelectorAll('.top, .intro, .sheet, .mine, .dock');
 
 function setPreview(open) {
   document.body.classList.toggle('preview-open', open);
@@ -534,6 +694,8 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && previewOpen()) hi
 phone.addEventListener('change', () => { if (previewOpen()) history.back(); else paint({ still: true }); });
 
 $('form').addEventListener('submit', submit);
+$('back').addEventListener('click', () => move(-1));
+$('dock-back').addEventListener('click', () => move(-1));
 $('stage').addEventListener('click', (e) => {
   const next = e.target.closest('[data-stage-btn]')?.dataset.stageBtn;
   if (!next) return;
@@ -548,5 +710,10 @@ $('done-qr-save').addEventListener('click', () => {
 });
 $('done-close').addEventListener('click', () => $('done').close());
 
+// Після випадкового оновлення сторінки повертаємось на той самий крок
+try {
+  const saved = sessionStorage.getItem('yc_step');
+  if (stepsOf(draft.templateId).includes(saved)) step = saved;
+} catch { /* приватний режим */ }
 paintUi();
 loadCaptcha();

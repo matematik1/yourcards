@@ -31,6 +31,10 @@ export function createCard(templateId, payload, turnstileToken, image) {
   return request('/api/cards', { method: 'POST', body }, 45000);
 }
 
+/** key сервер віддає лише раз, під час створення; він лежить у браузері автора. */
+export const deleteCard = (id, key) =>
+  request(`/api/cards/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Card-Key': key } });
+
 export const imageUrl = (id) => `${API_BASE}/api/cards/${encodeURIComponent(id)}/image`;
 
 export const getCard = (id) => request(`/api/cards/${encodeURIComponent(id)}`);

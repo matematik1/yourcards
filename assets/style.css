@@ -23,7 +23,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light dark; }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--text-soft); }
 ::-webkit-scrollbar-button { display: none; }
 html::-webkit-scrollbar-track { background: var(--ground); }
-.done::-webkit-scrollbar-track { margin-block: 26px; }
+.done__scroll::-webkit-scrollbar-track { margin-block: 4px 26px; }
 textarea::-webkit-scrollbar-track { margin-block: 8px; }
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -72,9 +72,35 @@ button, input, textarea { font: inherit; color: inherit; }
   content: ''; position: absolute; inset: 0 0 auto; height: 10px;
   background: repeating-linear-gradient(135deg, var(--stamp-red) 0 16px, var(--white) 16px 32px, var(--stripe-2) 32px 48px, var(--white) 48px 64px);
 }
-fieldset { border: 0; min-width: 0; }
-fieldset + fieldset { margin-top: 40px; }
-legend { padding: 0; margin-bottom: 16px; font: 400 27px/1.1 'Kurale', serif; }
+.step h2 { margin-bottom: 18px; font: 400 29px/1.1 'Kurale', serif; }
+
+/* Кроки: перший стоїть просто на тлі, бо марки білі */
+.sheet--bare { background: none; padding: 0; overflow: visible; }
+.sheet--bare::before { display: none; }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 0; margin: 0 -14px 30px; }
+.sheet--bare .steps { margin-top: 4px; }
+.steps button { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 5px 4px 5px 3px; border: 0; border-radius: 22px; background: none; font-size: 14px; cursor: pointer; }
+.steps button:hover { background: var(--hover); }
+.steps__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); font-size: 13.5px; font-weight: 600; line-height: 1; }
+.steps .is-done .steps__n { border-color: transparent; background: var(--plain); }
+.steps [aria-current] { font-weight: 600; } .steps [aria-current] .steps__n { border-color: transparent; background: var(--on); color: var(--on-text); }
+.wizard { display: flex; justify-content: space-between; gap: 12px; margin-top: 36px; }
+.wizard .btn:last-child { margin-left: auto; min-width: 180px; }
+
+/* Букет */
+.options:has(.option--bouquet) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.field--hero > .field__label { display: none; } /* назва кроку вже каже те саме */
+.option--bouquet .option__face { flex-direction: column; gap: 4px; padding: 8px 4px 10px; border-radius: 20px; font-size: 15px; }
+.option--bouquet svg { width: 100%; height: 100px; }
+.option--bouquet :checked + .option__face { background: var(--plain); color: var(--text); box-shadow: inset 0 0 0 3px var(--on); }
+.field__label--next { margin-top: 26px; }
+.bouquet__status { margin-bottom: 12px; font-size: 16px; } .bouquet__status.is-bad { color: var(--danger); font-weight: 600; }
+.steppers { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 24px; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper svg { flex: none; width: 34px; height: 60px; } .stepper__name { flex: 1; min-width: 0; margin-left: 6px; line-height: 1.2; }
+.stepper__btn { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--field); font-size: 22px; line-height: 1; cursor: pointer; }
+.stepper__btn:hover { background: var(--plain); } .stepper__btn:disabled { opacity: .4; cursor: default; }
+.stepper__n { width: 26px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px 20px; }
 .field { grid-column: 1 / -1; min-width: 0; }
 .field--to, .field--from, .field--yes, .field--no, .field--coverYes, .field--coverNo { grid-column: span 3; }
@@ -126,6 +152,8 @@ legend { padding: 0; margin-bottom: 16px; font: 400 27px/1.1 'Kurale', serif; }
 }
 .btn:hover { background: var(--btn-hover); } .btn:disabled { background: var(--btn-off); cursor: default; }
 .btn--plain { background: var(--plain); color: var(--text); } .btn--plain:hover { background: var(--plain-hover); }
+.link-btn--danger.link-btn--danger { color: var(--danger); }
+.btn--small { min-height: 44px; padding: 8px 20px; font-size: 16px; }
 .link-btn { padding: 0; border: 0; background: none; color: var(--text); text-decoration: underline; cursor: pointer; min-height: 32px; }
 
 .preview { grid-area: 1 / 2; position: sticky; top: 18px; }
@@ -135,12 +163,17 @@ legend { padding: 0; margin-bottom: 16px; font: 400 27px/1.1 'Kurale', serif; }
 
 .mine { margin-top: 56px; } .mine ul { list-style: none; margin: 14px 0 10px; }
 .mine li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 0; }
+.mine__ask { flex: 1 1 100%; max-width: 60ch; } .mine li .field__error { flex: 1 1 100%; }
 .mine a { color: inherit; font-weight: 600; overflow-wrap: anywhere; } .mine li span, .mine > p { color: var(--text-soft); }
 main { padding-bottom: 80px; }
 
-.done { width: min(480px, 100% - 32px); border: 0; padding: 44px 32px 32px; background: var(--surface); color: var(--text); border-radius: 28px; }
-.done__qr { display: block; width: min(280px, 100%); height: auto; margin: 0 auto 14px; border-radius: 26px; }
-.done__styles { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px; }
+.done { width: min(760px, 100% - 32px); max-width: none; max-height: calc(100dvh - 32px); border: 0; padding: 10px 0 0; background: var(--surface); color: var(--text); border-radius: 28px; overflow: hidden; }
+.done[open] { display: flex; flex-direction: column; }
+.done__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 14px 14px 32px; }
+/* Прокручується лише вміст: заголовок стоїть, тому QR не наїжджає на край вікна */
+.done__scroll { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 34px; align-items: center; padding: 12px 32px 32px; }
+.done__qr { display: block; width: 100%; height: auto; margin: 0 auto 16px; border-radius: 26px; }
+.done__styles { display: flex; justify-content: center; gap: 6px; }
 .qr-style { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
 .qr-style input { position: absolute; inset: 0; opacity: 0; }
 .qr-style__dot { width: 34px; height: 34px; border-radius: 50%; }
@@ -155,10 +188,11 @@ main { padding-bottom: 80px; }
 .credits li { display: flex; gap: 14px; align-items: center; font-size: 15px; line-height: 1.45; } .credits img { width: 76px; height: 76px; flex: none; } .credits strong { display: block; font-size: 17px; }
 .done::before { content: ''; position: absolute; inset: 0 0 auto; height: 10px; background: repeating-linear-gradient(135deg, var(--stamp-red) 0 16px, var(--white) 16px 32px, var(--stripe-2) 32px 48px, var(--white) 48px 64px); }
 .done::backdrop { background: rgb(27 42 92 / .55); }
-.done h2 { font: 400 34px/1.1 'Kurale', serif; padding-right: 36px; }
-.done p { margin: 10px 0 18px; }
+.done h2 { font: 400 32px/1.1 'Kurale', serif; }
+[tabindex='-1']:focus { outline: none; }
+.done p { margin: 0 0 18px; }
 .done__actions { display: grid; gap: 10px; margin-top: 16px; }
-.done__close { position: absolute; top: 20px; right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.done__close { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
 .done__close path { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
 
 /* Сторінка отримувача */
@@ -182,20 +216,25 @@ main { padding-bottom: 80px; }
   .desk { display: block; }
   /* Перегляд займає весь екран і відкривається з нижньої панелі */
   .preview { display: none; }
+  .done__scroll { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 10px 20px 22px; } .done__head { padding-left: 20px; } .done__qr { width: min(230px, 70%); }
   .preview-open { overflow: hidden; }
   .preview-open .preview { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 10; padding: 6px 16px max(14px, env(safe-area-inset-bottom)); background: var(--ground); }
   .preview__back { display: grid; }
   .preview__bar { margin-bottom: 6px; gap: 4px; } .preview h2 { margin-right: auto; font-size: 23px; }
   .preview__card { flex: 1; min-height: 0; height: auto; width: min(100%, 460px); margin-inline: auto; padding: 0; border-radius: 28px; }
   .dock { display: flex; gap: 10px; position: fixed; inset: auto 0 0; z-index: 5; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -8px 24px -14px var(--shadow); }
+  .dock .btn.dock__back { flex: 0 0 50px; padding: 0; } .dock__back path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .dock .btn { flex: 1 1 auto; min-height: 50px; padding: 10px 16px; font-size: 16.5px; }
-  .preview-open .dock, .send .btn { display: none; }
+  .preview-open .dock, .wizard { display: none; }
 }
 @media (max-width: 560px) {
   .top, main { width: calc(100% - 32px); }
   .intro { padding: 12px 0 18px; }
-  .stamps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px 34px; }
-  .sheet { padding: 38px 18px 26px; margin-inline: -8px; }
+  .stamps { justify-content: center; gap: 18px 20px; }
+  /* На телефоні назву видно лише в поточного кроку */
+  .steps { gap: 2px; margin: 0 -4px 24px; } .steps button { padding: 8px 5px; } .steps li:not(:has([aria-current])) .steps__name { display: none; }
+  .options:has(.option--bouquet) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .option--bouquet .option__face { font-size: 14px; }
+  .sheet:not(.sheet--bare) { padding: 30px 18px 26px; margin-inline: -8px; }
   .field--to, .field--from, .field--count, .field--unit, .field--age { grid-column: 1 / -1; }
   .moments { grid-template-columns: 1fr; }
 }

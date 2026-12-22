@@ -123,22 +123,56 @@ const mimosa = () => `<path class="s-stem" stroke-width="4.5" d="M0 0 C-4 -34 5 
 const chamomile = () => `<path class="s-stem" stroke-width="4.5" d="M0 0 C-5 -30 4 -66 0 -98"/><path class="f-stem" d="M0 -22 C-20 -30 -26 -46 -24 -60 C-8 -54 0 -40 0 -22 Z"/>
   <g transform="translate(0 -106)">${range(10).map((i) => `<ellipse class="f-petal" transform="rotate(${i * 36})" cy="-15" rx="5.6" ry="11"/>`).join('')}<circle class="f-flame" r="8.5"/></g>`;
 
-/** loose: де квітка росте на початку, vase: де стоїть у букеті. [x, y, нахил у градусах] */
-export const BOUQUET = [
-  { draw: () => tulip('f-tulip'), loose: [26, 292, -7], vase: [170, 236, -34] },
-  { draw: () => tulip('f-tulip2'), loose: [332, 294, 6], vase: [190, 236, 34] },
-  { draw: mimosa, loose: [66, 306, 3], vase: [175, 230, -17] },
-  { draw: chamomile, loose: [276, 308, -4], vase: [186, 230, 18] },
-  { draw: () => tulip('f-tulip'), loose: [106, 316, -5], vase: [180, 218, 1] },
-];
+const leaf = '<path class="f-stem" d="M0 -18 C20 -28 25 -48 22 -64 C7 -55 0 -40 0 -18 Z"/>';
+const stem = '<path class="s-stem" stroke-width="5" d="M0 0 C5 -30 -4 -62 0 -96"/>';
+const ring = (count, cls, ry, cy, rx) => range(count).map((i) => `<ellipse class="${cls}" transform="rotate(${(i * 360) / count})" cy="${cy}" rx="${rx}" ry="${ry}"/>`).join('');
+const rose = () => `${stem}${leaf}<g transform="translate(0 -108)"><path class="f-rose" d="M0 24 C-22 22 -29 4 -23 -9 C-17 -22 -8 -20 0 -24 C8 -20 17 -22 23 -9 C29 4 22 22 0 24 Z"/><path class="f-rose2" d="M0 12 C-15 12 -19 -3 -13 -12 C-6 -21 10 -20 14 -10 C18 1 11 12 0 12 Z"/><path class="petal-line" d="M-8 -4 C-6 -14 8 -13 8 -4 C8 5 -4 5 -3 -3 M-23 -3 C-18 12 -9 18 0 23 M23 -3 C18 12 10 17 2 22"/></g>`;
+const peony = () => `${stem}${leaf}<g transform="translate(0 -106)">${ring(8, 'f-peony', 13, -13, 10)}${ring(6, 'f-peony2', 9, -8, 7.5)}<circle class="f-peony3" r="7"/><path class="petal-line" d="M-4 -1 C-3 -6 4 -6 4 -1 M-11 4 C-9 10 -4 12 0 12 M11 4 C10 8 8 10 5 11"/></g>`;
+const sunflower = () => `${stem}${leaf}<g transform="translate(0 -106)">${ring(14, 'f-sun', 11, -17, 5.2)}<circle class="f-seeds" r="12.5"/><circle class="f-seeds2" r="6.5"/></g>`;
+const cornbloom = () => `${stem}<g transform="translate(0 -104) scale(1.05)">${range(8).map((i) => `<path class="f-corn" transform="rotate(${i * 45})" d="M0 0 L-7 -19 L-3 -16 L0 -23 L3 -16 L7 -19 Z"/>`).join('')}<circle class="f-dark" r="5"/></g>`;
+const poppyBloom = () => `${stem}<g transform="translate(0 -96) scale(.88)"><path class="f-poppy" d="M0 4 C-34 6 -34 -30 -8 -26 C-2 -34 10 -32 12 -25 C34 -28 34 6 0 4 Z"/><path class="f-poppy2" d="M0 6 C-20 8 -22 -14 0 -13 C22 -14 20 8 0 6 Z"/><circle class="f-dark" cy="-3" r="5.5"/></g>`;
 
-export const flowersArt = () => `
+const BLOOMS = {
+  tulip: () => tulip('f-tulip'), blush: () => tulip('f-tulip2'), rose, peony, sunflower, chamomile, cornflower: cornbloom, poppy: poppyBloom, mimosa,
+};
+export const flowerArt = (id) => `<svg viewBox="-36 -136 72 140" aria-hidden="true">${BLOOMS[id]()}</svg>`;
+
+/**
+ * Місця для n квіток. loose: де квітка лежить на початку, vase: де стоїть у букеті.
+ * Кожне місце: [x, y, нахил у градусах, масштаб]. Перші квітки малюються позаду.
+ */
+export function bouquetSpots(n) {
+  const scale = n <= 5 ? 1 : n <= 7 ? 0.9 : 0.8;
+  const back = Math.floor(n / 2);
+  const spread = (i, count, max) => (count === 1 ? 0 : -max + (2 * max * i) / (count - 1));
+  return range(n).map((i) => {
+    const behind = i < back;
+    const angle = behind ? spread(i, back, Math.min(32, 10 + back * 6)) : spread(i - back, n - back, Math.min(52, 14 * (n - back)));
+    const vase = [180 + angle * 0.22, behind ? 206 : 238 - (1 - scale) * 70, angle, scale];
+    // Останні шість лежать спереду по три з боків від вази, решта позаду них
+    const front = i - Math.max(0, n - 6);
+    const slot = front >= 0 ? front : i;
+    const side = slot % 2 ? -1 : 1;
+    const x = 26 + (slot >> 1) * 40 + (front >= 0 ? 0 : 18);
+    const loose = [side > 0 ? x : 360 - x, front >= 0 ? 298 + (slot >> 1) * 10 : 276 + (slot >> 1) * 4, side * (slot % 3 === 0 ? -7 : 4), scale];
+    return { loose, vase };
+  });
+}
+
+const DEFAULT_BOUQUET = ['tulip', 'blush', 'mimosa', 'chamomile', 'tulip'];
+const inVase = (bouquet) => {
+  const spots = bouquetSpots(bouquet.length);
+  return `<ellipse class="vase-shadow" cx="182" cy="303" rx="52" ry="8"/>
+  ${bouquet.map((id, i) => { const [x, y, r, s] = spots[i].vase; return `<g class="bloom" transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${BLOOMS[id]()}</g>`; }).join('')}
+  <g class="vase"><path class="f-vase" d="M150 192 H210 C213 192 214 195 213 198 C208 214 224 232 224 262 C224 290 212 304 196 304 H164 C148 304 136 290 136 262 C136 232 152 214 147 198 C146 195 147 192 150 192 Z"/>
+  <path class="s-vase" stroke-width="5" d="M142 246 C154 254 166 238 180 246 C194 254 206 238 218 246 M139 264 C153 272 166 256 180 264 C194 272 207 256 221 264"/></g>`;
+};
+export const bouquetArt = (bouquet) => `<svg viewBox="60 60 240 254" aria-hidden="true">${inVase(bouquet)}</svg>`;
+
+export const flowersArt = ({ bouquet = DEFAULT_BOUQUET } = {}) => `
 <svg viewBox="0 0 360 330" aria-hidden="true">
   <path class="f-ground" d="M-500 284 C-200 262 40 290 180 280 C320 270 560 292 860 276 V1200 H-500 Z"/>
-  <ellipse class="vase-shadow" cx="182" cy="303" rx="52" ry="8"/>
-  ${BOUQUET.map(({ draw, vase: [x, y, r] }, i) => `<g class="bloom" data-bloom="${i}" transform="translate(${x} ${y}) rotate(${r})">${draw()}</g>`).join('')}
-  <path class="f-vase" d="M150 192 H210 C213 192 214 195 213 198 C208 214 224 232 224 262 C224 290 212 304 196 304 H164 C148 304 136 290 136 262 C136 232 152 214 147 198 C146 195 147 192 150 192 Z"/>
-  <path class="s-vase" stroke-width="5" d="M142 246 C154 254 166 238 180 246 C194 254 206 238 218 246 M139 264 C153 272 166 256 180 264 C194 272 207 256 221 264"/>
+  ${inVase(bouquet)}
 </svg>`;
 
 const DROPS = [[62, 128], [96, 170], [40, 214], [84, 246], [128, 124], [250, 130], [286, 176], [318, 220], [268, 236], [322, 132], [28, 160], [226, 118]];

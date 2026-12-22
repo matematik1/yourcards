@@ -10,13 +10,28 @@ export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl'];
 export const GAMES = ['none', 'memory', 'catch'];
 export const HEROES = [
   'none', 'photo', 'sticker',
-  'pepper', 'carrot', 'wikitan', 'commonstan', 'chibi', 'renderchan', 'eileen', 'godette', 'newsboy', 'konqi',
+  'miku', 'catgirl', 'moongirl', 'witch', 'elf', 'angel', 'hunter', 'samurai', 'pirate', 'critter',
+  'pepper', 'wikitan', 'commonstan', 'chibi', 'eileen', 'godette', 'konqi',
   'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
   'ninja', 'dragon', 'dino', 'alien', 'robot', 'astronaut', 'prince', 'princess', 'flamingo', 'whale',
 ];
+/** Герої, яких більше немає: у старих листівках їх заступають нові. */
+export const REPLACED_HEROES = { carrot: 'catgirl', renderchan: 'angel', newsboy: 'samurai' };
 /** Своя картинка: фото в рамці або вирізаний персонаж без тла. Файл іде окремо від payload. */
 export const CUSTOM_HEROES = ['photo', 'sticker'];
 export const MAX_MOMENTS = 12;
+
+export const FLOWERS = ['tulip', 'blush', 'rose', 'peony', 'sunflower', 'chamomile', 'cornflower', 'poppy', 'mimosa'];
+export const MAX_FLOWERS = 11;
+/** Готові букети. Кількість завжди непарна: парну не дарують, і перевірка її не пропустить. */
+export const BOUQUETS = {
+  spring: ['tulip', 'blush', 'mimosa', 'chamomile', 'tulip'],
+  roses: ['rose', 'rose', 'rose', 'rose', 'rose', 'rose', 'rose'],
+  tulips: ['tulip', 'blush', 'tulip', 'blush', 'tulip', 'blush', 'tulip'],
+  sunny: ['mimosa', 'sunflower', 'mimosa', 'chamomile', 'chamomile', 'sunflower', 'sunflower'],
+  field: ['poppy', 'cornflower', 'chamomile', 'poppy', 'cornflower', 'chamomile', 'poppy', 'cornflower', 'chamomile'],
+  tender: ['blush', 'peony', 'chamomile', 'rose', 'chamomile', 'peony', 'peony'],
+};
 
 const text = (name, max, extra = {}) => ({ name, type: 'text', max, ...extra });
 const multiline = (name, max, extra = {}) => ({ name, type: 'multiline', max, ...extra });
@@ -30,7 +45,7 @@ const look = (themes, effects) => [
   text('cover', 100), text('coverYes', 20), text('coverNo', 20),
   choice('lang', LANGS),
   choice('theme', themes),
-  choice('hero', HEROES),
+  choice('hero', HEROES, { replaced: REPLACED_HEROES }),
   choice('effect', [...effects, ...EFFECTS.filter((e) => !effects.includes(e))]),
   choice('motion', MOTIONS),
   choice('game', GAMES),
@@ -87,6 +102,7 @@ export const TEMPLATES = {
       ...people,
       text('title', 60, { required: true }),
       multiline('message', 500, { required: true }),
+      { name: 'bouquet', type: 'flowers', values: FLOWERS, maxItems: MAX_FLOWERS, default: BOUQUETS.spring },
       ...look(['peach', 'fern', 'iris'], ['sakura', 'flowers', 'butterflies', 'petals']),
     ],
   },

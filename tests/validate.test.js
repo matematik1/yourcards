@@ -91,6 +91,40 @@ test('у кожного варіанта є переклад і файл кар�
   for (const h of HEROES.slice(1).filter((x) => !CUSTOM_HEROES.includes(x))) assert.ok(existsSync(new URL(`../assets/characters/${h}.webp`, import.meta.url)), h);
 });
 
+test('букет: лише знайомі квіти й непарна кількість', async () => {
+  const { BOUQUETS, FLOWERS, MAX_FLOWERS } = await import('../assets/templates.js');
+  const { UI } = await import('../src/i18n.js');
+  const { bouquetSpots, flowersArt } = await import('../assets/art.js');
+  const card = (bouquet) => validateCard({ templateId: 'flowers', payload: { to: 'Мама', title: 'Тобі', message: 'Вітаю', bouquet } });
+  assert.deepEqual(card(undefined).value.payload.bouquet, BOUQUETS.spring); // листівки, створені до появи букетів
+  for (const [id, list] of Object.entries(BOUQUETS)) assert.ok(card(list).ok && UI.uk[`bouquet_${id}`], id);
+  for (const id of FLOWERS) assert.ok(card([id]).ok && UI.uk[`flower_${id}`], id);
+  const roses = (n) => Array(n).fill('rose');
+  for (const n of [2, 4, 10]) assert.deepEqual(codes(card(roses(n))), ['bouquet:even']);
+  assert.deepEqual(codes(card([])), ['bouquet:required']);
+  assert.deepEqual(codes(card(roses(MAX_FLOWERS + 2))), ['bouquet:too_many']);
+  assert.deepEqual(codes(card(['<svg>'])), ['bouquet:not_allowed']);
+  assert.deepEqual(codes(card('rose')), ['bouquet:type']);
+  for (let n = 1; n <= MAX_FLOWERS; n++) {
+    assert.equal(bouquetSpots(n).length, n);
+    assert.ok(!/NaN|undefined/.test(flowersArt({ bouquet: roses(n) })), String(n));
+  }
+});
+
+test('зони дотику мають висоту: пропорції в CSS узяті в calc()', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../assets/card.css', import.meta.url), 'utf8');
+  // Без calc() вираз «ширина / 360 / 330» дає нуль, і кнопка зникає з-під пальця
+  for (const rule of css.match(/\.(bloom|pet)-btn \{ --ratio[^;]+;/g)) assert.match(rule, /calc\(/);
+  assert.equal(css.match(/\.(bloom|pet)-btn \{ --ratio/g).length, 2);
+});
+
+test('старі листівки з прибраними персонажами відкриваються з новими', async () => {
+  const card = (hero) => validateCard({ templateId: 'sorry', payload: { to: 'Оля', title: 'Вибач', message: 'Мир?', hero } });
+  for (const [old, next] of [['carrot', 'catgirl'], ['renderchan', 'angel'], ['newsboy', 'samurai']]) assert.equal(card(old).value.payload.hero, next);
+  for (const bad of ['toString', '__proto__', 'constructor']) assert.equal(card(bad).ok, false);
+});
+
 test('ліміт у підписі збігається з лімітом сервера', async () => {
   const { readFileSync } = await import('node:fs');
   const { GUEST_DAILY_LIMIT } = await import('../src/config.js');

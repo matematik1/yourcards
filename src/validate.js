@@ -34,8 +34,17 @@ function checkField(field, raw) {
       return { value };
     }
     case 'enum': {
-      const value = raw ?? field.default;
+      const given = raw ?? field.default;
+      const value = field.replaced && Object.hasOwn(field.replaced, given) ? field.replaced[given] : given;
       return field.values.includes(value) ? { value } : { code: 'not_allowed' };
+    }
+    case 'flowers': {
+      const value = raw ?? field.default;
+      if (!Array.isArray(value)) return { code: 'type' };
+      if (!value.length) return { code: 'required' };
+      if (value.length > field.maxItems) return { code: 'too_many' };
+      if (!value.every((id) => field.values.includes(id))) return { code: 'not_allowed' };
+      return value.length % 2 ? { value: [...value] } : { code: 'even' };
     }
     case 'list': {
       const list = raw ?? [];

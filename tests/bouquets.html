@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- Усі готові букети й найбільший: http://localhost:8080/tests/bouquets.html?stage=final -->
+<html lang="uk">
+<head><meta charset="utf-8"><title>Букети</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kurale&amp;family=Caveat:wght@700&amp;family=Golos+Text:wght@400..700&amp;display=swap">
+<link rel="stylesheet" href="../assets/card.css">
+<style>body{margin:0;display:grid;grid-template-columns:repeat(8,270px);gap:10px;padding:10px;background:#888}.box{height:500px}</style></head>
+<body><script type="module">
+  import { BOUQUETS, FLOWERS } from '../assets/templates.js';
+  import { validateCard } from '../src/validate.js';
+  import { renderCard } from '../src/card.js';
+  const q = new URLSearchParams(location.search);
+  const all = [...Object.values(BOUQUETS), [...FLOWERS, 'rose', 'peony'], ['sunflower']];
+  all.forEach((bouquet, i) => {
+    const box = document.createElement('div'); box.className = 'box'; document.body.append(box);
+    const payload = { to: 'Мамо', title: 'Ці квіти для тебе', message: 'Вітаю!', effect: 'none', hero: i % 2 ? 'miku' : 'none', theme: ['peach', 'fern', 'iris'][i % 3], bouquet };
+    renderCard(box, validateCard({ templateId: 'flowers', payload }).value, { revealed: q.get('stage') === 'final' });
+  });
+</script></body>
+</html>

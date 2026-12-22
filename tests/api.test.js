@@ -105,3 +105,34 @@ test('своя картинка: зберігається разом із лис
   const plain = await (await post(card(), ip(24))).json();
   assert.equal((await fetch(`${API}/api/cards/${plain.id}/image`)).status, 404);
 });
+
+test('видалення: лише зі своїм ключем і разом із картинкою', async () => {
+  const files = JSON.parse(readFileSync(new URL('./images.json', import.meta.url), 'utf8'));
+  const form = new FormData();
+  form.set('card', JSON.stringify(card({ hero: 'photo' })));
+  form.set('image', new Blob([Buffer.from(files.jpeg, 'base64')]), 'image');
+  const made = await fetch(`${API}/api/cards`, { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip(30) }, body: form });
+  const { id, key } = await made.json();
+  const other = await (await post(card(), ip(31))).json();
+  assert.match(key, /^[0-9a-f]{32}$/);
+  assert.ok(!JSON.stringify(await (await fetch(`${API}/api/cards/${id}`)).json()).includes(key), 'отримувач ключа не бачить');
+
+  const remove = (target, secret, origin = ORIGIN) =>
+    fetch(`${API}/api/cards/${target}`, { method: 'DELETE', headers: { ...(origin && { Origin: origin }), ...(secret && { 'X-Card-Key': secret }) } });
+  assert.equal((await remove(id)).status, 404);
+  assert.equal((await remove(id, '0'.repeat(32))).status, 404);
+  assert.equal((await remove(id, other.key)).status, 404);
+  assert.equal((await remove(id, key, null)).status, 403);
+  assert.equal((await remove(id, key, 'https://evil.example')).status, 403);
+  assert.equal((await fetch(`${API}/api/cards/${id}`)).status, 200);
+
+  const pre = await fetch(`${API}/api/cards/${id}`, { method: 'OPTIONS', headers: { Origin: ORIGIN, 'Access-Control-Request-Method': 'DELETE' } });
+  assert.match(pre.headers.get('Access-Control-Allow-Methods'), /DELETE/);
+  assert.match(pre.headers.get('Access-Control-Allow-Headers'), /X-Card-Key/i);
+  const gone = await remove(id, key);
+  assert.equal(gone.status, 200);
+  assert.equal(gone.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  assert.deepEqual([(await fetch(`${API}/api/cards/${id}`)).status, (await fetch(`${API}/api/cards/${id}/image`)).status], [404, 404]);
+  assert.equal((await remove(id, key)).status, 404);
+  assert.equal((await fetch(`${API}/api/cards/${other.id}`)).status, 200);
+});

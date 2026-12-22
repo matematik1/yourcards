@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Усі кроки створення поруч: http://localhost:8080/tests/steps.html?template=flowers&w=390&h=780 -->
+<html lang="uk">
+<head><meta charset="utf-8"><title>Кроки</title>
+<style>body{margin:0;display:flex;gap:12px;padding:12px;background:#888}iframe{flex:none;border:0;background:#fff}</style></head>
+<body><script type="module">
+  const q = new URLSearchParams(location.search);
+  localStorage.setItem('yc_ui', JSON.stringify(q.get('lang') ?? 'uk'));
+  localStorage.setItem('yc_draft', JSON.stringify({ templateId: q.get('template') ?? 'flowers', shared: { to: 'Мамо' }, edits: {} }));
+  sessionStorage.removeItem('yc_step');
+  for (const n of (q.get('n') ?? '1,2,3,4,5,6,7').split(',')) {
+    const frame = document.createElement('iframe');
+    frame.width = q.get('w') ?? 390;
+    frame.height = q.get('h') ?? 780;
+    frame.src = '/index.html';
+    const ready = new Promise((resolve) => { frame.onload = resolve; });
+    document.body.append(frame);
+    await ready;
+    const doc = frame.contentDocument;
+    for (let i = 0; i < 40 && !doc.querySelector('#steps button'); i++) await new Promise((r) => setTimeout(r, 50));
+    doc.querySelector(`#steps li:nth-child(${n}) button`).click();
+    frame.contentWindow.sessionStorage.removeItem('yc_step');
+  }
+</script></body>
+</html>

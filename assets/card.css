@@ -166,8 +166,12 @@
 .vase-shadow, .cat-shadow { fill: #000; opacity: .14; }
 .card .bloom { transform: var(--to-vase); transition: transform .85s cubic-bezier(.35, 1.25, .5, 1); }
 .card .bloom.is-loose { transform: var(--to-loose); }
+.card .bloom.is-held { transform: translate(var(--dx), var(--dy)) var(--to-loose); transition: none; }
+.f-rose { fill: #c81e3f; } .f-rose2 { fill: #ea4a62; } .f-peony { fill: #f6a3c2; } .f-peony2 { fill: #ee7fab; } .f-peony3 { fill: #fbd3e1; } .f-sun { fill: #ffbe1a; } .f-seeds { fill: #6d3f18; } .f-seeds2 { fill: #8d5a2b; }
+.vase { transform-origin: 180px 304px; transition: transform .2s; } .is-over .vase { transform: scale(1.07); }
 .bloom-btn, .pet-btn { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; --w: min(100cqw, 100cqh * var(--ratio)); --h: calc(var(--w) / var(--ratio)); transform: translate(-50%, -50%); }
-.bloom-btn { --ratio: 360 / 330; left: calc(50cqw - var(--w) / 2 + var(--w) * var(--fx)); top: calc(50cqh - var(--h) / 2 + var(--h) * var(--fy)); width: calc(var(--w) * .13); height: calc(var(--h) * .42); }
+.bloom-btn { --ratio: calc(360 / 330); left: calc(50cqw - var(--w) / 2 + var(--w) * var(--fx)); top: calc(50cqh - var(--h) / 2 + var(--h) * var(--fy)); width: calc(var(--w) * .13 * var(--fs)); height: calc(var(--h) * .42 * var(--fs)); touch-action: none; cursor: grab; }
+.bloom-btn:active { cursor: grabbing; }
 
 /* Вибачення: --calm росте від 0 до 1, поки гладять кота */
 .f-fur { fill: var(--fur); } .f-cloud { fill: var(--cloud); } .f-tear { fill: #7cc4f2; } .f-blush2 { fill: #f58a8a; opacity: .55; }
@@ -183,7 +187,9 @@
 .card .cloud { transition: transform 1.2s ease-out, opacity 1.2s; transform: translateX(calc(var(--calm, 0) * -46px)); }
 .ear-l, .ear-r, .cat-head { transform-box: fill-box; }
 .ear-l { transform-origin: 80% 90%; } .ear-r { transform-origin: 20% 90%; } .cat-head { transform-origin: 50% 90%; }
-.card .ear-l, .card .ear-r { transition: transform .5s; } .card .ear-l { transform: rotate(-26deg); } .card .ear-r { transform: rotate(26deg); }
+.card .ear-l, .card .ear-r { transition: transform .5s; } .card .ear-l { transform: rotate(calc(-26deg * (1 - var(--calm, 0)))); } .card .ear-r { transform: rotate(calc(26deg * (1 - var(--calm, 0)))); }
+.purr { position: absolute; width: 9cqw; height: auto; pointer-events: none; animation: purr .9s ease-out both; }
+@keyframes purr { from { transform: translate(-50%, -50%) scale(.4); opacity: 1; } to { transform: translate(-50%, calc(-50% - 60px)) scale(1.1) rotate(12deg); opacity: 0; } }
 .face-happy { opacity: 0; }
 .is-petted .cat-head { animation: nuzzle 1.1s ease-in-out infinite alternate; }
 @keyframes nuzzle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
@@ -191,7 +197,7 @@
 .card--sorry[data-stage='final'] .cloud { transform: translateX(-70px); opacity: .9; }
 .card--sorry[data-stage='final'] :is(.ear-l, .ear-r) { transform: none; }
 .card--sorry[data-stage='final'] .face-sad { opacity: 0; } .card--sorry[data-stage='final'] .face-happy { opacity: 1; }
-.pet-btn { --ratio: 360 / 320; left: 50%; top: calc(50cqh + var(--h) * .06); width: calc(var(--w) * .46); height: calc(var(--h) * .44); border-radius: 45%; touch-action: none; cursor: grab; }
+.pet-btn { --ratio: calc(360 / 320); left: 50%; top: calc(50cqh + var(--h) * .06); width: calc(var(--w) * .46); height: calc(var(--h) * .44); border-radius: 45%; touch-action: none; cursor: grab; }
 
 /* Персонажі */
 .hero { display: block; height: auto; pointer-events: none; user-select: none; }
