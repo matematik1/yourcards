@@ -120,23 +120,16 @@ const MEADOW = [
   ['cornflower', 66, -16, 150, 0.95], ['daylily', 112, -10, 158, 1.05], ['chamomile', 152, -4, 150, 0.95], ['poppy', 206, 4, 168, 1.05], ['cornflower', 256, 12, 152, 0.95], ['chamomile', 300, 18, 140, 1],
   ['poppy', 84, -12, 112, 0.95], ['chamomile', 124, -6, 104, 0.85], ['cornflower', 176, 1, 112, 0.9], ['chamomile', 236, 8, 106, 0.85], ['poppy', 284, 13, 108, 0.92],
 ];
-export const thanksArt = () => {
-  const id = `e${uid++}`;
+/* Конверт із шарів 3D-рендеру в одному кадрі 360 x 360. Листок лежить між задньою стінкою й кишенею,
+   тому закритий конверт ховає його повністю. Тіні вже є в самих шарах. */
+const ENVELOPES = ['meadow', 'poppy', 'cornflower'];
+export const thanksArt = ({ theme } = {}) => {
+  const layer = (part) => `<g class="env-${part}">${picture(scene(`env-${ENVELOPES.includes(theme) ? theme : ENVELOPES[0]}-${part}`), 0, 45, 360, 360)}</g>`;
   return `
 <svg viewBox="0 0 360 320" aria-hidden="true">
-  <defs>
-    <linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#7a5a2a" stop-opacity=".22"/></linearGradient>
-    <radialGradient id="${id}s" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
-  </defs>
   <g class="flowers-back">${MEADOW.map(([flower, x, r, length, k]) => `<g transform="translate(${x} 262) rotate(${r})"><g class="flower">${bloom(flower, length, k)}</g></g>`).join('')}</g>
   <ellipse class="soft-shadow" cx="180" cy="297" rx="142" ry="13"/>
-  <path class="f-env-in env-flap-open" d="M52 158 H308 L190 240 C184 245 176 245 170 240 Z"/>
-  <path class="f-env-in" d="M52 158 H308 V292 H52 Z"/>
-  <g class="env-letter"><rect class="f-paper" x="70" y="150" width="220" height="130" rx="4"/><path class="s-shade" stroke-width="5" d="M92 174 H242 M92 194 H262 M92 214 H220"/></g>
-  <path class="f-env" d="M52 158 L180 246 L308 158 V286 C308 292 304 296 298 296 H62 C56 296 52 292 52 286 Z"/><path fill="url(#${id}a)" d="M52 158 L180 246 L308 158 V286 C308 292 304 296 298 296 H62 C56 296 52 292 52 286 Z"/>
-  <path class="s-env-line" stroke-width="2.5" d="M55 293 L150 226 M305 293 L210 226"/>
-  <g class="env-flap"><path fill="#000" opacity=".16" d="M54 162 H306 L190 247 C184 252 176 252 170 247 Z"/><path class="f-env-flap" d="M52 158 H308 L190 240 C184 245 176 245 170 240 Z"/><path fill="url(#${id}a)" d="M52 158 H308 L190 240 C184 245 176 245 170 240 Z"/></g>
-  <g class="env-seal"><path class="f-accent" d="M180 201 C190 199 195 206 201 210 C208 216 205 223 206 230 C205 240 198 243 192 248 C184 253 176 251 168 249 C160 245 156 239 155 231 C152 222 157 216 161 210 C166 204 172 202 180 201 Z"/><path fill="url(#${id}s)" d="M180 201 C190 199 195 206 201 210 C208 216 205 223 206 230 C205 240 198 243 192 248 C184 253 176 251 168 249 C160 245 156 239 155 231 C152 222 157 216 161 210 C166 204 172 202 180 201 Z"/><g transform="translate(180 223) scale(.5)"><path fill="#000" opacity=".25" transform="translate(0 2.5)" d="${HEART}"/><path class="f-paper" opacity=".85" d="${HEART}"/></g></g>
+  ${['open', 'back', 'letter', 'front', 'flap', 'seal'].map(layer).join('')}
 </svg>`;
 };
 

@@ -15,9 +15,9 @@
 [data-theme='frost'] { --bg: #3c7fb8; --ground: #eef7ff; --ink: #fff; --accent: #c81e45; --accent2: #ffe08a; --tree: #155a58; --dark: #133a5e; --bulb0: #ff6b6b; --bulb1: #ffe08a; --bulb2: #9be8ff; }
 [data-theme='pine'] { --bg: #0f4a3c; --ground: #e8f3ea; --ink: #fff4d6; --accent: #cf2f3f; --accent2: #ffd36b; --tree: #2f8f63; --dark: #0a2c25; --bulb0: #ff7a6b; --bulb1: #ffd36b; --bulb2: #fff; }
 [data-theme='mulled'] { --bg: #8a1734; --ground: #ffeede; --ink: #ffeede; --accent: #e8742c; --accent2: #ffe2a8; --tree: #1f6b55; --dark: #450818; --bulb0: #ffb36b; --bulb1: #ffe2a8; --bulb2: #ff8fa3; --btn-ink: #35060f; }
-[data-theme='meadow'] { --halo: #eef6ff; --bg: #bfe3a8; --ground: #a3d187; --ink: #143a2a; --accent: #c42a3b; --accent2: #3f63c9; --dark: #1c2f26; --env: #fff4dc; --env-in: #dcc79c; --env-flap: #f6e4bd; --env-line: #dcc79c; }
-[data-theme='poppy'] { --halo: #fff; --bg: #f3b9a8; --ground: #dc3b32; --ink: #6b0f14; --accent: #b01c22; --accent2: #ffcf5c; --dark: #35090b; --env: #fff2e2; --env-in: #e2bd95; --env-flap: #fbdfc0; --env-line: #e2bd95; --poppy: #ff9c8c; --poppy2: #ffc3b8; --stem: #1d4a35; }
-[data-theme='cornflower'] { --halo: #20357f; --bg: #4a68d1; --ground: #3a55b8; --ink: #fff; --accent: #d62f52; --accent2: #ffd35c; --dark: #18265e; --env: #fff; --env-in: #b9c6ee; --env-flap: #e3e9fb; --env-line: #b9c6ee; --corn: #b9ccff; --stem: #14305c; }
+[data-theme='meadow'] { --halo: #eef6ff; --bg: #bfe3a8; --ground: #a3d187; --ink: #143a2a; --accent: #c42a3b; --accent2: #3f63c9; --dark: #1c2f26; }
+[data-theme='poppy'] { --halo: #fff; --bg: #f3b9a8; --ground: #dc3b32; --ink: #6b0f14; --accent: #b01c22; --accent2: #ffcf5c; --dark: #35090b; --poppy: #ff9c8c; --poppy2: #ffc3b8; --stem: #1d4a35; }
+[data-theme='cornflower'] { --halo: #20357f; --bg: #4a68d1; --ground: #3a55b8; --ink: #fff; --accent: #d62f52; --accent2: #ffd35c; --dark: #18265e; --corn: #b9ccff; --stem: #14305c; }
 
 [data-theme='peach'] { --bg: #ffc2a6; --ground: #f5a583; --ink: #5a1734; --accent: #c4264f; --accent2: #ffe08a; --dark: #5a1734; --vase: #2f6f8f; --vase-line: #a9dbe6; }
 [data-theme='fern'] { --btn-ink: #0c2b23; --bg: #1f5c4d; --ground: #164638; --ink: #fff3d1; --accent: #ffd23e; --accent2: #ff9db0; --dark: #0c2b23; --vase: #f6e7c8; --vase-line: #d98a5f; --stem: #7fc08a; }
@@ -30,12 +30,11 @@
 .f-paper { fill: var(--paper); } .f-ground { fill: var(--ground); } .f-shade { fill: var(--shade); }
 .f-moon { fill: var(--moon); } .f-crater { fill: var(--crater); } .f-tree { fill: var(--tree); }
 .f-flame { fill: var(--flame); } .f-flame-core { fill: var(--flame-core); } .f-beak { fill: var(--beak); } .f-blush { fill: var(--accent2); opacity: .45; }
-.f-env { fill: var(--env); } .f-env-in { fill: var(--env-in); } .f-env-flap { fill: var(--env-flap); }
 .f-stem { fill: var(--stem, #2f7a4b); } .f-poppy { fill: var(--poppy, #e2352f); } .f-poppy2 { fill: var(--poppy2, #f3594c); } .f-corn { fill: var(--corn, #3f63c9); }
-.s-dark, .s-paper, .s-accent, .s-accent2, .s-ink, .s-beak, .s-shade, .s-stem, .s-garland, .s-env-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.s-dark, .s-paper, .s-accent, .s-accent2, .s-ink, .s-beak, .s-shade, .s-stem, .s-garland { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .s-dark { stroke: var(--dark); } .s-paper { stroke: var(--paper); } .s-accent { stroke: var(--accent); } .s-accent2 { stroke: var(--accent2); }
 .s-ink { stroke: var(--ink); } .s-beak { stroke: var(--beak); } .s-shade { stroke: var(--shade); } .s-stem { stroke: var(--stem, #2f7a4b); }
-.s-garland { stroke: var(--dark); opacity: .55; } .s-env-line { stroke: var(--env-line); }
+.s-garland { stroke: var(--dark); opacity: .55; }
 .smoke { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: 0; }
 .eye-happy { opacity: 0; }
 
@@ -147,15 +146,19 @@
 
 /* Подяка */
 .env-btn { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; }
-.env-flap, .env-seal, .env-letter { transition: transform .5s ease-in-out, opacity .3s; }
-.env-flap, .env-flap-open { transform-origin: 180px 158px; }
-.env-flap { transition: transform .22s ease-in; }
-.env-flap-open { transform: scaleY(0); transition: transform .22s ease-out .22s; }
-.env-letter { transition-delay: .4s; }
-.is-opening .env-seal { opacity: 0; }
+/* Печатка тріскає й відпадає, клапан відкидається назад, а вже тоді з кишені виїжджає листок */
+.env-flap, .env-open { transform-origin: 180px 160px; }
+.env-seal { transform-origin: 180px 231px; transition: transform .28s ease-in, opacity .2s .1s; }
+.env-flap { transition: transform .22s ease-in .16s; }
+.env-open { transform: scaleY(0); transition: transform .24s ease-out .38s; }
+.env-letter { transition: transform .5s cubic-bezier(.3, 1.2, .5, 1) .56s; }
+.card:not(.is-opening) .env-letter { opacity: 0; }
+.is-opening .env-seal { opacity: 0; transform: translateY(26px) rotate(16deg) scale(.9); }
 .is-opening .env-flap { transform: scaleY(0); }
-.is-opening .env-flap-open { transform: scaleY(-1); }
-.is-opening .env-letter { transform: translateY(-58px); }
+.is-opening .env-open { transform: none; }
+.is-opening .env-letter { transform: translateY(-62px); }
+.card--thanks:not(.is-opening, .is-still) .env-seal { animation: seal-beat 2.2s ease-in-out infinite; }
+@keyframes seal-beat { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.09); } 90% { transform: scale(.97); } }
 .flower { transform-box: fill-box; transform-origin: 50% 100%; animation: lean 3.4s ease-in-out infinite alternate; }
 .flower:nth-child(even) { animation-duration: 4.2s; animation-direction: alternate-reverse; }
 @keyframes lean { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
@@ -329,7 +332,7 @@
 /* Перемальовування під час набору тексту: без повторних появ */
 .is-still :is(.letter, .goose, .hero--peek) { animation: none; }
 .is-still .bloom, .is-still .sun, .is-still .cloud, .is-still.card--sorry { transition: none; }
-.is-still .env-flap, .is-still .env-flap-open, .is-still .env-seal, .is-still .env-letter { transition: none; }
+.is-still .env-flap, .is-still .env-open, .is-still .env-seal, .is-still .env-letter { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .card *, .card *::before { animation: none !important; transition: none !important; }

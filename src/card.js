@@ -328,7 +328,7 @@ function thanks(ctx) {
   const open = () => {
     if (root.classList.contains('is-opening')) return;
     root.classList.add('is-opening');
-    const timer = setTimeout(() => ctx.reveal(), 1000);
+    const timer = setTimeout(() => ctx.reveal(), 1200);
     cleanups.push(() => clearTimeout(timer));
   };
   const button = el('button', { class: 'env-btn', type: 'button', 'aria-label': t.openEnvelope, onclick: open });
@@ -358,7 +358,7 @@ function flowers(ctx) {
     blooms[i].classList.remove('is-loose', 'is-held');
     buttons[i].remove();
     if (--left === 0) {
-      const timer = setTimeout(() => ctx.reveal(), 1000);
+      const timer = setTimeout(() => ctx.reveal(), 1200);
       cleanups.push(() => clearTimeout(timer));
     } else if (byKeyboard) {
       buttons.find((b) => b.isConnected)?.focus({ preventScroll: true });
