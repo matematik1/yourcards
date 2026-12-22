@@ -71,6 +71,20 @@ export const LANDING = {
       inside: ['Скриня зі справжнім замком і золотом усередині', 'Сцена, бальна зала або гірська вершина', 'Конфеті, зірки чи салют на вибір'],
       wishes: ['Вітаю з дипломом! Попереду ще цікавіше, ніж було.', 'Нова робота, новий стіл, а талант той самий. Успіхів!', 'Іспит складено! Тепер можна видихнути й нарешті виспатися.', 'Твоя впертість перемогла. Так тримати!', 'Донечко, твоя перемога для нас найкраще свято. Пишаємося тобою.'],
     },
+    wedding: {
+      title: 'Листівка з весіллям: привітання молодятам онлайн', name: 'Листівка з весіллям',
+      description: 'Привітання молодятам: дві золоті обручки на атласній подушечці треба з’єднати, і тоді відкриється твоє побажання. Безкоштовно, за посиланням.',
+      lead: 'На подушечці лежать дві обручки. Молодята з’єднують їх, і під ними з’являється твоє привітання з днем весілля.',
+      inside: ['Золоті обручки на атласній подушечці', 'Сад, маєток із ліхтарями або озеро на світанку', 'Пелюстки, серця чи конфеті на вибір'],
+      wishes: ['Молодята, нехай кожен ваш ранок починається з усмішки.', 'Будьте одне для одного домом, у який завжди хочеться повертатися.', 'Кохання, злагоди й багато спільних подорожей!', 'Сьогодні ви стали сім’єю. Нехай вона буде найщасливішою.', 'Дорогі діти, бережіть одне одного. Ми вас дуже любимо.'],
+    },
+    easter: {
+      title: 'Листівка з Великоднем: цокнися писанками онлайн', name: 'Листівка з Великоднем',
+      description: 'Великоднє привітання з грою: кошик із паскою і дві писанки, якими цокаються, як за святковим столом. Напиши побажання й надішли посилання.',
+      lead: 'Перед кошиком із паскою лежать дві писанки. Людина цокається ними тричі, одна тріскає, і відкривається твоє привітання.',
+      inside: ['Кошик із паскою, крашанками й писанками', 'Гра в цокання, як за великоднім столом', 'Храм, сонячна галявина або світанок у полі'],
+      wishes: ['Христос воскрес! Нехай у вашій родині панують мир і любов.', 'Світлого Великодня, міцного здоров’я і добрих новин.', 'Нехай ця весна принесе спокій кожному дому.', 'Бабусю, твоя паска найсмачніша у світі. Зі святом!', 'Бажаю повного кошика радості й найміцнішої крашанки.'],
+    },
   },
   ru: {
     birthday: {
@@ -143,6 +157,20 @@ export const LANDING = {
       inside: ['Сундук с настоящим замком и золотом внутри', 'Сцена, бальный зал или горная вершина', 'Конфетти, звёзды или салют на выбор'],
       wishes: ['Поздравляю с дипломом! Впереди ещё интереснее, чем было.', 'Новая работа, новый стол, а талант тот же. Успехов!', 'Экзамен сдан! Теперь можно выдохнуть и наконец выспаться.', 'Твоё упорство победило. Так держать!', 'Доченька, твоя победа для нас лучший праздник. Гордимся тобой.'],
     },
+    wedding: {
+      title: 'Открытка со свадьбой: поздравление молодожёнам', name: 'Открытка со свадьбой',
+      description: 'Поздравление молодожёнам: два золотых кольца на атласной подушечке нужно соединить, и тогда откроется твоё пожелание. Бесплатно, по ссылке.',
+      lead: 'На подушечке лежат два кольца. Молодожёны соединяют их, и под ними появляется твоё поздравление с днём свадьбы.',
+      inside: ['Золотые кольца на атласной подушечке', 'Сад, усадьба с фонарями или озеро на рассвете', 'Лепестки, сердца или конфетти на выбор'],
+      wishes: ['Молодожёны, пусть каждое ваше утро начинается с улыбки.', 'Будьте друг для друга домом, в который всегда хочется вернуться.', 'Любви, согласия и много совместных путешествий!', 'Сегодня вы стали семьёй. Пусть она будет самой счастливой.', 'Дорогие дети, берегите друг друга. Мы вас очень любим.'],
+    },
+    easter: {
+      title: 'Открытка с Пасхой: стукнись писанками онлайн', name: 'Открытка с Пасхой',
+      description: 'Пасхальное поздравление с игрой: корзина с куличом и две писанки, которыми стукаются, как за праздничным столом. Напиши пожелание и отправь ссылку.',
+      lead: 'Перед корзиной с куличом лежат две писанки. Человек стукается ими трижды, одна трескается, и открывается твоё поздравление.',
+      inside: ['Корзина с куличом, крашеными яйцами и писанками', 'Игра, как за пасхальным столом', 'Храм, солнечная лужайка или рассвет в поле'],
+      wishes: ['Христос воскрес! Пусть в вашей семье царят мир и любовь.', 'Светлой Пасхи, крепкого здоровья и добрых новостей.', 'Пусть эта весна принесёт покой каждому дому.', 'Бабушка, твой кулич самый вкусный в мире. С праздником!', 'Желаю полной корзины радости и самого крепкого яйца.'],
+    },
   },
   en: {
     birthday: {
@@ -214,6 +242,20 @@ export const LANDING = {
       lead: 'An old chest stands in front of them with a key beside it. The lock clicks, the lid opens, and your message appears among the gold.',
       inside: ['A chest with a real lock and gold inside', 'A stage, a ballroom or a mountain summit', 'Confetti, stars or fireworks, as you like'],
       wishes: ['Congratulations on your degree! What comes next is even more exciting.', 'New job, new desk, same talent. Good luck!', 'The exam is behind you! Now breathe out and get some sleep.', 'You proved it to everyone and, above all, to yourself. Keep going!', 'Your win is the best celebration for us. We are so proud of you.'],
+    },
+    wedding: {
+      title: 'Wedding card online: wishes for the newlyweds', name: 'Wedding card',
+      description: 'A card for the newlyweds: two gold rings on a satin pillow need to be joined, and then your wish opens. Free, sent as a link, no sign-up.',
+      lead: 'Two rings lie on a satin pillow. The couple join them, and your wedding wishes appear underneath.',
+      inside: ['Gold rings on a satin pillow', 'A garden, an estate lit by lanterns or a lake at sunrise', 'Petals, hearts or confetti, as you like'],
+      wishes: ['May every morning of your marriage start with a smile.', 'Be the home each of you always wants to come back to.', 'Love, harmony and many journeys together!', 'Today you became a family. May it be the happiest one.', 'Dear children, take care of each other. We love you very much.'],
+    },
+    easter: {
+      title: 'Easter card online: an egg tapping game', name: 'Easter card',
+      description: 'An Easter greeting with a game: a basket with Easter bread and two painted eggs to tap together, as families do at the table. Free, sent as a link.',
+      lead: 'Two painted eggs lie in front of a basket with Easter bread. They tap them together three times, one cracks, and your message opens.',
+      inside: ['A basket with Easter bread and painted eggs', 'Egg tapping, a Ukrainian Easter tradition', 'A church, a sunny lawn or daybreak in the fields'],
+      wishes: ['Happy Easter! May your family be full of peace and love.', 'A bright Easter, good health and good news to you.', 'May this spring bring calm to every home.', 'Grandma, your Easter bread is the best in the world. Happy holiday!', 'Wishing you a basket full of joy and the toughest egg of all.'],
     },
   },
 };

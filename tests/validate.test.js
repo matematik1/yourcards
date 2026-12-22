@@ -250,7 +250,7 @@ test('сторінки посилань свіжі: npm run pages', async () => 
   const { existsSync, readFileSync } = await import('node:fs');
   const { pages } = await import('../tools/pages.js');
   const list = pages();
-  assert.equal(list.length, 30);
+  assert.equal(list.length, 36);
   for (const { path, html } of list) {
     assert.equal(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), html, path);
     const image = /og:image" content="https:\/\/matematik1\.github\.io\/yourcards\/([^"]+)/.exec(html)[1];

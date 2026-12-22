@@ -34,6 +34,12 @@
 [data-theme='stage'] { --halo: #3d0612; --bg: #7d1029; --ground: #6b4226; --ink: #fff; --accent: #a50f2f; --accent2: #ffd35c; --dark: #2e0610; }
 [data-theme='gala'] { --halo: #fffbe9; --bg: #e8dcb4; --ground: #7a5230; --ink: #3a2410; --accent: #8a5a0c; --accent2: #f0c14b; --dark: #3a2410; }
 [data-theme='summit'] { --halo: #1f3c6b; --bg: #5f86bd; --ground: #8a7350; --ink: #fff; --accent: #b5420f; --accent2: #ffd35c; --dark: #14284a; }
+[data-theme='garden'] { --halo: #16300f; --bg: #5f8446; --ground: #8a6a48; --ink: #fff; --accent: #b5325a; --accent2: #ffd98a; --dark: #22361c; }
+[data-theme='lanterns'] { --halo: #1c1206; --bg: #3d2c14; --ground: #4a2f16; --ink: #fff; --accent: #a8341f; --accent2: #ffcf70; --dark: #1c1206; }
+[data-theme='lake'] { --halo: #fff3e0; --bg: #c9d3dc; --ground: #7c6a58; --ink: #1d3148; --accent: #b23c55; --accent2: #ffd08a; --dark: #1d3148; }
+[data-theme='church'] { --halo: #f2f8ff; --bg: #b9d2ea; --ground: #8a5c36; --ink: #173357; --accent: #b3182a; --accent2: #f6c445; --dark: #173357; }
+[data-theme='lawn'] { --halo: #0f2f52; --bg: #4a7fb0; --ground: #5d9a35; --ink: #fff; --accent: #b3182a; --accent2: #ffd35c; --dark: #15345a; }
+[data-theme='daybreak'] { --halo: #fff4d8; --bg: #e8cf98; --ground: #6d7a2c; --ink: #33331a; --accent: #a5371c; --accent2: #ffd35c; --dark: #33331a; }
 
 .f-ink { fill: var(--ink); } .f-dark { fill: var(--dark); } .f-accent { fill: var(--accent); } .f-accent2 { fill: var(--accent2); }
 .f-paper { fill: var(--paper); } .f-ground { fill: var(--ground); } .f-shade { fill: var(--shade); }
@@ -93,7 +99,7 @@
 [data-stage='final'] .card__body { min-height: 0; }
 .card--thanks .card__art > svg { overflow: visible; }
 /* На фотофонах підказка стоїть на папері, інакше її не прочитати */
-:is(.card--thanks, .card--miss, .card--getwell, .card--success) :is(.card__body > .card__hint, .gate__title) { padding: 9px 20px; border-radius: 22px; background: var(--paper); color: #26233a; text-shadow: none; }
+:is(.card--thanks, .card--miss, .card--getwell, .card--success, .card--wedding, .card--easter) :is(.card__body > .card__hint, .gate__title) { padding: 9px 20px; border-radius: 22px; background: var(--paper); color: #26233a; text-shadow: none; }
 
 .card-btn {
   font: 600 clamp(16px, 4.8cqw, 20px)/1.2 'Golos Text', system-ui, sans-serif; min-height: 48px; padding: 10px 26px; cursor: pointer;
@@ -189,7 +195,7 @@
 .is-still :is(.bottle-cork, .bottle-roll) { transition: none; } .is-still .bottle { animation: none; }
 
 /* Чай від застуди і скриня з ключем: річ тягнуть, --dx і --dy рухають її, --tx і --ty ведуть до цілі */
-:is(.card--getwell, .card--success) .card__art > svg { overflow: visible; }
+:is(.card--getwell, .card--success, .card--wedding, .card--easter) .card__art > svg { overflow: visible; }
 .treat, .chest-key { transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); }
 :is(.treat, .chest-key).is-held { transition: none; }
 .treat--lemon { --tx: 124px; --ty: -154px; } .treat--dipper { --tx: 10px; --ty: -182px; } .treat--berry { --tx: -122px; --ty: -150px; } .chest-key { --tx: 146px; --ty: -76px; }
@@ -200,10 +206,30 @@
 @keyframes steam { 0% { opacity: 0; transform: translateY(14px); } 45% { opacity: .5; } 100% { opacity: 0; transform: translateY(-16px); } }
 .chest-shadow { fill: #0d0508; opacity: .55; filter: blur(7px); }
 .chest { opacity: 0; } .chest--0 { opacity: 1; } [data-lid]:not([data-lid='0']) .chest--0 { opacity: 0; } [data-lid='1'] .chest--1, [data-lid='2'] .chest--2, [data-lid='3'] .chest--3 { opacity: 1; }
-.chest-glow { fill: var(--accent2); filter: blur(34px); opacity: 0; transition: opacity .8s; } [data-lid='3'] .chest-glow { opacity: .55; }
+.chest-glow { opacity: 0; transition: opacity .8s; } [data-lid='3'] .chest-glow { opacity: .8; }
 .is-unlocking .chest-key { animation: unlock .85s ease-in-out forwards; }
 @keyframes unlock { 0% { transform: translate(var(--dx, 0px), var(--dy, 0px)); } 45% { transform: translate(var(--tx), var(--ty)) scale(.6); opacity: 1; } 80% { transform: translate(var(--tx), var(--ty)) scale(.55) rotate(80deg); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(.5) rotate(80deg); opacity: 0; } }
 .is-still .steam path { animation: none; opacity: .35; } .is-still :is(.treat, .brew, .chest-glow) { transition: none; } .is-still.is-unlocking .chest-key { animation: none; opacity: 0; }
+
+/* Обручки */
+.ring { transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform .5s cubic-bezier(.3, 1.2, .5, 1); } .ring.is-held { transition: none; }
+.ring-shadow { fill: #3a2414; opacity: .32; filter: blur(5px); }
+.ring--a { --tx: 34px; --ty: 0px; } .ring--b { --tx: -38px; --ty: -4px; }
+.ring-pair { opacity: 0; } .ring-glow { opacity: 0; transition: opacity .9s .5s; }
+.is-joined .ring { transform: translate(var(--tx), var(--ty)); opacity: 0; transition: transform .55s cubic-bezier(.4, 0, .4, 1), opacity .3s .45s; }
+.is-joined .ring-pair { opacity: 1; transition: opacity .3s .4s; } .is-joined .ring-glow { opacity: .85; }
+.is-still.is-joined :is(.ring, .ring-pair, .ring-glow) { transition: none; }
+
+/* Писанки: data-knocks рахує удари й відкриває тріщини */
+.egg--left { transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform .19s ease-in; } .egg--left.is-held { transition: none; }
+.egg-shadow { fill: #1d1206; opacity: .38; filter: blur(5px); }
+.egg--right.is-hit { animation: egg-hit .38s ease-out; }
+@keyframes egg-hit { 20% { transform: translateX(9px) rotate(5deg); } 60% { transform: translateX(-3px) rotate(-2deg); } }
+.crack { opacity: 0; } .crack path { fill: none; stroke: #2a130c; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; } .crack .crack-light { stroke: #fffaf0; stroke-width: 4.6; }
+.egg-chip { fill: #fffaf0; opacity: 0; }
+[data-knocks='1'] .crack--1, [data-knocks='2'] :is(.crack--1, .crack--2), [data-knocks='3'] :is(.crack, .egg-chip) { opacity: 1; }
+.knock { position: absolute; left: 50%; top: 58%; z-index: 3; font: 400 clamp(22px, 8cqw, 34px)/1 'Kurale', serif; color: var(--ink); text-shadow: 0 0 6px var(--halo), 0 0 14px var(--halo); pointer-events: none; animation: knock .8s ease-out forwards; }
+@keyframes knock { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } 25% { transform: translate(-50%, -14px) scale(1.1); opacity: 1; } to { transform: translate(-50%, -44px); opacity: 0; } }
 .is-opening .env-seal { opacity: 0; transform: translateY(26px) rotate(16deg) scale(.9); }
 .is-opening .env-flap { transform: scaleY(0); }
 .is-opening .env-open { transform: none; }
@@ -215,7 +241,7 @@
 @keyframes lean { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 
 /* Квіти */
-:is(.card--flowers, .card--sorry, .card--getwell, .card--success) .card__art { container-type: size; }
+:is(.card--flowers, .card--sorry, .card--getwell, .card--success, .card--wedding, .card--easter) .card__art { container-type: size; }
 .card--flowers .card__art > svg, .card--sorry .card__art > svg { overflow: visible; }
 .cat-shadow { fill: #000; opacity: .14; }
 .card .bloom { transform: var(--to-vase); transition: transform .85s cubic-bezier(.35, 1.25, .5, 1); }

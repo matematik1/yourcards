@@ -10,7 +10,7 @@ export const QR_STYLES = {
   mint: { sky: ['#c4f2cd', '#5fcfae', '#2f93b5'], ink: ['#0d5744', '#134a75'], text: '#073b33', emoji: ['tulip', 'butterfly', 'blossom'] },
   post: { sky: ['#dfeaf8', '#93b7ea', '#4c70c6'], ink: ['#1b2a5c', '#8e1d3a'], text: '#14204a', emoji: ['love_letter', 'gem_stone', 'star'] },
 };
-export const STYLE_FOR = { months: 'night', birthday: 'sunset', love: 'candy', newyear: 'post', thanks: 'mint', flowers: 'sunset', sorry: 'post', miss: 'sunset', getwell: 'mint', success: 'sunset' };
+export const STYLE_FOR = { months: 'night', birthday: 'sunset', love: 'candy', newyear: 'post', thanks: 'mint', flowers: 'sunset', sorry: 'post', miss: 'sunset', getwell: 'mint', success: 'sunset', wedding: 'candy', easter: 'mint' };
 
 const W = 1080;
 const H = 1380;

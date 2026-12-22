@@ -268,6 +268,12 @@ export const missArt = ({ theme } = {}) => {
 </svg>`;
 };
 
+/** Сяйво градієнтом: розмиття на збереженій картинці виглядало б кругом. */
+const glow = (cls, x, y, r) => {
+  const id = `glow${uid += 1}`;
+  return `<defs><radialGradient id="${id}"><stop offset="0" stop-color="#ffe08a" stop-opacity=".95"/><stop offset=".5" stop-color="#ffe08a" stop-opacity=".45"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient></defs><circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`;
+};
+
 /* Чай від застуди: лимон, малина й мед чекають біля чашки (.treat), а після дотику опиняються в чаї (.brew).
    x, y: де лежить частування. Куди воно падає, задає --tx, --ty в card.css: стилі в самому малюнку блокує CSP. Малюнки частувань 180 x 180, центр у точці (0, 0). */
 export const TREATS = [
@@ -294,13 +300,44 @@ export const successArt = () => {
   return `
 <svg viewBox="0 0 360 330" aria-hidden="true">
   <path class="chest-shadow" d="M42 240 L106 304 L328 276 L322 250 Z"/>
-  <circle class="chest-glow" cx="186" cy="150" r="120"/>
+  ${glow('chest-glow', 186, 140, 172)}
   ${range(frames).map((i) => `<g class="chest chest--${i}">${picture(scene(`chest-${i}`), 0, -10, 360, 360)}</g>`).join('')}
   <g transform="translate(${x} ${y})"><g class="chest-key">${picture(scene('key'), -90, -90, 180, 180)}</g></g>
 </svg>`;
 };
 
+/* Обручки на подушечці: лежать окремо (.ring--a, .ring--b), після з'єднання їх заміняє малюнок пари (.ring-pair). */
+export const RINGS = { a: [122, 158], b: [242, 162] };
+const flowerAt = (name, x, y, size, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})">${picture(photo(name), -size / 2, -size / 2, size, size)}</g>`;
+export const weddingArt = () => `
+<svg viewBox="0 0 360 330" aria-hidden="true">
+  <ellipse class="soft-shadow" cx="180" cy="246" rx="158" ry="26"/>
+  ${picture(scene('pillow'), -38, -38, 436, 436)}
+  ${glow('ring-glow', 180, 160, 124)}
+  ${['a', 'b'].map((id) => `<g transform="translate(${RINGS[id].join(' ')})"><g class="ring ring--${id}"><ellipse class="ring-shadow" cx="6" cy="44" rx="46" ry="11"/>${picture(scene(`ring-${id}`), -95, -95, 190, 190)}</g></g>`).join('')}
+  <g class="ring-pair"><ellipse class="ring-shadow" cx="186" cy="204" rx="74" ry="12"/>${picture(scene('ring-pair'), 85, 63, 190, 190)}</g>
+  <ellipse class="ring-shadow" cx="66" cy="290" rx="52" ry="9"/><ellipse class="ring-shadow" cx="308" cy="288" rx="48" ry="9"/>
+  ${flowerAt('peony', 44, 252, 74, -14)}${flowerAt('rose', 92, 274, 58, 20)}${flowerAt('rose', 284, 274, 50, -24)}${flowerAt('peony', 322, 256, 66, 30)}
+</svg>`;
+
+/* Писанки: ліву тягнуть до правої, після кожного удару з'являється наступна тріщина. */
+export const EGGS = { left: [96, 262], right: [262, 262], knocks: 3 };
+const CRACKS = ['M-46 -24 L-31 -21 L-35 -9 L-21 -10', 'M-31 -21 L-24 -33 L-12 -29 M-35 -9 L-40 4 L-29 12', 'M-21 -10 L-12 -18 L-2 -13 L6 -21 M-21 -10 L-17 3 L-6 5 L-9 17 M-29 12 L-24 24'];
+export const easterArt = () => {
+  const { left, right } = EGGS;
+  return `
+<svg viewBox="0 0 360 330" aria-hidden="true">
+  <ellipse class="soft-shadow" cx="182" cy="212" rx="136" ry="20"/>
+  ${picture(scene('easter-basket'), 2, -58, 356, 356)}
+  <ellipse class="egg-shadow" cx="${right[0]}" cy="${right[1] + 47}" rx="46" ry="10"/>
+  <g transform="translate(${right.join(' ')})"><g class="egg egg--right">${picture(scene('egg-blue'), -92, -92, 184, 184)}
+    <path class="egg-chip" d="M-46 -24 L-31 -21 L-24 -33 L-12 -29 L-21 -10 L-35 -9 L-40 4 Z"/>
+    ${CRACKS.map((d, i) => `<g class="crack crack--${i + 1}"><path class="crack-light" d="${d}"/><path d="${d}"/></g>`).join('')}</g></g>
+  <g transform="translate(${left.join(' ')})"><g class="egg egg--left"><ellipse class="egg-shadow" cy="47" rx="46" ry="10"/><g class="egg-turn">${picture(scene('egg-red'), -92, -92, 184, 184)}</g></g></g>
+</svg>`;
+};
+
 export const ART = {
   months: monthsArt, birthday: birthdayArt, love: loveArt, newyear: newyearArt, thanks: thanksArt, flowers: flowersArt, sorry: sorryArt,
-  miss: missArt, getwell: getwellArt, success: successArt,
+  miss: missArt, getwell: getwellArt, success: successArt, wedding: weddingArt, easter: easterArt,
 };

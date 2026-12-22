@@ -157,6 +157,22 @@ export const TEMPLATES = {
       ...look(['stage', 'gala', 'summit'], ['confetti', 'stars', 'gems', 'balloons']),
     ],
   },
+  wedding: {
+    fields: [
+      ...people,
+      text('title', 60, { required: true }),
+      multiline('message', 500, { required: true }),
+      ...look(['garden', 'lanterns', 'lake'], ['petals', 'hearts', 'confetti', 'flowers']),
+    ],
+  },
+  easter: {
+    fields: [
+      ...people,
+      text('title', 60, { required: true }),
+      multiline('message', 500, { required: true }),
+      ...look(['church', 'lawn', 'daybreak'], ['flowers', 'petals', 'butterflies', 'confetti']),
+    ],
+  },
 };
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);

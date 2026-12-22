@@ -1,6 +1,6 @@
 // Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
 import { CUSTOM_HEROES, heartsFor } from '../assets/templates.js';
-import { ART, CHEST, TREATS, backdropUrl, bouquetSpots, flameSpots } from '../assets/art.js';
+import { ART, CHEST, EGGS, RINGS, TREATS, backdropUrl, bouquetSpots, flameSpots } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
 import { Effects, spriteUrl } from './effects.js';
 import { Rain } from './rain.js';
@@ -109,7 +109,7 @@ const title = (text) => el('h1', { class: 'card__title', text });
 const hint = (text) => el('p', { class: 'card__hint', text });
 const guide = (hero, text) => el('div', { class: 'guide' }, hero, el('p', { class: 'guide__bubble', text }));
 
-const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry, miss, getwell, success };
+const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry, miss, getwell, success, wedding, easter };
 
 /* ---------- Разом: сердечка на нитках, під кожним момент ---------- */
 function months({ p, t, inner, art, body, options, reveal, root, write }) {
@@ -645,4 +645,88 @@ function success(ctx) {
   ctx.onFinal = () => { root.classList.add('is-unlocking'); root.dataset.lid = frames - 1; button.remove(); };
   inner.append(title(p.title), art, body);
   body.append(ctx.hint(t.hintKey));
+}
+
+/* ---------- Весілля: дві обручки з'єднуються в одну пару ---------- */
+function wedding(ctx) {
+  const { p, t, inner, art, body, cleanups, root } = ctx;
+  const join = () => {
+    root.classList.add('is-joined');
+    buttons.forEach((b) => b.remove());
+  };
+  const drop = () => {
+    join();
+    const timer = setTimeout(() => ctx.reveal(), 1500);
+    cleanups.push(() => clearTimeout(timer));
+  };
+  const buttons = [['a', 'b'], ['b', 'a']].map(([id, other]) => carry(ctx, {
+    thing: art.querySelector(`.ring--${id}`), at: RINGS[id], size: [108, 116], target: RINGS[other], reach: 78, label: t.joinRings, drop,
+  }));
+  ctx.onFinal = join;
+  inner.append(title(p.title), art, body);
+  body.append(ctx.hint(t.hintRings));
+}
+
+/* ---------- Великдень: цокання писанками ---------- */
+function easter(ctx) {
+  const { p, t, inner, art, body, cleanups, root } = ctx;
+  const { left, right, knocks } = EGGS;
+  const drawing = art.querySelector('svg');
+  const [mine, other] = ['left', 'right'].map((side) => art.querySelector(`.egg--${side}`));
+  const timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  cleanups.push(() => timers.forEach(clearTimeout));
+  const gap = right[0] - left[0];
+  const touch = gap - 104; // на стільки посунути ліву, щоб вони торкнулися
+  let hits = 0;
+  let from = null;
+  let ready = true; // наступний удар рахується, лише коли писанку відвели назад
+
+  const move = (x, y) => { mine.style.setProperty('--dx', `${x}px`); mine.style.setProperty('--dy', `${y}px`); };
+  const knock = () => {
+    if (hits >= knocks) return;
+    hits += 1;
+    root.dataset.knocks = hits;
+    other.classList.remove('is-hit');
+    void other.getBoundingClientRect(); // перезапуск анімації удару
+    other.classList.add('is-hit');
+    const word = el('span', { class: 'knock', text: t.knock, 'aria-hidden': 'true' });
+    art.append(word);
+    later(800, () => word.remove());
+    if (hits === knocks) later(1000, () => ctx.reveal());
+  };
+  const lunge = () => {
+    if (!ready || hits >= knocks) return;
+    ready = false;
+    move(touch, -6);
+    later(190, () => { knock(); move(0, 0); });
+    later(480, () => { ready = true; });
+  };
+
+  const button = el('button', { class: 'bloom-btn', type: 'button', 'aria-label': t.knockEgg });
+  for (const [name, value] of Object.entries({ fx: left[0] / 360, fy: left[1] / 330, fw: 120 / 360, fh: 124 / 330 })) button.style.setProperty(`--${name}`, value);
+  const release = () => { from = null; mine.classList.remove('is-held'); button.style.translate = ''; move(0, 0); ready = true; };
+  button.addEventListener('pointerdown', (e) => {
+    if (e.button || from || !ready) return;
+    from = { x: e.clientX, y: e.clientY, unit: drawing.getScreenCTM().a, moved: false };
+    button.setPointerCapture(e.pointerId);
+  });
+  button.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const [dx, dy] = [(e.clientX - from.x) / from.unit, (e.clientY - from.y) / from.unit];
+    if (!from.moved && Math.hypot(dx, dy) > 6) { from.moved = true; mine.classList.add('is-held'); }
+    if (!from.moved) return;
+    const near = Math.abs(dy) < 80;
+    const x = near ? Math.min(dx, touch) : dx; // крізь другу писанку не пройти
+    move(x, dy);
+    button.style.translate = `${e.clientX - from.x}px ${e.clientY - from.y}px`;
+    if (ready && near && dx >= touch) { ready = false; knock(); } else if (!ready && dx < touch - 22) ready = true;
+  });
+  button.addEventListener('pointerup', () => { if (!from) return; const { moved } = from; release(); if (!moved) lunge(); });
+  button.addEventListener('pointercancel', () => { if (from) release(); });
+  button.addEventListener('click', (e) => { if (e.detail === 0) lunge(); });
+  ctx.onFinal = () => { root.dataset.knocks = knocks; move(0, 0); mine.classList.remove('is-held'); button.remove(); };
+  art.append(button);
+  inner.append(title(p.title), art, body);
+  body.append(ctx.hint(t.hintEgg));
 }

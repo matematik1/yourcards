@@ -12,7 +12,7 @@ snap() { # мова привід
     "http://localhost:8080/tests/og.html?lang=$1&template=$2" >/dev/null 2>&1
 }
 for lang in ${1:-uk ru en}; do
-  for id in ${2:-months birthday love newyear thanks flowers sorry miss getwell success}; do
+  for id in ${2:-months birthday love newyear thanks flowers sorry miss getwell success wedding easter}; do
     snap "$lang" "$id" &
     while [ "$(jobs -rp | wc -l)" -ge 3 ]; do wait -n; done
   done
