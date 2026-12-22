@@ -1,13 +1,13 @@
 import { langByCountry } from '../../src/locale.js';
 import { CUSTOM_HEROES } from '../../assets/templates.js';
 import { MAX_IMAGE_BYTES, cleanImage } from '../../src/image.js';
-import { validateCard } from '../../src/validate.js';
+import { REPORT_REASONS, validateCard } from '../../src/validate.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_FORM_BYTES = MAX_IMAGE_BYTES + MAX_BODY_BYTES;
 const ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'; // без 0/o, 1/i/l
-const ID_LENGTH = 7;
-const ID_PATTERN = new RegExp(`^[${ID_ALPHABET}]{${ID_LENGTH}}$`);
+const ID_LENGTH = 12;
+const ID_PATTERN = new RegExp(`^(?:[${ID_ALPHABET}]{${ID_LENGTH}}|[${ID_ALPHABET}]{7})$`); // 7: листівки, створені раніше
 const KEY_PATTERN = /^[0-9a-f]{32}$/;
 const DAY = 86400;
 
@@ -34,11 +34,14 @@ export default {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'Strict-Transport-Security': 'max-age=31536000',
       Vary: 'Origin',
       ...(originAllowed && { 'Access-Control-Allow-Origin': origin }),
     };
 
     try {
+      const { protocol, hostname } = new URL(request.url);
+      if (protocol === 'http:' && !['localhost', '127.0.0.1'].includes(hostname)) throw new ApiError(403, 'https_required');
       // Браузер завжди шле Origin на крос-доменні запити; чужий сайт далі не пройде.
       if (origin !== null && !originAllowed) throw new ApiError(403, 'origin_not_allowed');
       const { status, body, file } = await route(request, env, ctx, originAllowed, headers);
@@ -59,6 +62,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare('DELETE FROM cards WHERE expires_at IS NOT NULL AND expires_at <= ?').bind(nowSeconds()),
       env.DB.prepare('DELETE FROM daily_quota WHERE day < ?').bind(cutoffDay),
+      env.DB.prepare('DELETE FROM reports WHERE card_id NOT IN (SELECT id FROM cards)'),
     ]);
   },
 };
@@ -84,6 +88,19 @@ async function route(request, env, ctx, originAllowed, headers) {
   if (pathname === '/api/locale') {
     if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
     return { status: 200, body: { lang: langByCountry(request.cf?.country) } };
+  }
+
+  const reported = pathname.match(/^\/api\/cards\/([^/]+)\/report$/);
+  if (reported) {
+    if (request.method === 'OPTIONS') {
+      headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+      headers['Access-Control-Allow-Headers'] = 'Content-Type';
+      headers['Access-Control-Max-Age'] = '86400';
+      return { status: 204, body: null };
+    }
+    if (request.method !== 'POST') throw new ApiError(405, 'method_not_allowed');
+    if (!originAllowed) throw new ApiError(403, 'origin_not_allowed');
+    return reportCard(reported[1], request, env);
   }
 
   const match = pathname.match(/^\/api\/cards\/([^/]+?)(\/image)?$/);
@@ -164,9 +181,30 @@ async function deleteCard(id, request, env) {
     ? await env.DB.prepare('DELETE FROM cards WHERE id = ? AND delete_hash = ? RETURNING id').bind(id, await sha256(key)).first()
     : null;
   if (!row) throw new ApiError(404, 'not_found');
+  await env.DB.prepare('DELETE FROM reports WHERE card_id = ?').bind(id).run().catch((err) => console.error('report delete', String(err)));
   // Без рядка в базі картинку вже не віддаємо; якщо KV не відповів, вона зникне зі строком
   await env.IMAGES.delete(imageKey(id)).catch((err) => console.error('image delete', String(err)));
   return { status: 200, body: { deleted: true } };
+}
+
+/** Скарга: рахуємо причини, а хто поскаржився, не записуємо. На листівку припадає щонайбільше рядок на причину. */
+async function reportCard(id, request, env) {
+  const ip = clientIp(request);
+  const { success } = await env.CREATE_LIMITER.limit({ key: `report:${ip}` });
+  if (!success) throw new ApiError(429, 'rate_limited');
+  const reason = parseJson(await readBytes(request, 1024).then((blob) => blob.text()))?.reason;
+  if (!REPORT_REASONS.includes(reason)) throw new ApiError(400, 'bad_reason');
+  if (!ID_PATTERN.test(id)) throw new ApiError(404, 'not_found');
+  if (!(await env.WRITE_LIMITER.limit({ key: 'reports' })).success) throw new ApiError(429, 'rate_limited');
+  const now = nowSeconds();
+  const row = await env.DB.prepare(
+    `INSERT INTO reports (card_id, reason, last_at)
+     SELECT id, ?2, ?3 FROM cards WHERE id = ?1 AND (expires_at IS NULL OR expires_at > ?3)
+     ON CONFLICT (card_id, reason) DO UPDATE SET count = count + 1, last_at = excluded.last_at
+     RETURNING card_id`
+  ).bind(id, reason, now).first();
+  if (!row) throw new ApiError(404, 'not_found');
+  return { status: 201, body: { reported: true } };
 }
 
 async function readImage(id, request, env) {
@@ -187,7 +225,7 @@ const imageResponse = ({ value, type }, headers) =>
     headers: {
       ...headers,
       'Content-Type': type,
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': 'private, max-age=600',
       'Content-Security-Policy': "default-src 'none'; sandbox",
       'Cross-Origin-Resource-Policy': 'cross-origin',
     },
@@ -205,10 +243,7 @@ async function readCard(id, request, env, ctx) {
   ).bind(id, nowSeconds()).first();
   if (!row) throw new ApiError(404, 'not_found');
 
-  ctx.waitUntil(
-    env.DB.prepare('UPDATE cards SET views = views + 1 WHERE id = ?').bind(id).run()
-      .catch((err) => console.error('views', String(err)))
-  );
+  ctx.waitUntil(countView(id, request, env).catch((err) => console.error('views', String(err))));
 
   return {
     status: 200,
@@ -220,6 +255,16 @@ async function readCard(id, request, env, ctx) {
       expiresAt: row.expires_at,
     },
   };
+}
+
+/**
+ * Кожен перегляд це запис у базу, а їх на день обмаль. Тому оновлення сторінки не рахуємо,
+ * а загальну кількість записів за хвилину обмежуємо: інакше накруткою можна зупинити створення листівок.
+ */
+async function countView(id, request, env) {
+  if (!(await env.VIEW_LIMITER.limit({ key: `${id}:${clientIp(request)}` })).success) return;
+  if (!(await env.WRITE_LIMITER.limit({ key: 'views' })).success) return;
+  await env.DB.prepare('UPDATE cards SET views = views + 1 WHERE id = ?').bind(id).run();
 }
 
 /** JSON, або форма з полями card (той самий JSON) та image, коли є своя картинка. */

@@ -35,6 +35,9 @@ export function createCard(templateId, payload, turnstileToken, image) {
 export const deleteCard = (id, key) =>
   request(`/api/cards/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Card-Key': key } });
 
+export const reportCard = (id, reason) =>
+  request(`/api/cards/${encodeURIComponent(id)}/report`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
+
 export const imageUrl = (id) => `${API_BASE}/api/cards/${encodeURIComponent(id)}/image`;
 
 export const getCard = (id) => request(`/api/cards/${encodeURIComponent(id)}`);

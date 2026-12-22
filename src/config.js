@@ -1,6 +1,9 @@
 // Публічні налаштування фронтенду. Секретів тут немає і бути не може.
 const local = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
 
+// Адреса сайту. Якщо зʼявиться свій домен: змінити тут, у card.html, index.html і ALLOWED_ORIGINS сервера, потім npm run pages
+export const SITE = 'https://matematik1.github.io/yourcards';
+
 export const API_BASE = local ? 'http://localhost:8787' : 'https://yourcards-api.yourcards-api.workers.dev';
 
 // Site key Turnstile публічний за задумом. Локально стоїть тестовий ключ Cloudflare.

@@ -217,6 +217,7 @@ main { padding-bottom: 80px; } main:has(+ .foot) { padding-bottom: 0; }
 .foot svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--text-soft); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .credits a { color: inherit; }
 .credits { max-width: 860px; } .credits h1 { font: 400 40px/1.1 'Kurale', serif; margin: 24px 0 12px; }
+.credits--text { max-width: 720px; } .credits--text h2 { font: 400 26px/1.2 'Kurale', serif; margin: 30px 0 8px; } .credits--text p + p { margin-top: 8px; } .credits__date { margin-top: 30px; color: var(--text-soft); font-size: 15px; }
 .credits ul { list-style: none; margin: 26px 0 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; }
 .credits li { display: flex; gap: 14px; align-items: center; font-size: 15px; line-height: 1.45; } .credits img { width: 76px; height: 76px; flex: none; } .credits strong { display: block; font-size: 17px; }
 .done::before { content: ''; position: absolute; inset: 0 0 auto; height: 10px; background: repeating-linear-gradient(135deg, var(--stamp-red) 0 16px, var(--white) 16px 32px, var(--stripe-2) 32px 48px, var(--white) 48px 64px); }
@@ -238,6 +239,14 @@ main { padding-bottom: 80px; } main:has(+ .foot) { padding-bottom: 0; }
 .viewer__finale[hidden] { display: none; } .viewer__finale.is-shown { opacity: 1; transform: none; }
 .viewer__finale .btn { flex: 1 1 0; min-width: 0; min-height: 60px; padding: 8px 12px; font-size: 16px; line-height: 1.2; } .viewer__finale .field__error { flex: 1 1 100%; text-align: center; } .viewer__finale .field__error:empty { display: none; }
 .offscreen { position: fixed; left: -3000px; top: 0; pointer-events: none; }
+/* Дрібний рядок під листівкою: скарга і приватність */
+.viewer__small { flex: none; display: flex; align-items: center; gap: 22px; margin: -6px 0 -4px; min-height: 24px; font-size: 14px; color: var(--text-soft); }
+.viewer__small :is(a, button) { min-height: 0; line-height: 24px; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.report { width: min(400px, 100% - 32px); padding: 26px; border: 0; border-radius: 28px; background: var(--surface); color: var(--text); }
+.report::backdrop { background: rgb(27 42 92 / .55); } .report h2 { font: 400 27px/1.15 'Kurale', serif; }
+.report__list { margin: 14px 0 6px; } .report__list label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.report__list input { width: 20px; height: 20px; margin: 0; accent-color: var(--on); }
+.report__state { min-height: 24px; color: var(--danger); font-size: 15px; } .report__actions { display: flex; gap: 10px; margin-top: 8px; } .report__actions .btn { flex: 1; }
 .viewer__message { text-align: center; max-width: 420px; padding: 24px; }
 .viewer__message h1 { font: 400 36px/1.1 'Kurale', serif; } .viewer__message p { margin: 12px 0 22px; }
 .viewer__loading { font: 700 26px/1.2 'Caveat', cursive; }

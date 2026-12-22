@@ -12,6 +12,7 @@ import { preparePhoto } from './photo.js';
 import { SHELF_MAX, loadShelf, putOnShelf, takeOffShelf } from './shelf.js';
 import { QR_STYLES, STYLE_FOR, drawQr, saveCanvas } from './qr.js';
 
+const ROOT = new URL('../', import.meta.url); // корінь сайту: сторінка може лежати і в ньому, і в папці мови
 const $ = (id) => document.getElementById(id);
 const store = {
   get(key, fallback) {
@@ -687,7 +688,7 @@ const formatDate = (seconds, options) => new Intl.DateTimeFormat(ui, options).fo
 const DATE = { day: 'numeric', month: 'long' };
 const DATE_TIME = { ...DATE, hour: '2-digit', minute: '2-digit' };
 /** Сторінка під мову й привід: у чаті посилання показує картинку саме цієї листівки. */
-const linkTo = ({ id, templateId, lang }) => new URL(`${LANGS.includes(lang) ? lang : ui}/${templateId}?id=${encodeURIComponent(id)}`, location.href).href;
+const linkTo = ({ id, templateId, lang }) => new URL(`${LANGS.includes(lang) ? lang : ui}/${templateId}?id=${encodeURIComponent(id)}`, ROOT).href;
 
 // М'яка перевірка для зручності. Справжній ліміт рахує сервер.
 const blockedUntil = () => {
@@ -864,6 +865,7 @@ function paintUi() {
   $('done-qr').setAttribute('aria-label', t('qrLabel'));
   $('done-styles').setAttribute('aria-label', t('qrStyle'));
   $('dock-back').setAttribute('aria-label', t('stepBack'));
+  $('privacy').href = new URL(`${ui}/privacy.html`, ROOT).href;
   $('error').textContent = '';
   buildLangs();
   buildStamps();
@@ -880,7 +882,7 @@ $('preview-open').addEventListener('click', () => {
 
 /* Аватарка автора береться з GitHub, тому оновлюється сама. Якщо він не відповів, показуємо збережену копію */
 const face = $('author-photo');
-const spareFace = () => { face.src = 'assets/author.webp'; };
+const spareFace = () => { face.src = new URL('assets/author.webp', ROOT).href; };
 if (face.complete && !face.naturalWidth) spareFace();
 else face.addEventListener('error', spareFace, { once: true });
 

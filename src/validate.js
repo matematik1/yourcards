@@ -6,6 +6,9 @@ import { getTemplate } from '../assets/templates.js';
 // U+200D (ZWJ) лишаємо: на ньому тримаються складені емодзі.
 const UNSAFE = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 
+/** За що можна поскаржитися на листівку. */
+export const REPORT_REASONS = ['abuse', 'photo', 'adult', 'fraud', 'other'];
+
 export const lengthOf = (value) => [...value].length;
 
 export function cleanText(value, multiline = false) {

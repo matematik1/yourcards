@@ -29,7 +29,7 @@ test('створення, читання і денний ліміт', async () =
   assert.equal(created.headers.get('Access-Control-Allow-Origin'), ORIGIN);
   const { id, expiresAt, remaining } = await created.json();
   assert.equal(remaining, LIMIT - 1);
-  assert.match(id, /^[2-9a-z]{7}$/);
+  assert.match(id, /^[2-9a-hjkmnp-z]{12}$/);
   assert.ok(Math.abs(expiresAt - (Date.now() / 1000 + 30 * 86400)) < 60);
 
   const read = await fetch(`${API}/api/cards/${id}`, { headers: { Origin: ORIGIN } });
@@ -144,4 +144,23 @@ test('мова за країною: лише читання, чужий сайт
   assert.ok([null, 'uk', 'ru', 'en'].includes((await ok.json()).lang));
   assert.equal((await fetch(`${API}/api/locale`, { method: 'POST', headers: { Origin: ORIGIN } })).status, 405);
   assert.equal((await fetch(`${API}/api/locale`, { headers: { Origin: 'https://evil.example' } })).status, 403);
+});
+
+test('скарга: лише відома причина й наявна листівка, без зайвих даних', async () => {
+  const { id } = await (await post(card(), ip(40))).json();
+  const report = (target, reason, n, origin = ORIGIN) => fetch(`${API}/api/cards/${target}/report`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(origin && { Origin: origin }), 'CF-Connecting-IP': ip(n) }, body: JSON.stringify({ reason }),
+  });
+  assert.equal((await report(id, 'photo', 41)).status, 201);
+  assert.equal((await report(id, 'photo', 42)).status, 201);
+  assert.equal((await report(id, "x'); DROP TABLE cards;--", 41)).status, 400);
+  assert.equal((await report('zzzzzzzzzzzz', 'photo', 41)).status, 404);
+  assert.equal((await report(id, 'photo', 43, null)).status, 403);
+  assert.equal((await report(id, 'photo', 43, 'https://evil.example')).status, 403);
+  assert.equal((await fetch(`${API}/api/cards/${id}/report`)).status, 405);
+  const pre = await fetch(`${API}/api/cards/${id}/report`, { method: 'OPTIONS', headers: { Origin: ORIGIN, 'Access-Control-Request-Method': 'POST' } });
+  assert.equal(pre.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  const statuses = [];
+  for (let i = 0; i < 8; i++) statuses.push((await report(id, 'other', 44)).status);
+  assert.ok(statuses.includes(429), statuses.join());
 });

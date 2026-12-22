@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://avatars.githubusercontent.com; connect-src 'self' https://yourcards-api.yourcards-api.workers.dev http://localhost:8787; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://avatars.githubusercontent.com; connect-src 'self' https://yourcards-api.yourcards-api.workers.dev; base-uri 'none'; form-action 'self'; object-src 'none'">
   <title>YourCards: інтерактивні листівки за посиланням</title>
   <meta name="description" content="Обери листівку, напиши кілька слів і надішли посилання. Без реєстрації.">
   <meta property="og:title" content="Листівка, що оживає від дотику">
@@ -14,9 +14,7 @@
   <meta name="theme-color" content="#d5e3f4" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#121936" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kurale&amp;family=Caveat:wght@700&amp;family=Golos+Text:wght@400..700&amp;display=swap">
+  <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="assets/card.css">
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="src/app.js"></script>
@@ -91,6 +89,7 @@
       <h2>YourCards</h2>
       <p data-t="footRights">© 2026 matematik1. Проєкт безкоштовний і некомерційний. Ілюстрації та персонажі належать їхнім авторам.</p>
       <a href="credits.html" data-t="credits">Автори ілюстрацій</a>
+      <a id="privacy" href="uk/privacy.html" data-t="privacy">Приватність</a>
     </section>
     <section>
       <h2 data-t="footWrite">Баги та ідеї</h2>

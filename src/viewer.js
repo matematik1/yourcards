@@ -1,6 +1,6 @@
 // Сторінка отримувача: card.html?id=... або uk/flowers?id=... (той самий вміст, але зі своїм прев'ю в чатах)
-import { getCard, imageUrl } from './db.js';
-import { validateCard } from './validate.js';
+import { getCard, imageUrl, reportCard } from './db.js';
+import { REPORT_REASONS, validateCard } from './validate.js';
 import { renderCard } from './card.js';
 import { CARD, UI, browserLang } from './i18n.js';
 import { el } from './dom.js';
@@ -18,6 +18,37 @@ function showOwnLink(language) {
   own.textContent = CARD[language].makeOwn;
   own.hidden = false;
   finale.classList.add('is-shown');
+}
+
+/** Скарга доступна весь час, а не лише у фіналі. */
+function setUpReport(language) {
+  const t = CARD[language];
+  const at = (name) => document.getElementById(name);
+  const open = at('report');
+  const box = at('report-box');
+  const state = at('report-state');
+  const [yes, no] = [at('report-yes'), at('report-no')];
+  open.textContent = t.report;
+  at('privacy').textContent = t.privacy;
+  at('privacy').href = new URL(`../${language}/privacy.html`, import.meta.url).href;
+  at('report-title').textContent = t.reportTitle;
+  no.textContent = t.reportCancel;
+  yes.textContent = t.reportSend;
+  at('report-list').replaceChildren(...REPORT_REASONS.map((reason, i) => el('label', {}, el('input', { type: 'radio', name: 'reason', value: reason, checked: i === 0 }), t.reasons[reason])));
+  open.onclick = () => { state.textContent = ''; box.showModal(); };
+  no.onclick = () => box.close();
+  yes.onclick = async () => {
+    yes.disabled = true;
+    try {
+      await reportCard(id, box.querySelector(':checked').value);
+      box.close();
+      open.replaceWith(el('span', { role: 'status', text: t.reportDone }));
+    } catch {
+      state.textContent = t.reportFail;
+    }
+    yes.disabled = false;
+  };
+  open.hidden = at('privacy').hidden = false;
 }
 
 function showMessage(title, text, retry) {
@@ -54,6 +85,7 @@ async function load() {
 
   document.documentElement.lang = card.payload.lang;
   document.title = card.payload.title || UI[card.payload.lang].t_months;
+  setUpReport(card.payload.lang);
   const holder = el('div', { class: 'viewer__card' });
   stage.replaceChildren(holder);
   // Кнопки зʼявляються лише у фіналі, а місце під них є одразу: листівка не стрибає

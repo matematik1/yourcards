@@ -24,7 +24,11 @@
   "kv_namespaces": [{ "binding": "IMAGES", "id": "2ed98a0838dd40608fec3bd93d326418" }],
   "ratelimits": [
     { "name": "CREATE_LIMITER", "namespace_id": "7001", "simple": { "limit": 5, "period": 60 } },
-    { "name": "READ_LIMITER", "namespace_id": "7002", "simple": { "limit": 120, "period": 60 } }
+    { "name": "READ_LIMITER", "namespace_id": "7002", "simple": { "limit": 120, "period": 60 } },
+    // Один відвідувач додає листівці не більше ніж один перегляд за хвилину
+    { "name": "VIEW_LIMITER", "namespace_id": "7003", "simple": { "limit": 1, "period": 60 } },
+    // Скільки другорядних записів у базу дозволено за хвилину всім разом
+    { "name": "WRITE_LIMITER", "namespace_id": "7004", "simple": { "limit": 25, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] }
 }
