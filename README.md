@@ -65,6 +65,8 @@ npx wrangler secret put TURNSTILE_SECRET
 npm run deploy
 ```
 
+Команду `secret put` виконуй у власному терміналі: вона запитає Secret Key віджета.
+
 Адресу Worker і site key Turnstile треба вказати в `src/config.js`, адресу також у `connect-src` в `index.html` та `card.html`.
 Сайт публікує GitHub Pages із гілки `main`.
 
