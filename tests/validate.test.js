@@ -285,6 +285,12 @@ test('сторінки для пошуку: свіжі, з описом, без 
     const file = address.slice(SITE.length + 1);
     assert.ok(existsSync(at(file.endsWith('/') || !file ? `${file}index.html` : `${file}.html`)), address);
   }
+  // Логотип у шапці має бути на кожній сторінці з карти сайту
+  for (const [, address] of sitemap().html.matchAll(/<loc>([^<]+)/g)) {
+    const file = address.slice(SITE.length + 1);
+    const html = readFileSync(at(file.endsWith('/') || !file ? `${file}index.html` : `${file}.html`), 'utf8');
+    assert.match(html, /class="logo"[^>]*><img src="[^"]*favicon\.svg"/, address);
+  }
   const index = readFileSync(at('index.html'), 'utf8');
   assert.ok(index.includes(`<link rel="canonical" href="${SITE}/">`));
 });

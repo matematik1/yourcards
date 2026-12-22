@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://matematik1.github.io/yourcards/sitemap.xml

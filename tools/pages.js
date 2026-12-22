@@ -51,8 +51,8 @@ ${alternates((other) => `${other}/privacy`)}
   <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
+${header(lang, (other) => `../${other}/privacy`)}
   <main class="credits credits--text">
-    <p><a href="../">YourCards</a></p>
     <h1>${escape(t.title)}</h1>
     <p>${escape(t.description)}</p>
 ${text}    <p>${escape(t.contact)}: <a href="mailto:mtq.rust@gmail.com">mtq.rust@gmail.com</a></p>
@@ -63,6 +63,12 @@ ${text}    <p>${escape(t.contact)}: <a href="mailto:mtq.rust@gmail.com">mtq.rust
 ` };
   });
 }
+
+/** Шапка з логотипом і мовами: однакова на всіх сторінках. */
+const header = (lang, addressOf) => `  <header class="top">
+    <a class="logo" href="./"><img src="../assets/favicon.svg" alt="" width="30" height="36">YourCards</a>
+    <nav class="langs" aria-label="${escape(UI[lang].langLabel)}">${LANGS.map((other) => `<a href="${addressOf(other)}" lang="${other}" hreflang="${other}" title="${LANG_FULL[other]}"${other === lang ? ' aria-current="page"' : ''}>${LANG_NAMES[other]}</a>`).join('')}</nav>
+  </header>`;
 
 const alternates = (addressOf, base) => [
   ...LANGS.map((lang) => `  <link rel="alternate" hreflang="${lang}" href="${SITE}/${addressOf(lang)}">`),
@@ -137,10 +143,7 @@ ${alternates((other) => `${other}/${SLUG[other][id]}`)}
   <script type="module" src="../src/landing.js"></script>
 </head>
 <body>
-  <header class="top">
-    <a class="logo" href="./"><img src="../assets/favicon.svg" alt="" width="30" height="36">YourCards</a>
-    <nav class="langs" aria-label="${escape(UI[lang].langLabel)}">${LANGS.map((other) => `<a href="../${other}/${SLUG[other][id]}" lang="${other}" hreflang="${other}" title="${LANG_FULL[other]}"${other === lang ? ' aria-current="page"' : ''}>${LANG_NAMES[other]}</a>`).join('')}</nav>
-  </header>
+${header(lang, (other) => `../${other}/${SLUG[other][id]}`)}
 
   <main class="landing">
     <div class="landing__head">
@@ -198,7 +201,10 @@ ${entry('', '')}${groups.map((group) => LANGS.map((lang) => entry(group(lang), l
 ` };
 }
 
-export const everything = () => [...pages(), ...privacyPages(), ...homePages(), ...landingPages(), sitemap()];
+/** Для пошукових ботів. Листівки тут не закриті: на них стоїть noindex, і бот має змогу його прочитати. */
+export const robots = () => ({ path: 'robots.txt', html: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` });
+
+export const everything = () => [...pages(), ...privacyPages(), ...homePages(), ...landingPages(), sitemap(), robots()];
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const { path, html } of everything()) {
