@@ -878,6 +878,12 @@ $('preview-open').addEventListener('click', () => {
   $('preview-panel').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
 });
 
+/* Аватарка автора береться з GitHub, тому оновлюється сама. Якщо він не відповів, показуємо збережену копію */
+const face = $('author-photo');
+const spareFace = () => { face.src = 'assets/author.webp'; };
+if (face.complete && !face.naturalWidth) spareFace();
+else face.addEventListener('error', spareFace, { once: true });
+
 $('form').addEventListener('submit', submit);
 $('back').addEventListener('click', () => move(-1));
 $('dock-back').addEventListener('click', () => move(-1));

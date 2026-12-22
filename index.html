@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://yourcards-api.yourcards-api.workers.dev http://localhost:8787; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://avatars.githubusercontent.com; connect-src 'self' https://yourcards-api.yourcards-api.workers.dev http://localhost:8787; base-uri 'none'; form-action 'self'; object-src 'none'">
   <title>YourCards: інтерактивні листівки за посиланням</title>
   <meta name="description" content="Обери листівку, напиши кілька слів і надішли посилання. Без реєстрації.">
   <meta property="og:title" content="Листівка, що оживає від дотику">
@@ -39,7 +39,7 @@
           <p data-t="authorRole">Автор YourCards</p>
           <p><span data-t="authorNote">Є ідея чи щось зламалось?</span> <a href="https://discord.com/users/991689794742669405" target="_blank" rel="noopener" data-t="authorLink">Напиши мені в Discord</a></p>
         </div>
-        <span class="author__stamp"><img src="assets/author.webp" alt="" width="240" height="240"></span>
+        <span class="author__stamp"><img id="author-photo" src="https://avatars.githubusercontent.com/u/108004117?v=4&amp;s=240" alt="" width="240" height="240" referrerpolicy="no-referrer"></span>
       </aside>
     </div>
 
