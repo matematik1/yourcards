@@ -19,8 +19,9 @@ const picture = (name) => el('img', { src: spriteUrl(name), alt: '', width: 128,
 /**
  * Екрани перед листівкою по черзі: перший екран (cover), далі вибрані ігри.
  * @param {string[]} wanted cover, games (усі вибрані) або назва однієї гри
+ * @param {() => void} [onOpen] екранів більше немає, видно саму листівку
  */
-export function addGates(ctx, wanted) {
+export function addGates(ctx, wanted, onOpen) {
   const { p, root } = ctx;
   const chosen = wanted.includes('games') ? p.games : p.games.filter((id) => wanted.includes(id));
   const queue = chosen.map((id, i) => (_, next) => game(ctx, next, id, i, chosen.length));
@@ -29,7 +30,8 @@ export function addGates(ctx, wanted) {
   const next = () => {
     const gate = queue.shift();
     behind.forEach((node) => { node.inert = Boolean(gate); });
-    gate?.(ctx, next);
+    if (gate) gate(ctx, next);
+    else onOpen?.();
   };
   next();
 }
@@ -67,8 +69,10 @@ function cover(ctx, next) {
     hero.getAnimations?.().forEach((a) => { a.currentTime = 0; });
     if (refusals === 4) { no.remove(); yes.focus({ preventScroll: true }); }
   });
+  const words = el('p', { class: 'gate__title', text: p.cover });
   const close = mount(ctx, el('section', { class: 'gate gate--cover' },
-    el('p', { class: 'card__to', text: p.to }), el('div', { class: 'gate__hero' }, hero), el('p', { class: 'gate__title', text: p.cover }), choice), next);
+    el('p', { class: 'card__to', text: p.to }), el('div', { class: 'gate__hero' }, hero), words, choice), next);
+  ctx.write([words], 350);
 }
 
 function game(ctx, next, id, at, total) {

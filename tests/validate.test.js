@@ -64,13 +64,13 @@ test('кожен шаблон має мову, тему й ефект', () => {
 test('листівка без нових полів (зі старої бази) отримує типові значення', () => {
   const { ok, value } = validateCard({ templateId: 'months', payload: { to: 'Оля', count: 7, message: 'Привіт' } });
   assert.equal(ok, true);
-  assert.deepEqual([value.payload.hero, value.payload.motion, value.payload.games, value.payload.riddles, value.payload.effect], ['none', 'drift', [], [], 'hearts']);
+  assert.deepEqual([value.payload.hero, value.payload.motion, value.payload.typing, value.payload.typingSpeed, value.payload.games, value.payload.riddles, value.payload.effect], ['none', 'drift', 'letters', 'normal', [], [], 'hearts']);
 });
 
 test('персонаж, рух і гра лише зі списку', () => {
   const card = (extra) => ({ templateId: 'sorry', payload: { to: 'Оля', title: 'Вибач', message: 'Мир?', ...extra } });
   assert.equal(validateCard(card({ hero: 'fox', motion: 'swirl', games: ['catch', 'word'], effect: 'gems' })).ok, true);
-  for (const bad of [{ hero: '../../evil' }, { motion: 'x' }, { game: 1 }, { games: 'catch' }, { games: ['chess'] }, { games: ['catch', 'catch'] }, { word: 'дві частини' }, { word: 'я' }]) assert.equal(validateCard(card(bad)).ok, false);
+  for (const bad of [{ hero: '../../evil' }, { motion: 'x' }, { typing: 'x' }, { typingSpeed: 5 }, { game: 1 }, { games: 'catch' }, { games: ['chess'] }, { games: ['catch', 'catch'] }, { word: 'дві частини' }, { word: 'я' }]) assert.equal(validateCard(card(bad)).ok, false);
 });
 
 test('у кожного варіанта є переклад і файл картинки', async () => {
@@ -84,7 +84,7 @@ test('у кожного варіанта є переклад і файл кар�
       assert.equal(CARD[lang].phrases[id].length, 3);
       assert.ok(CARD[lang].phrases.cover.every((x) => x.length <= 100));
       assert.ok(ui[`t_${id}`] && CARD[lang].defaults[id], `${lang} ${id}`);
-      for (const f of fields.filter((x) => ['theme', 'hero', 'effect', 'motion', 'games'].includes(x.name))) {
+      for (const f of fields.filter((x) => ['theme', 'hero', 'effect', 'motion', 'typing', 'typingSpeed', 'games'].includes(x.name))) {
         for (const v of f.values) assert.ok(ui[`${f.name === 'games' ? 'game' : f.name}_${v}`], `${lang} ${f.name}_${v}`);
       }
     }
@@ -294,4 +294,16 @@ test('мова сайту за країною: Україна, країни СН
   for (const country of ['RU', 'BY', 'KZ', 'KG', 'TJ', 'TM', 'UZ', 'AM', 'AZ', 'MD']) assert.equal(langByCountry(country), 'ru', country);
   for (const country of ['PL', 'DE', 'US', 'GB', 'GE', 'LT']) assert.equal(langByCountry(country), 'en', country);
   for (const country of [undefined, null, '', 'XX', 'T1', 'ua']) assert.equal(langByCountry(country), null, String(country));
+});
+
+test('поява тексту: частини дають той самий текст, довгий лист не затягується', async () => {
+  const { splitText, stepFor } = await import('../src/typing.js');
+  const { TYPINGS, TYPING_SPEEDS } = await import('../assets/templates.js');
+  for (const text of ['Привіт, 👨‍👩‍👧!\n\n  Як  ти?', 'й', ' ', '🇺🇦 їжак ']) {
+    for (const typing of TYPINGS) assert.equal(splitText(text, typing).join(''), text, `${typing}: «${text}»`);
+  }
+  assert.equal(splitText('👨‍👩‍👧', 'letters').length, 1);
+  for (const typing of TYPINGS.filter((x) => x !== 'none')) {
+    for (const speed of TYPING_SPEEDS) for (const n of [1, 40, 500]) assert.ok(stepFor(n, typing, speed) * n <= 15300, `${typing} ${speed} ${n}`);
+  }
 });

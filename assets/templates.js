@@ -7,6 +7,9 @@ export const EFFECTS = [
   'hearts', 'kisses', 'stars', 'gems', 'sakura', 'flowers', 'butterflies', 'balloons', 'sweets', 'confetti', 'snow', 'petals', 'none',
 ];
 export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl', 'orbit', 'warp', 'fireworks'];
+/** Як зʼявляється текст: по літерах, по словах, від руки, із сяйвом або одразу. */
+export const TYPINGS = ['letters', 'words', 'pen', 'glow', 'none'];
+export const TYPING_SPEEDS = ['normal', 'slow', 'fast'];
 /** Міні-ігри перед листівкою. Автор вибирає одну чи кілька, отримувач проходить їх по черзі. */
 export const GAMES = ['riddles', 'word', 'puzzle', 'memory', 'catch'];
 export const MAX_RIDDLES = 5;
@@ -58,6 +61,8 @@ const look = (themes, effects) => [
   choice('hero', HEROES, { replaced: REPLACED_HEROES }),
   choice('effect', [...effects, ...EFFECTS.filter((e) => !effects.includes(e))]),
   choice('motion', MOTIONS),
+  choice('typing', TYPINGS),
+  choice('typingSpeed', TYPING_SPEEDS),
   { name: 'games', type: 'set', values: GAMES },
   text('word', 12, { letters: true }),
   { name: 'riddles', type: 'riddles', maxItems: MAX_RIDDLES, answers: RIDDLE_ANSWERS, maxQuestion: 200, maxAnswer: 60, maxHint: 120 },

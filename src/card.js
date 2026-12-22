@@ -6,6 +6,7 @@ import { Effects, spriteUrl } from './effects.js';
 import { Rain } from './rain.js';
 import { el, svg } from './dom.js';
 import { addGates } from './games.js';
+import { makeWriter } from './typing.js';
 
 export const heroUrl = (id) => new URL(`../assets/characters/${id}.webp`, import.meta.url).href;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,12 +45,18 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   const inner = el('div', { class: 'card__inner' });
   const root = el('article', {
     class: `card card--${templateId}${options.still ? ' is-still' : ''}`,
-    'data-theme': p.theme, 'data-stage': 'intro', lang: p.lang,
+    'data-theme': p.theme, 'data-stage': 'intro', 'data-typing': p.typing, lang: p.lang,
   }, el('img', { class: 'card__bg', src: backdropUrl(templateId, p.theme), alt: '', width: 720, height: 1280, draggable: 'false' }), inner, canvas);
   host.replaceChildren(root);
 
   const fx = new Effects(canvas, p.effect, { ambient: templateId !== 'sorry', motion: p.motion });
   const cleanups = [() => fx.destroy()];
+  const writes = p.typing !== 'none' && !options.still && !options.frozen && !calm();
+  const writer = writes ? makeWriter(root, p.typing, p.typingSpeed) : null;
+  if (writer) {
+    root.classList.add('is-writing');
+    cleanups.push(writer.destroy);
+  }
   const body = el('div', { class: 'card__body', 'aria-live': 'polite' });
   const art = el('div', { class: 'card__art' }, svg(ART[templateId](p)));
 
@@ -63,6 +70,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
 
   const ctx = {
     p, t, root, inScene, picture,
+    write: (nodes, delay) => writer?.write(nodes, delay),
     puzzlePicture: () => [
       el('img', { class: 'piece__bg', src: backdropUrl(templateId, p.theme), alt: '', draggable: 'false' }),
       p.hero === 'none' ? el('span', { class: 'piece__art' }, svg(ART[templateId](p))) : heroImage(p.hero, 'piece__hero', options.photo, true),
@@ -75,6 +83,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
       ctx.onFinal?.();
       fx.fillAmbient();
       body.replaceChildren(ctx.letter());
+      ctx.write([...body.querySelectorAll('.letter__text, .letter__from')], 550);
       if (!silent) {
         fx.burst();
         options.onReveal?.();
@@ -85,7 +94,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   inner.append(el('p', { class: 'card__to', text: p.to || t.to }));
   SCENES[templateId](ctx);
   if (options.revealed) ctx.reveal({ silent: true });
-  else addGates(ctx, options.gates ?? ['cover', 'games']);
+  else addGates(ctx, options.gates ?? ['cover', 'games'], () => ctx.write([inner.querySelector('.card__title')], 250));
 
   return { reveal: ctx.reveal, destroy: () => cleanups.forEach((fn) => fn()) };
 }
@@ -103,7 +112,7 @@ const guide = (hero, text) => el('div', { class: 'guide' }, hero, el('p', { clas
 const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry };
 
 /* ---------- Разом: сердечка на нитках, під кожним момент ---------- */
-function months({ p, t, inner, art, body, options, reveal, root }) {
+function months({ p, t, inner, art, body, options, reveal, root, write }) {
   const total = heartsFor(p.count);
   const opened = new Set();
   const panel = el('p', { class: 'moment', text: t.hintHearts });
@@ -116,6 +125,7 @@ function months({ p, t, inner, art, body, options, reveal, root }) {
     buttons[i].classList.add('is-open');
     panel.textContent = p.moments[i] || t.moments[i];
     panel.classList.add('is-moment');
+    write([panel]);
     if (opened.size === total) next.hidden = false;
   };
   const buttons = Array.from({ length: total }, (_, i) => {

@@ -69,6 +69,18 @@
 .letter__from { font: 700 clamp(21px, 7cqw, 31px)/1.1 'Caveat', cursive; text-align: right; }
 .letter__text + .letter__from { margin-top: 10px; }
 @keyframes letter-in { from { transform: translateY(24px) rotate(-1.5deg); opacity: 0; } }
+/* Текст пишеться на очах: src/typing.js */
+.ink-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); user-select: none; }
+.ink { opacity: 0; position: relative; }
+.ink.is-on { opacity: 1; }
+[data-typing='words'] .ink { transition: opacity .4s ease-out; }
+[data-typing='pen'] .ink { transition: opacity .32s ease-out; }
+[data-typing='glow'] .ink.is-on { animation: ink-glow .9s ease-out both; }
+@keyframes ink-glow { from { opacity: 0; color: var(--accent); text-shadow: 0 0 14px var(--accent); } 45% { opacity: 1; color: var(--accent); text-shadow: 0 0 10px var(--accent); } }
+[data-typing='letters'] .ink.is-now::after { content: ''; position: absolute; left: 100%; bottom: .08em; width: 2px; height: 1em; margin-left: 1px; background: currentColor; }
+[data-typing='pen'] .letter__text { font: 700 clamp(20px, 6.3cqw, 27px)/1.24 'Caveat', cursive; }
+/* Крізь протерте скло видно чистий аркуш: лист напишеться, коли вікно відкриється */
+.is-writing[data-stage='intro'] .letter > p { visibility: hidden; }
 [data-stage='final'] .card__body { min-height: 0; }
 .card--thanks .card__art > svg { overflow: visible; }
 /* На фото поля підказка стоїть на папері, інакше її не прочитати */

@@ -34,7 +34,7 @@ const STEP_FIELDS = {
   question: ['title', 'yes', 'no'],
   bouquet: ['vase', 'greens', 'bouquet'],
   hero: ['hero'],
-  look: ['theme', 'effect', 'motion'],
+  look: ['theme', 'effect', 'motion', 'typing', 'typingSpeed'],
   surprise: [...COVER, 'games', 'word', 'riddles'],
 };
 /** Крок, який є лише в цього приводу. */
@@ -254,7 +254,7 @@ function buildField(field) {
   const wrap = (tag, control, extra) =>
     el(tag, { class: `field field--${field.name}`, 'data-field': field.name, ...extra }, ...control, hint, error);
 
-  if (field.type === 'enum') return wrap('div', buildChoice(field), { role: 'radiogroup', 'aria-label': labelFor(field.name) });
+  if (field.type === 'enum') return wrap('div', buildChoice(field), { role: 'radiogroup', 'aria-label': labelFor(field.name), hidden: field.name === 'typingSpeed' && valueOf(fieldNamed('typing')) === 'none' });
   if (field.type === 'flowers') return wrap('div', buildBouquet(field), {});
   if (field.type === 'list') return wrap('div', buildMoments(field, id), {});
   if (field.type === 'set') return wrap('div', buildGames(field), { role: 'group', 'aria-label': labelFor(field.name) });
@@ -399,7 +399,7 @@ function dropHero(field, item) {
 
 function buildChoice(field) {
   if (field.name === 'hero') return buildHeroes(field);
-  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), vase: (v) => t(`vase_${v}`), greens: (v) => t(`greens_${v}`) };
+  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), typing: (v) => t(`typing_${v}`), typingSpeed: (v) => t(`typingSpeed_${v}`), vase: (v) => t(`vase_${v}`), greens: (v) => t(`greens_${v}`) };
   const options = field.values.map((value) => {
     const input = el('input', {
       type: 'radio', name: `r-${field.name}`, value, checked: value === valueOf(field),
@@ -409,7 +409,10 @@ function buildChoice(field) {
         if (field.name === 'lang') $('panels').querySelector(`[name="r-lang"][value="${value}"]`).focus();
         if (field.name === 'theme') document.querySelectorAll('.option--bouquet .option__face, .stepper').forEach((n) => { n.dataset.theme = value; });
         if (field.name === 'vase' || field.name === 'greens') { stage = 'final'; $('panels').querySelector('[data-field="bouquet"]').replaceWith(buildField(fieldsOf().find((f) => f.name === 'bouquet'))); }
-        paint({ still: !['effect', 'motion'].includes(field.name) });
+        const typed = field.name.startsWith('typing');
+        if (field.name === 'typing') $('panels').querySelector('[data-field="typingSpeed"]').hidden = value === 'none';
+        if (typed) stage = 'final'; // лист видно лише у фіналі
+        paint({ still: !typed && !['effect', 'motion'].includes(field.name) });
       },
     });
     const icon = field.name === 'effect' && SPRITES[value]?.[0];
