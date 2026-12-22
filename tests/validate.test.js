@@ -76,7 +76,7 @@ test('персонаж, рух і гра лише зі списку', () => {
 test('у кожного варіанта є переклад і файл картинки', async () => {
   const { existsSync } = await import('node:fs');
   const { UI, CARD } = await import('../src/i18n.js');
-  const { TEMPLATES, HEROES, CUSTOM_HEROES } = await import('../assets/templates.js');
+  const { TEMPLATES, HEROES, CUSTOM_HEROES, LIVE_HEROES } = await import('../assets/templates.js');
   for (const [lang, ui] of Object.entries(UI)) {
     assert.deepEqual(Object.keys(ui).sort(), Object.keys(UI.uk).sort(), lang);
     assert.deepEqual(Object.keys(CARD[lang]).sort(), Object.keys(CARD.uk).sort(), lang);
@@ -90,6 +90,20 @@ test('у кожного варіанта є переклад і файл кар�
     }
   }
   for (const h of HEROES.slice(1).filter((x) => !CUSTOM_HEROES.includes(x))) assert.ok(existsSync(new URL(`../assets/characters/${h}.webp`, import.meta.url)), h);
+  for (const h of LIVE_HEROES) assert.ok(HEROES.includes(h) && existsSync(new URL(`../assets/characters/${h}.mp4`, import.meta.url)), h);
+});
+
+test('місце персонажа: типово замість звіра, і лише там, де звір є', () => {
+  const place = (templateId, heroPlace) => {
+    const need = { months: {}, love: { title: 'Т', yes: 'Так', no: 'Ні' }, sorry: { title: 'Т' }, newyear: { title: 'Т' } }[templateId];
+    return validateCard({ templateId, payload: { to: 'А', message: 'Б', ...need, ...(heroPlace && { heroPlace }) } });
+  };
+  for (const id of ['months', 'love', 'sorry']) {
+    assert.equal(place(id).value.payload.heroPlace, 'scene');
+    assert.equal(place(id, 'beside').value.payload.heroPlace, 'beside');
+    assert.equal(place(id, 'zzz').ok, false);
+  }
+  assert.equal(place('newyear').value.payload.heroPlace, undefined);
 });
 
 test('букет: лише знайомі квіти й непарна кількість', async () => {

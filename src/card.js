@@ -1,5 +1,5 @@
 // Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
-import { CUSTOM_HEROES, heartsFor } from '../assets/templates.js';
+import { CUSTOM_HEROES, LIVE_HEROES, TEMPLATES, heartsFor } from '../assets/templates.js';
 import { ART, CHEST, EGGS, RINGS, TREATS, backdropUrl, bouquetSpots, flameSpots } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
 import { Effects, spriteUrl } from './effects.js';
@@ -8,14 +8,16 @@ import { el, svg } from './dom.js';
 import { addGates } from './games.js';
 import { makeWriter } from './typing.js';
 
-export const heroUrl = (id) => new URL(`../assets/characters/${id}.webp`, import.meta.url).href;
+export const heroUrl = (id, type = 'webp') => new URL(`../assets/characters/${id}.${type}`, import.meta.url).href;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** photo: { url, poster, video } зі своєю картинкою. frozen: лише перший кадр, без руху. */
 function heroImage(id, cls, photo, frozen = calm()) {
   const custom = CUSTOM_HEROES.includes(id);
-  const look = `hero ${cls}${id === 'photo' ? ' hero--photo' : ''}`;
-  if (custom && photo?.video && !frozen) {
+  if (LIVE_HEROES.includes(id)) photo = { url: heroUrl(id, 'mp4'), poster: heroUrl(id), video: true };
+  const framed = id === 'photo' || LIVE_HEROES.includes(id);
+  const look = `hero ${cls}${framed ? ' hero--photo' : ''}`;
+  if (photo?.video && !frozen) {
     const video = el('video', { class: look, poster: photo.poster, playsinline: true, loop: true, disablepictureinpicture: true, 'aria-hidden': 'true', width: 320, height: 320 });
     video.muted = true; // без цього браузер не запустить відео сам
     video.autoplay = true;
@@ -31,8 +33,8 @@ function heroImage(id, cls, photo, frozen = calm()) {
   return image;
 }
 
-// Тут персонаж заступає намальованого звіра; в інших шаблонах він стоїть поруч як ведучий
-const HERO_IN_SCENE = ['months', 'love', 'sorry'];
+// Де в листівці є свій звір, персонаж може його заступити; інакше він стоїть поруч як ведучий
+const canSwap = (templateId) => TEMPLATES[templateId].fields.some((f) => f.name === 'heroPlace');
 
 /**
  * @param {HTMLElement} host контейнер із заданими розмірами
@@ -61,7 +63,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   const art = el('div', { class: 'card__art' }, svg(ART[templateId](p)));
 
   const picture = (cls) => heroImage(p.hero, cls, options.photo, options.frozen || calm());
-  const inScene = p.hero !== 'none' && HERO_IN_SCENE.includes(templateId);
+  const inScene = p.hero !== 'none' && canSwap(templateId) && p.heroPlace !== 'beside';
   const beside = p.hero !== 'none' && !inScene;
   if (inScene) {
     root.classList.add('has-hero');
@@ -69,7 +71,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   }
 
   const ctx = {
-    p, t, root, inScene, picture,
+    p, t, root, inScene, beside, picture,
     write: (nodes, delay) => writer?.write(nodes, delay),
     puzzlePicture: () => [
       el('img', { class: 'piece__bg', src: backdropUrl(templateId, p.theme), alt: '', draggable: 'false' }),
@@ -112,10 +114,13 @@ const guide = (hero, text) => el('div', { class: 'guide' }, hero, el('p', { clas
 const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry, miss, getwell, success, wedding, easter };
 
 /* ---------- Разом: сердечка на нитках, під кожним момент ---------- */
-function months({ p, t, inner, art, body, options, reveal, root, write }) {
+function months(ctx) {
+  const { p, t, inner, art, body, options, reveal, root, write } = ctx;
   const total = heartsFor(p.count);
   const opened = new Set();
-  const panel = el('p', { class: 'moment', text: t.hintHearts });
+  // Моменти каже персонаж, якщо він стоїть поруч
+  const speech = ctx.beside ? ctx.hint(t.hintHearts) : el('p', { class: 'moment', text: t.hintHearts });
+  const panel = speech.querySelector('.guide__bubble') ?? speech;
   const next = el('button', { class: 'card-btn', type: 'button', text: t.readLetter, hidden: true, onclick: () => reveal() });
   const levels = [34, 58, 18, 46];
 
@@ -142,7 +147,7 @@ function months({ p, t, inner, art, body, options, reveal, root, write }) {
   art.append(el('span', { class: 'moon-number', 'aria-hidden': 'true', text: String(p.count) }));
   inner.prepend(el('div', { class: 'hearts' }, ...buttons));
   inner.append(art, heading, body);
-  body.append(panel, next);
+  body.append(speech, next);
   if (Number.isInteger(options.openMoment) && options.openMoment < total) open(options.openMoment);
 }
 
@@ -197,7 +202,8 @@ function love(ctx) {
   let y = 0;
   const yes = el('button', { class: 'card-btn', type: 'button', text: p.yes, onclick: () => reveal() });
   const no = el('button', { class: 'card-btn card-btn--quiet', type: 'button', text: p.no });
-  const note = hint('');
+  const speech = ctx.beside ? ctx.hint(t.hintLove) : hint('');
+  const note = speech.querySelector('.guide__bubble') ?? speech;
 
   const overlaps = (a, b, gap) =>
     a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
@@ -236,7 +242,8 @@ function love(ctx) {
   no.addEventListener('click', (e) => { if (e.detail === 0) dodge(); }); // клавіатура
 
   inner.append(title(p.title), art, body);
-  body.append(el('div', { class: 'choice' }, yes, no), note);
+  const buttons = el('div', { class: 'choice' }, yes, no);
+  body.append(...(ctx.beside ? [speech, buttons] : [buttons, speech]));
 }
 
 /* ---------- Новий рік: замерзле вікно, яке треба протерти ---------- */

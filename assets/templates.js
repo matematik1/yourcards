@@ -16,6 +16,7 @@ export const MAX_RIDDLES = 5;
 export const RIDDLE_ANSWERS = [2, 4];
 export const HEROES = [
   'none', 'photo', 'sticker',
+  'kitten', 'pinkcat', 'glasses', 'taiga',
   'miku', 'rin', 'len', 'luka', 'kaito', 'meiko', 'saffron', 'coriander', 'magmah', 'kiki',
   'pepper', 'wikitan', 'commonstan', 'chibi', 'eileen', 'godette', 'konqi', 'katie',
   'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
@@ -26,6 +27,8 @@ export const REPLACED_HEROES = {
   carrot: 'pepper', lumi: 'kiki', renderchan: 'luka', newsboy: 'len', catgirl: 'rin', moongirl: 'rin', witch: 'magmah',
   elf: 'luka', angel: 'rin', hunter: 'kaito', samurai: 'len', pirate: 'magmah', critter: 'kiki',
 };
+/** Живі стікери: поруч із заставкою .webp лежить відео .mp4 без звуку. */
+export const LIVE_HEROES = ['kitten', 'pinkcat', 'glasses', 'taiga'];
 /** Своя картинка: фото в рамці або вирізаний персонаж без тла. Файл іде окремо від payload. */
 export const CUSTOM_HEROES = ['photo', 'sticker'];
 export const MAX_MOMENTS = 12;
@@ -49,6 +52,9 @@ export const BOUQUETS = {
 const text = (name, max, extra = {}) => ({ name, type: 'text', max, ...extra });
 const multiline = (name, max, extra = {}) => ({ name, type: 'multiline', max, ...extra });
 const choice = (name, values, extra = {}) => ({ name, type: 'enum', values, default: values[0], ...extra });
+
+/** Де є свій звір, персонаж або заступає його (scene), або стоїть поруч і говорить (beside). */
+const heroPlace = choice('heroPlace', ['scene', 'beside']);
 
 const people = [text('to', 40, { required: true }), text('from', 40)];
 
@@ -76,6 +82,7 @@ export const TEMPLATES = {
       choice('unit', ['months', 'years', 'days']),
       { name: 'moments', type: 'list', maxItems: MAX_MOMENTS, max: 80 },
       multiline('message', 500, { required: true }),
+      heroPlace,
       ...look(['night', 'sunset', 'dawn'], ['hearts', 'kisses', 'stars', 'butterflies']),
     ],
   },
@@ -95,6 +102,7 @@ export const TEMPLATES = {
       text('yes', 20, { required: true }),
       text('no', 20, { required: true }),
       multiline('message', 500, { required: true }),
+      heroPlace,
       ...look(['rose', 'cherry', 'lavender'], ['hearts', 'kisses', 'sakura', 'gems']),
     ],
   },
@@ -130,6 +138,7 @@ export const TEMPLATES = {
       ...people,
       text('title', 60, { required: true }),
       multiline('message', 500, { required: true }),
+      heroPlace,
       ...look(['rain', 'dusk', 'moss'], ['hearts', 'butterflies', 'sakura', 'stars']),
     ],
   },

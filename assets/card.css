@@ -319,6 +319,8 @@
 .guide__bubble { position: relative; margin-bottom: 7cqw !important; padding: 3cqw 4.5cqw; background: var(--paper); color: #26233a; border-radius: 18px; font-size: clamp(15px, 4.5cqw, 19px); line-height: 1.3; text-align: left; }
 .guide__bubble::before { content: ''; position: absolute; left: -9px; bottom: 12px; border: solid transparent; border-width: 7px 11px 7px 0; border-right-color: var(--paper); }
 .letter--hero { position: relative; }
+/* Тут заголовок стоїть просто над листом, тож персонажу потрібне місце */
+.card--months .letter--hero { margin-top: 21cqw; }
 .hero--peek { position: absolute; right: 5cqw; bottom: calc(100% - 2.4cqw); width: 27cqw; transform-origin: 50% 100%; animation: peek .6s cubic-bezier(.3, 1.5, .5, 1) .35s both; }
 @keyframes peek { from { transform: translateY(70%) scale(.6); opacity: 0; } }
 

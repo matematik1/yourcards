@@ -1,5 +1,5 @@
 // Конструктор: вибір марки, форма, живе прев'ю, створення посилання.
-import { BOUQUETS, CUSTOM_HEROES, FLOWERS, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
+import { BOUQUETS, CUSTOM_HEROES, FLOWERS, LIVE_HEROES, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
 import { ART, backdropUrl, bouquetArt, flowerArt } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
 import { createCard, deleteCard, getLocale } from './db.js';
@@ -33,7 +33,7 @@ const STEP_FIELDS = {
   moments: ['count', 'unit', 'moments'],
   question: ['title', 'yes', 'no'],
   bouquet: ['vase', 'greens', 'bouquet'],
-  hero: ['hero'],
+  hero: ['heroPlace', 'hero'],
   look: ['theme', 'effect', 'motion', 'typing', 'typingSpeed'],
   surprise: [...COVER, 'games', 'word', 'riddles'],
 };
@@ -108,6 +108,7 @@ function setValue(name, value) {
   if (SHARED.includes(name)) draft.shared[name] = value;
   else (draft.edits[draft.templateId] ??= {})[name] = value;
   store.set('yc_draft', draft);
+  if (name === 'hero') document.querySelector('[name="heroPlace"]')?.toggleAttribute('disabled', value === 'none');
 }
 
 function collect() {
@@ -254,6 +255,7 @@ function buildField(field) {
   const wrap = (tag, control, extra) =>
     el(tag, { class: `field field--${field.name}`, 'data-field': field.name, ...extra }, ...control, hint, error);
 
+  if (field.name === 'heroPlace') return wrap('div', [buildSwap(field)], {});
   if (field.type === 'enum') return wrap('div', buildChoice(field), { role: 'radiogroup', 'aria-label': labelFor(field.name), hidden: field.name === 'typingSpeed' && valueOf(fieldNamed('typing')) === 'none' });
   if (field.type === 'flowers') return wrap('div', buildBouquet(field), {});
   if (field.type === 'list') return wrap('div', buildMoments(field, id), {});
@@ -339,6 +341,16 @@ function buildHeroes(field) {
   const ready = field.values.filter((v) => v !== 'none' && !CUSTOM_HEROES.includes(v)).map((v) => option(v, heroUrl(v)));
   return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor('hero') }),
     el('div', { class: 'options' }, option('none'), upload, ...mine.map((item) => option(item.kind, item.poster, item)), ...ready), cut].filter(Boolean);
+}
+
+/** Перемикач: персонаж заступає звіра з листівки або стоїть поруч і говорить її слова. */
+function buildSwap(field) {
+  return el('label', { class: 'switch' }, t('swapHero'),
+    el('input', {
+      type: 'checkbox', role: 'switch', name: field.name, 'aria-describedby': `f-${field.name}-hint`,
+      checked: valueOf(field) === 'scene', disabled: valueOf(fieldNamed('hero')) === 'none',
+      onchange: (e) => { setValue(field.name, e.target.checked ? 'scene' : 'beside'); paint({ still: true }); },
+    }));
 }
 
 async function pickPhoto(field, files, input, cut = true) {
@@ -772,7 +784,7 @@ function paintQr(style) {
       el('span', { class: 'qr-style__dot', 'data-qr': id }))));
 }
 
-const COVERS = ['photo', 'chibi', 'pepper', 'kiki', 'saffron', 'coriander', 'magmah']; // квадратні: у QR заповнюють коло
+const COVERS = ['photo', 'chibi', 'pepper', 'kiki', 'saffron', 'coriander', 'magmah', ...LIVE_HEROES]; // квадратні: у QR заповнюють коло
 
 function showDone({ id, expiresAt, templateId, lang, to, hero: saved = 'none', photoUrl }) {
   const hero = REPLACED_HEROES[saved] ?? saved;

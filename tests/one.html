@@ -18,7 +18,7 @@
   const themes = TEMPLATES[id].fields.find((f) => f.name === 'theme').values;
   themes.forEach((theme, i) => {
     const payload = { ...CARD.uk.defaults[id], to: 'Марійко', from: 'Андрій', lang: 'uk', theme };
-    for (const name of ['hero', 'motion', 'effect', 'cover']) if (q.has(name)) payload[name] = q.get(name).split(',')[i] ?? q.get(name).split(',')[0];
+    for (const name of ['hero', 'heroPlace', 'motion', 'effect', 'cover']) if (q.has(name)) payload[name] = q.get(name).split(',')[i] ?? q.get(name).split(',')[0];
     const box = Object.assign(document.createElement('div'), { className: 'box' });
     document.body.append(box);
     renderCard(box, validateCard({ templateId: id, payload }).value, { revealed: (q.get('stage') ?? '').split(',')[i] === 'final' });
