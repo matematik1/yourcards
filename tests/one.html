@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Одна листівка в різних темах: http://localhost:8080/tests/one.html?id=sorry&hero=moh&motion=orbit&stage=final&calm=0.5 -->
+<html lang="uk">
+<head>
+  <meta charset="utf-8"><title>Одна листівка</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kurale&amp;family=Caveat:wght@700&amp;family=Golos+Text:wght@400..700&amp;display=swap">
+  <link rel="stylesheet" href="../assets/card.css">
+  <style>body{margin:0;display:flex;gap:12px;padding:12px;background:#888}.box{width:380px;height:760px;flex:none}</style>
+</head>
+<body>
+<script type="module">
+  import { TEMPLATES } from '../assets/templates.js';
+  import { CARD } from '../src/i18n.js';
+  import { validateCard } from '../src/validate.js';
+  import { renderCard } from '../src/card.js';
+  const q = new URLSearchParams(location.search);
+  const id = q.get('id') ?? 'sorry';
+  const themes = TEMPLATES[id].fields.find((f) => f.name === 'theme').values;
+  themes.forEach((theme, i) => {
+    const payload = { ...CARD.uk.defaults[id], to: 'Марійко', from: 'Андрій', lang: 'uk', theme };
+    for (const name of ['hero', 'motion', 'effect', 'cover']) if (q.has(name)) payload[name] = q.get(name).split(',')[i] ?? q.get(name).split(',')[0];
+    const box = Object.assign(document.createElement('div'), { className: 'box' });
+    document.body.append(box);
+    renderCard(box, validateCard({ templateId: id, payload }).value, { revealed: (q.get('stage') ?? '').split(',')[i] === 'final' });
+  });
+</script>
+</body>
+</html>

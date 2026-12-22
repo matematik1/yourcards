@@ -145,8 +145,8 @@ export const thanksArt = () => {
    на скільки воно заходить під голівку. */
 const photo = (id) => new URL(`./flowers/${id}.webp`, import.meta.url).href;
 const HEADS = {
-  tulip: [33, 60, 0.6], blush: [33, 44, 0.27], rose: [46, 62, 0.55, 20], peony: [60, 55, 0.5], sunflower: [66, 64, 0.5],
-  chamomile: [46, 46, 0.5], cornflower: [52, 38, 0.47], poppy: [52, 55, 0.53], daylily: [66, 57, 0.61], gerbera: [54, 57, 0.52], aster: [62, 58, 0.47],
+  tulip: [33, 46.9, 0.5], blush: [33, 38.5, 0.48], rose: [46, 49.3, 0.45, 6], peony: [60, 54.7, 0.5], sunflower: [66, 63.8, 0.5],
+  chamomile: [46, 46, 0.5, 8], cornflower: [52, 36.4, 0.47], poppy: [52, 55.1, 0.53, 9], daylily: [62, 46.4, 0.507], gerbera: [54, 54.6, 0.51], aster: [62, 52.8, 0.5],
 };
 const image = (id, x, y, w, h, extra = '') => picture(photo(id), x, y, w, h, extra);
 /* Стебло з листям у кожної квітки своє: малюнок 78 x 146, унизу лишається голе стебло. */
@@ -243,29 +243,22 @@ export const flowersArt = (payload) => `
 
 const DROPS = [[62, 128], [96, 170], [40, 214], [84, 246], [128, 124], [250, 130], [286, 176], [318, 220], [268, 236], [322, 132], [28, 160], [226, 118]];
 
+const RAINBOW = ['#ff8f8f', '#ffc27a', '#ffe98a', '#a8e6a1', '#8fd0ff', '#c3b1ff'];
+/* Кіт складається з шарів одного 3D-рендеру: хвіст, тіло й голова з трьома виразами. */
+const kitty = (id, extra = '') => picture(scene(`cat-${id}`), 62, 46, 254, 254, extra);
 export const sorryArt = () => `
 <svg viewBox="0 0 360 320" aria-hidden="true">
-  <path class="f-ground" d="M-500 278 C-200 262 40 284 180 276 C320 268 560 286 860 272 V1200 H-500 Z"/>
-  <g class="sun"><circle class="f-flame" cx="262" cy="62" r="34"/><path class="s-flame" stroke-width="7" d="M262 12 V2 M262 122 V112 M312 62 H322 M202 62 H212 M297 27 L304 20 M220 104 L227 97 M297 97 L304 104 M220 20 L227 27"/></g>
-  <g class="drops">${DROPS.map(([x, y], i) => `<path class="drop drop-${i % 3}" d="M${x} ${y} l-5 17"/>`).join('')}</g>
-  <g class="cloud"><path class="f-cloud" d="M104 96 C74 96 66 58 98 54 C98 26 140 16 154 38 C172 16 214 24 214 52 C252 48 262 94 224 96 Z"/></g>
-  <g class="kitty"><ellipse class="cat-shadow" cx="180" cy="292" rx="88" ry="10"/>
-  <path class="s-fur tail" stroke-width="20" d="M232 276 C282 282 288 238 262 228"/>
-  <path class="f-fur" d="M112 292 C104 236 136 196 180 196 C224 196 256 236 248 292 Z"/>
-  <path class="f-paper" d="M152 292 C146 256 160 232 180 232 C200 232 214 256 208 292 Z"/>
-  <path class="s-stripe" stroke-width="6" d="M118 250 C126 252 132 254 137 258 M116 270 C124 271 130 272 135 275 M242 250 C234 252 228 254 223 258 M244 270 C236 271 230 272 225 275"/>
-  <g class="cat-head">
-    <g class="ear-l"><path class="f-fur" d="M124 150 L112 100 L160 124 Z"/><path class="f-blush2" d="M127 137 L122 113 L145 125 Z"/></g>
-    <g class="ear-r"><path class="f-fur" d="M236 150 L248 100 L200 124 Z"/><path class="f-blush2" d="M233 137 L238 113 L215 125 Z"/></g>
-    <path class="f-fur" d="M180 114 C222 114 250 138 250 170 C250 202 220 218 180 218 C140 218 110 202 110 170 C110 138 138 114 180 114 Z"/>
-    <path class="s-stripe" stroke-width="6" d="M180 118 V136 M163 121 L166 134 M197 121 L194 134"/>
-    <ellipse class="f-paper" cx="180" cy="194" rx="27" ry="19"/>
-    <circle class="f-blush2" cx="130" cy="190" r="9"/><circle class="f-blush2" cx="230" cy="190" r="9"/>
-    <g class="face-sad"><path class="s-dark" stroke-width="5" d="M134 152 L154 144 M226 152 L206 144"/><circle class="f-dark" cx="149" cy="170" r="11"/><circle class="f-dark" cx="211" cy="170" r="11"/><circle class="f-paper" cx="153" cy="166" r="4"/><circle class="f-paper" cx="215" cy="166" r="4"/><path class="s-dark" stroke-width="4" d="M169 206 C173 198 187 198 191 206"/><path class="f-tear" d="M140 184 C147 193 147 201 140 202 C133 201 133 193 140 184 Z"/></g>
-    <g class="face-happy"><path class="s-dark" stroke-width="5" d="M137 172 C141 160 157 160 161 172 M199 172 C203 160 219 160 223 172"/><path class="s-dark" stroke-width="4" d="M166 197 C168 206 178 206 180 197 C182 206 192 206 194 197"/></g>
-    <path class="f-accent" d="M173 184 H187 C188 190 184 193 180 194 C176 193 172 190 173 184 Z"/>
+  <g class="rainbow">${RAINBOW.map((color, i) => `<circle cx="180" cy="230" r="${205 - i * 9}" fill="none" stroke="${color}" stroke-width="9.5"/>`).join('')}</g>
+  <path class="f-ground" d="M-500 276 C-200 260 40 280 180 274 C320 266 560 284 860 270 V1200 H-500 Z"/>
+  <g class="puddle"><ellipse cx="180" cy="297" rx="142" ry="17"/><ellipse class="puddle__shine" cx="112" cy="293" rx="40" ry="4"/><ellipse class="puddle__shine" cx="262" cy="302" rx="26" ry="3"/></g>
+  <g class="sun">${picture(scene('sun'), 212, -14, 118, 118)}</g>
+  <g class="cloud cloud--far">${picture(scene('cloud'), 214, 2, 128, 74)}</g>
+  <g class="cloud">${picture(scene('cloud'), 40, -16, 206, 120)}</g>
+  <g class="drops">${DROPS.map(([x, y]) => `<path class="drop" d="M${x} ${y} l-5 17"/>`).join('')}</g>
+  <g class="kitty"><ellipse class="cat-shadow" cx="184" cy="291" rx="84" ry="9"/>
+    <g class="tail">${kitty('tail')}</g><g class="cat-body">${kitty('body')}</g>
+    <g class="cat-look"><g class="cat-head"><g class="face-sad">${kitty('sad')}</g><g class="face-blink">${kitty('blink')}</g><g class="face-happy">${kitty('happy')}</g></g></g>
   </g>
-  <ellipse class="f-fur" cx="158" cy="288" rx="19" ry="11"/><ellipse class="f-fur" cx="202" cy="288" rx="19" ry="11"/></g>
 </svg>`;
 
 export const ART = {

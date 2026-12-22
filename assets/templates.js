@@ -6,13 +6,13 @@ export const LANGS = ['uk', 'ru', 'en'];
 export const EFFECTS = [
   'hearts', 'kisses', 'stars', 'gems', 'sakura', 'flowers', 'butterflies', 'balloons', 'sweets', 'confetti', 'snow', 'petals', 'none',
 ];
-export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl'];
+export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl', 'orbit', 'warp', 'fireworks'];
 /** Міні-ігри перед листівкою. Автор вибирає одну чи кілька, отримувач проходить їх по черзі. */
 export const GAMES = ['riddles', 'word', 'puzzle', 'memory', 'catch'];
 export const MAX_RIDDLES = 5;
 export const RIDDLE_ANSWERS = [2, 4];
 export const HEROES = [
-  'none', 'photo', 'sticker', 'lumi',
+  'none', 'photo', 'sticker',
   'miku', 'rin', 'len', 'luka', 'kaito', 'meiko', 'saffron', 'coriander', 'magmah', 'kiki',
   'pepper', 'wikitan', 'commonstan', 'chibi', 'eileen', 'godette', 'konqi', 'katie',
   'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
@@ -20,7 +20,7 @@ export const HEROES = [
 ];
 /** Герої, яких більше немає: у старих листівках їх заступають нові. */
 export const REPLACED_HEROES = {
-  carrot: 'pepper', renderchan: 'luka', newsboy: 'len', catgirl: 'rin', moongirl: 'rin', witch: 'magmah',
+  carrot: 'pepper', lumi: 'kiki', renderchan: 'luka', newsboy: 'len', catgirl: 'rin', moongirl: 'rin', witch: 'magmah',
   elf: 'luka', angel: 'rin', hunter: 'kaito', samurai: 'len', pirate: 'magmah', critter: 'kiki',
 };
 /** Своя картинка: фото в рамці або вирізаний персонаж без тла. Файл іде окремо від payload. */

@@ -2,13 +2,14 @@
 import { BOUQUETS, CUSTOM_HEROES, FLOWERS, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
 import { ART, backdropUrl, bouquetArt, flowerArt } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
-import { createCard, deleteCard } from './db.js';
+import { createCard, deleteCard, getLocale } from './db.js';
 import { heroUrl, renderCard } from './card.js';
 import { SPRITES, spriteUrl } from './effects.js';
 import { validateCard, lengthOf } from './validate.js';
 import { CARD, UI, LANG_FULL, LANG_NAMES, browserLang, fill } from './i18n.js';
 import { el, svg } from './dom.js';
 import { preparePhoto } from './photo.js';
+import { SHELF_MAX, loadShelf, putOnShelf, takeOffShelf } from './shelf.js';
 import { QR_STYLES, STYLE_FOR, drawQr, saveCanvas } from './qr.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,7 +40,12 @@ const STEP_FIELDS = {
 const OWN_STEP = { months: 'moments', love: 'question', flowers: 'bouquet' };
 const stepsOf = (id) => ['occasion', OWN_STEP[id], 'words', 'hero', 'look', 'surprise', 'send'].filter(Boolean);
 
-let ui = LANGS.includes(store.get('yc_ui')) ? store.get('yc_ui') : browserLang();
+// Вибрана вручну мова головна, далі мова за країною, а без звʼязку мова браузера.
+// Поки країна невідома, сторінка схована (style.css), щоб не блимнути чужою мовою.
+const chosen = store.get('yc_ui');
+let ui = LANGS.includes(chosen) ? chosen : await getLocale().catch(() => null);
+if (!LANGS.includes(ui)) ui = browserLang();
+document.documentElement.classList.add('is-ready');
 const draft = { templateId: 'months', shared: {}, edits: {}, ...store.get('yc_draft', {}) };
 if (!TEMPLATE_IDS.includes(draft.templateId)) draft.templateId = 'months';
 if (!draft.ownLang) delete draft.shared.lang; // чернетки з часів, коли мова листівки не йшла за мовою сайту
@@ -49,7 +55,8 @@ let step = 'occasion';
 let current = null;
 let captcha = { id: null, token: '', failed: false };
 let sending = false;
-let photo = null; // своя картинка живе лише до перезавантаження сторінки
+const mine = await loadShelf(); // свої персонажі, збережені в цьому браузері
+let photo = mine.find((item) => item.id === store.get('yc_hero')) ?? null; // той, що стоїть у листівці
 let timer = 0;
 
 const t = (key) => UI[ui][key];
@@ -304,41 +311,89 @@ function buildPhrases(field, control) {
 
 /* Персонажі: «нікого», своя картинка, далі готові */
 function buildHeroes(field) {
-  const option = (value, src) => {
+  const now = valueOf(field);
+  const option = (value, src, item) => {
     const name = t(`hero_${value}`);
-    return el('label', { class: 'option option--hero', title: name },
+    const label = el('label', { class: 'option option--hero', title: name },
       el('input', {
-        type: 'radio', name: 'r-hero', value, checked: value === valueOf(field),
-        onchange: () => { setValue('hero', value); clearError('hero'); paint({ still: true }); },
+        type: 'radio', name: 'r-hero', value, checked: value === now && (!item || item === photo),
+        onchange: () => {
+          if (item) { photo = item; store.set('yc_hero', item.id); }
+          setValue('hero', value);
+          clearError('hero');
+          if (item) { refreshHeroes(field); document.querySelector('[name="r-hero"]:checked')?.focus({ preventScroll: true }); }
+          paint({ still: true });
+        },
       }),
       el('span', { class: 'option__face' }, src
         ? el('img', { src, alt: name, width: 320, height: 320, loading: 'lazy' })
         : el('span', { class: 'option__none', text: name })));
+    if (!item) return label;
+    return el('div', { class: 'own-hero' }, label, el('button', { class: 'own-hero__drop', type: 'button', title: t('removeHero'), 'aria-label': t('removeHero'), onclick: () => dropHero(field, item) },
+      svg('<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 10 M10 2 L2 10"/></svg>')));
   };
-  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif', onchange: () => pickPhoto(field, file) });
+  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif', multiple: true, onchange: () => pickPhoto(field, [...file.files], file) });
+  const cut = photo?.plain && CUSTOM_HEROES.includes(now) && el('label', { class: 'cut' },
+    el('input', { type: 'checkbox', checked: photo.cut, onchange: (e) => pickPhoto(field, [photo.file], null, e.target.checked) }), t('cutBackground'));
   const upload = el('label', { class: 'option option--hero option--upload' }, file,
     el('span', { class: 'option__face' },
       svg('<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 16 V5 M7 9.5 L12 4.5 L17 9.5 M4.5 15.5 V19.5 H19.5 V15.5"/></svg>'),
-      el('span', { class: 'option__none', text: t(photo ? 'uploadOther' : 'upload') })));
+      el('span', { class: 'option__none', text: t(mine.length ? 'uploadOther' : 'upload') })));
   const ready = field.values.filter((v) => v !== 'none' && !CUSTOM_HEROES.includes(v)).map((v) => option(v, heroUrl(v)));
   return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor('hero') }),
-    el('div', { class: 'options' }, option('none'), upload, photo && option(photo.kind, photo.url), ...ready)];
+    el('div', { class: 'options' }, option('none'), upload, ...mine.map((item) => option(item.kind, item.url, item)), ...ready), cut].filter(Boolean);
 }
 
-async function pickPhoto(field, input) {
-  const [file] = input.files;
-  if (!file) return;
+async function pickPhoto(field, files, input, cut = true) {
   clearError('hero');
-  try {
-    const next = await preparePhoto(file);
-    if (photo) URL.revokeObjectURL(photo.url);
+  for (const file of files) {
+    const again = files.length === 1 && photo?.file === file; // та сама картинка, лише з фоном чи без нього
+    if (!again && mine.length >= SHELF_MAX) {
+      input.value = '';
+      refreshHeroes(field);
+      return showHeroNote(fill(t('shelfFull'), { n: SHELF_MAX }));
+    }
+    let next;
+    try {
+      next = await preparePhoto(file, cut);
+    } catch {
+      if (input) input.value = '';
+      refreshHeroes(field);
+      return showFieldErrors([{ field: 'hero', code: 'bad_image' }], false);
+    }
+    next.id = await putOnShelf({ ...next, id: again ? photo.id : undefined });
+    if (again) {
+      URL.revokeObjectURL(photo.url);
+      mine[mine.indexOf(photo)] = next;
+    } else mine.unshift(next);
     photo = next;
-  } catch {
-    input.value = '';
-    return showFieldErrors([{ field: 'hero', code: 'bad_image' }], false);
+    store.set('yc_hero', next.id);
+    setValue('hero', photo.kind);
   }
-  setValue('hero', photo.kind);
-  document.querySelector('[data-field="hero"]').replaceWith(buildField(field));
+  refreshHeroes(field);
+  document.querySelector('[name="r-hero"]:checked')?.focus({ preventScroll: true });
+  paint({ still: true });
+}
+
+function showHeroNote(text) {
+  const box = document.querySelector('[data-field="hero"]');
+  box.classList.add('has-error');
+  box.querySelector('.field__error').textContent = text;
+}
+
+function refreshHeroes(field) {
+  document.querySelector('[data-field="hero"]')?.replaceWith(buildField(field));
+}
+
+function dropHero(field, item) {
+  mine.splice(mine.indexOf(item), 1);
+  takeOffShelf(item.id);
+  if (photo === item) {
+    if (CUSTOM_HEROES.includes(valueOf(field))) setValue('hero', 'none');
+    photo = null;
+  }
+  URL.revokeObjectURL(item.url);
+  refreshHeroes(field);
   document.querySelector('[name="r-hero"]:checked')?.focus({ preventScroll: true });
   paint({ still: true });
 }

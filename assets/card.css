@@ -179,25 +179,45 @@
 .card--sorry[data-stage='final'] { --halo: var(--bg-clear); }
 .card--sorry .card__bg { opacity: calc(1 - .55 * var(--calm, 0)); transition: opacity 1.2s; }
 .card--sorry { transition: background-color 1.2s; background: color-mix(in srgb, var(--bg-clear) calc(var(--calm, 0) * 100%), var(--bg)); }
+.card__rain { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+.card__rain--front { z-index: 1; }
 .drop { fill: none; stroke: var(--drop); stroke-width: 4; stroke-linecap: round; }
-.card .drops { opacity: calc(1 - var(--calm, 0)); }
-.card .drop { animation: fall .9s linear infinite; } .card .drop-1 { animation-delay: -.3s; animation-duration: 1.05s; } .card .drop-2 { animation-delay: -.6s; }
-@keyframes fall { from { transform: translate(10px, -34px); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } to { transform: translate(-12px, 42px); opacity: 0; } }
+.card .drops { display: none; }
+.puddle { fill: #fff; opacity: .2; } .puddle__shine { opacity: .9; }
+.rainbow { opacity: 0; transition: opacity 1.6s .3s; }
 .sun { transform-box: fill-box; transform-origin: center; }
 .card .sun { transition: transform 1s cubic-bezier(.3, 1.3, .5, 1), opacity .6s; transform: translate(-40px, 26px) scale(.5); opacity: 0; }
-.card .cloud { transition: transform 1.2s ease-out, opacity 1.2s; transform: translateX(calc(var(--calm, 0) * -46px)); }
-.ear-l, .ear-r, .cat-head { transform-box: fill-box; }
-.ear-l { transform-origin: 80% 90%; } .ear-r { transform-origin: 20% 90%; } .cat-head { transform-origin: 50% 90%; }
-.card .ear-l, .card .ear-r { transition: transform .5s; } .card .ear-l { transform: rotate(calc(-26deg * (1 - var(--calm, 0)))); } .card .ear-r { transform: rotate(calc(26deg * (1 - var(--calm, 0)))); }
+.card .sun > * { transform-box: fill-box; transform-origin: center; animation: sun-turn 40s linear infinite; }
+@keyframes sun-turn { to { transform: rotate(360deg); } }
+.card .cloud { transition: transform 1.2s ease-out, opacity 1.2s; transform: translateX(calc(var(--calm, 0) * -46px)); filter: brightness(calc(.8 + .2 * var(--calm, 0))); }
+.card .cloud--far { transform: translateX(calc(var(--calm, 0) * 60px)); }
+.card .cloud > * { animation: cloud-drift 6s ease-in-out infinite alternate; } .card .cloud--far > * { animation-duration: 9s; animation-direction: alternate-reverse; }
+@keyframes cloud-drift { from { transform: translate(-7px, 0); } to { transform: translate(7px, 3px); } }
+
+/* Кіт: дихає, махає хвостом, моргає, тремтить під дощем і повертає голову за курсором */
+.tail { transform-origin: 236px 268px; } .cat-body { transform-origin: 180px 290px; } .cat-look, .cat-head { transform-origin: 176px 176px; }
+.face-blink, .face-happy { opacity: 0; }
+.card .tail { animation: tail-swing 2.6s ease-in-out infinite alternate; }
+@keyframes tail-swing { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+.card .cat-body { animation: cat-breathe 1.9s ease-in-out infinite alternate; }
+@keyframes cat-breathe { to { transform: scale(1.015, .985); } }
+.card .cat-look { transition: transform .35s ease-out; transform: translate(calc(var(--look-x, 0) * 5px), calc(4px + var(--look-y, 0) * 3px)) rotate(calc(var(--look-x, 0) * 4deg)); }
+.card .cat-head { animation: shiver 3.4s ease-in-out infinite; }
+@keyframes shiver { 0%, 62%, 100% { transform: translateY(0); } 30% { transform: translateY(1.6px); } 70%, 78%, 86% { transform: translate(-1.2px, 1px) rotate(-1deg); } 74%, 82%, 90% { transform: translate(1.2px, 1px) rotate(1deg); } }
+.card .face-blink { animation: cat-blink 4.6s linear infinite; }
+@keyframes cat-blink { 0%, 93% { opacity: 0; } 94%, 98% { opacity: 1; } 99%, 100% { opacity: 0; } }
 .purr { position: absolute; width: 9cqw; height: auto; pointer-events: none; animation: purr .9s ease-out both; }
 @keyframes purr { from { transform: translate(-50%, -50%) scale(.4); opacity: 1; } to { transform: translate(-50%, calc(-50% - 60px)) scale(1.1) rotate(12deg); opacity: 0; } }
-.face-happy { opacity: 0; }
 .is-petted .cat-head { animation: nuzzle 1.1s ease-in-out infinite alternate; }
-@keyframes nuzzle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes nuzzle { from { transform: rotate(-4deg) translateX(-2px); } to { transform: rotate(4deg) translateX(2px); } }
+.is-petted .face-blink { animation: none; opacity: 1; }
 .card--sorry[data-stage='final'] .sun { transform: none; opacity: 1; }
-.card--sorry[data-stage='final'] .cloud { transform: translateX(-70px); opacity: .9; }
-.card--sorry[data-stage='final'] :is(.ear-l, .ear-r) { transform: none; }
-.card--sorry[data-stage='final'] .face-sad { opacity: 0; } .card--sorry[data-stage='final'] .face-happy { opacity: 1; }
+.card--sorry[data-stage='final'] .cloud { transform: translateX(-70px); opacity: .95; }
+.card--sorry[data-stage='final'] .cloud--far { transform: translateX(80px); }
+.card--sorry[data-stage='final'] .rainbow { opacity: .6; }
+.card--sorry[data-stage='final'] :is(.face-sad, .face-blink) { opacity: 0; animation: none; } .card--sorry[data-stage='final'] .face-happy { opacity: 1; }
+.card--sorry[data-stage='final']:not(.is-still) .kitty { transform-origin: 180px 290px; animation: cat-jump .6s cubic-bezier(.3, .6, .4, 1) 2; }
+@keyframes cat-jump { 0%, 100% { transform: none; } 18% { transform: scale(1.06, .92); } 55% { transform: translateY(-26px) scale(.97, 1.04); } 85% { transform: scale(1.04, .95); } }
 .pet-btn { --ratio: calc(360 / 320); left: 50%; top: calc(50cqh + var(--h) * .06); width: calc(var(--w) * .46); height: calc(var(--h) * .44); border-radius: 45%; touch-action: none; cursor: grab; }
 
 /* Персонажі */
@@ -206,16 +226,16 @@
 .hero--photo { aspect-ratio: 1; object-fit: cover; border: 1.6cqw solid #fff; border-radius: 22%; box-shadow: 0 8px 22px -10px rgb(0 0 0 / .45); }
 .has-hero :is(.cats, .goose, .kitty) { display: none; }
 .hero--scene { position: absolute; left: 50%; --w: min(100cqw, 100cqh * var(--ratio)); transform-origin: 50% 100%; animation: breathe 2.2s ease-in-out infinite alternate; }
-@keyframes breathe { from { transform: translate(-50%, -100%) scale(1, 1) rotate(-1.5deg); } to { transform: translate(-50%, -100%) scale(1.02, .97) rotate(1.5deg); } }
+@keyframes breathe { from { transform: translate(-50%, -100%) perspective(500px) rotateY(-16deg) rotate(-1.5deg); } to { transform: translate(-50%, -100%) perspective(500px) rotateY(16deg) scale(1.02, .97) rotate(1.5deg); } }
 .card--months .hero--scene { --ratio: 360 / 390; width: calc(var(--w) * .42); top: calc(50cqh + var(--w) * .305); }
 .card--love .card__art { container-type: size; }
 .card--love .hero--scene { --ratio: 360 / 330; width: calc(var(--w) * .58); top: calc(50cqh + var(--w) * .41); }
 .card--sorry .hero--scene { --ratio: 360 / 320; width: calc(var(--w) * .46); top: calc(50cqh + var(--w) * .37); filter: saturate(calc(.25 + .75 * var(--calm, 0))); }
 .card:is(.goose-hop, [data-stage='final']):not(.is-still) .hero--scene { animation: hero-hop .55s ease-out 2, breathe 2.2s ease-in-out 1.1s infinite alternate; }
-@keyframes hero-hop { 0%, 100% { transform: translate(-50%, -100%); } 25% { transform: translate(-50%, -100%) scale(1.08, .9); } 60% { transform: translate(-50%, -116%) scale(.96, 1.05); } }
+@keyframes hero-hop { 0% { transform: translate(-50%, -100%) perspective(500px) rotateY(0); } 25% { transform: translate(-50%, -100%) perspective(500px) rotateY(0) scale(1.08, .9); } 60% { transform: translate(-50%, -118%) perspective(500px) rotateY(230deg) scale(.96, 1.05); } 100% { transform: translate(-50%, -100%) perspective(500px) rotateY(360deg); } }
 .guide { display: flex; align-items: flex-end; gap: 4cqw; width: 100%; }
 .hero--guide { width: 25cqw; flex: none; animation: bob 1.8s ease-in-out infinite alternate; }
-@keyframes bob { from { transform: rotate(-3deg); } to { transform: translateY(-5px) rotate(3deg); } }
+@keyframes bob { from { transform: perspective(400px) rotateY(-20deg) rotate(-3deg); } to { transform: perspective(400px) translateY(-5px) rotateY(20deg) rotate(3deg); } }
 .guide__bubble { position: relative; margin-bottom: 7cqw !important; padding: 3cqw 4.5cqw; background: var(--paper); color: #26233a; border-radius: 18px; font-size: clamp(15px, 4.5cqw, 19px); line-height: 1.3; text-align: left; }
 .guide__bubble::before { content: ''; position: absolute; left: -9px; bottom: 12px; border: solid transparent; border-width: 7px 11px 7px 0; border-right-color: var(--paper); }
 .letter--hero { position: relative; }
@@ -229,8 +249,14 @@
 .gate--cover > * { position: relative; z-index: 2; }
 .gate--cover .card__to { font-size: clamp(28px, 10.5cqw, 46px); }
 .gate__hero { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; z-index: 0; }
-.gate__hero .hero { width: min(62cqw, 38cqh); animation: hello 2.4s ease-in-out infinite; }
-@keyframes hello { 0%, 60%, 100% { transform: none; } 6% { transform: scale(1.06, .92); } 16% { transform: translateY(-9%) rotate(-4deg) scale(.97, 1.04); } 28% { transform: scale(1.04, .95); } 38% { transform: rotate(3deg); } }
+.gate__hero .hero { width: min(62cqw, 38cqh); animation: hello 4.8s ease-in-out infinite; }
+/* Вітання: підстрибує, роззирається, а потім крутиться навколо себе */
+@keyframes hello {
+  0%, 22%, 52%, 100% { transform: perspective(700px) rotateY(0); }
+  4% { transform: perspective(700px) scale(1.06, .92); } 9% { transform: perspective(700px) translateY(-9%) rotate(-4deg) scale(.97, 1.04); } 15% { transform: perspective(700px) scale(1.04, .95); }
+  30% { transform: perspective(700px) rotateY(-28deg) rotate(-2deg); } 42% { transform: perspective(700px) rotateY(28deg) rotate(2deg); }
+  60% { transform: perspective(700px) rotateY(0) scale(1.06, .92); } 72% { transform: perspective(700px) translateY(-12%) rotateY(200deg); } 82% { transform: perspective(700px) rotateY(360deg) scale(1.05, .94); } 88%, 99.9% { transform: perspective(700px) rotateY(360deg); }
+}
 .gate--cover .choice { margin-top: 3cqh; align-items: center; flex-wrap: nowrap; gap: 10px; max-width: 100%; }
 .gate--cover .card-btn { min-width: 0; padding-inline: clamp(12px, 5cqw, 26px); overflow-wrap: anywhere; }
 .gate--cover .card-btn { transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); transform: scale(calc(1 + var(--refusals, 0) * .06)); }

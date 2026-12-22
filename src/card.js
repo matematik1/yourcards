@@ -3,6 +3,7 @@ import { CUSTOM_HEROES, heartsFor } from '../assets/templates.js';
 import { ART, backdropUrl, bouquetSpots, flameSpots } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
 import { Effects, spriteUrl } from './effects.js';
+import { Rain } from './rain.js';
 import { el, svg } from './dom.js';
 import { addGates } from './games.js';
 
@@ -424,9 +425,33 @@ function flowers(ctx) {
   body.append(ctx.hint(t.hintFlowers));
 }
 
+/** Два полотна: далекі краплі йдуть за котом, найближчі перед ним. */
+function makeRain({ root, inner, art, cleanups }) {
+  const [back, front] = ['back', 'front'].map((side) => el('canvas', { class: `card__rain card__rain--${side}`, 'aria-hidden': 'true' }));
+  inner.before(back);
+  inner.after(front);
+  const box = (selector) => art.querySelector(selector)?.getBoundingClientRect();
+  const rain = new Rain(back, front, () => {
+    const card = root.getBoundingClientRect();
+    const k = card.width ? root.clientWidth / card.width : 1; // картка може бути зменшена через transform
+    const puddle = box('.puddle');
+    const head = box('.has-hero .hero--scene') ? null : box('.cat-head');
+    return {
+      top: puddle ? (puddle.top - card.top) * k - 8 : root.clientHeight * 0.8,
+      bottom: root.clientHeight,
+      head: head?.width ? { x: (head.left - card.left + head.width * 0.44) * k, y: (head.top - card.top + head.height * 0.42) * k, rx: head.width * 0.24 * k, ry: head.height * 0.2 * k } : null,
+    };
+  });
+  const watch = new ResizeObserver(() => rain.resize());
+  watch.observe(art);
+  cleanups.push(() => { rain.destroy(); watch.disconnect(); });
+  return rain;
+}
+
 /* ---------- Вибачення: погладжений кіт проганяє дощ ---------- */
 function sorry(ctx) {
   const { p, t, inner, art, body, root, cleanups } = ctx;
+  const rain = makeRain(ctx);
   let calm = 0;
   let last = null;
   let heartAt = 0;
@@ -447,6 +472,7 @@ function sorry(ctx) {
     if (calm >= 1) return;
     calm = Math.min(1, calm + amount);
     root.style.setProperty('--calm', calm);
+    rain.calm(calm);
     root.classList.add('is-petted');
     if (point && performance.now() - heartAt > 220) purr(point);
     if (calm >= 1) ctx.reveal();
@@ -462,7 +488,15 @@ function sorry(ctx) {
   button.addEventListener('pointerleave', () => { last = null; });
   button.addEventListener('pointercancel', () => { last = null; });
   button.addEventListener('click', (e) => pet(0.25, e.detail ? e : null));
-  ctx.onFinal = () => { root.style.setProperty('--calm', 1); button.remove(); };
+  ctx.onFinal = () => { root.style.setProperty('--calm', 1); rain.calm(1); button.remove(); };
+
+  // Кіт дивиться туди, де палець чи курсор
+  root.addEventListener('pointermove', (e) => {
+    const box = root.getBoundingClientRect();
+    const at = (v) => Math.max(-1, Math.min(1, v * 2 - 1)).toFixed(2);
+    root.style.setProperty('--look-x', at((e.clientX - box.left) / box.width));
+    root.style.setProperty('--look-y', at((e.clientY - box.top) / box.height));
+  });
 
   art.append(button);
   inner.append(title(p.title), art, body);

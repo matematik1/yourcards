@@ -38,3 +38,6 @@ export const deleteCard = (id, key) =>
 export const imageUrl = (id) => `${API_BASE}/api/cards/${encodeURIComponent(id)}/image`;
 
 export const getCard = (id) => request(`/api/cards/${encodeURIComponent(id)}`);
+
+/** Мова за країною відвідувача або null, якщо країна невідома. */
+export const getLocale = () => request('/api/locale', {}, 1200).then(({ lang }) => lang);

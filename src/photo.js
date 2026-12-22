@@ -7,18 +7,21 @@ const SIDES = [640, 512, 400, 320];
 /**
  * Фото без прозорості (kind: photo) стає квадратом у рамці,
  * вирізаний персонаж (kind: sticker) лишається без тла.
- * @returns {Promise<{blob: Blob, url: string, kind: 'photo'|'sticker'}>}
+ * Однотонне тло малюнка прибираємо самі, якщо cut не вимкнено.
+ * @returns {Promise<{blob: Blob, url: string, kind: 'photo'|'sticker', file: File, plain: boolean, cut: boolean}>}
  */
-export async function preparePhoto(file) {
+export async function preparePhoto(file, cut = true) {
   if (!file.type.startsWith('image/') || file.size > MAX_FILE) throw new Error('bad_image');
-  const source = await load(file);
+  const image = await load(file);
+  const clean = cutBackground(image);
+  const source = cut && clean ? clean : image;
   const { kind, box } = inspect(source);
   for (const side of SIDES) {
     const canvas = draw(source, kind, box, side);
     // Safari не вміє кодувати WebP і мовчки віддає PNG: для фото тоді беремо JPEG
     let blob = await encode(canvas, 'image/webp', 0.86);
     if (blob?.type !== 'image/webp') blob = await encode(canvas, kind === 'photo' ? 'image/jpeg' : 'image/png', 0.86);
-    if (blob && blob.size <= MAX_IMAGE_BYTES) return { blob, url: URL.createObjectURL(blob), kind };
+    if (blob && blob.size <= MAX_IMAGE_BYTES) return { blob, url: URL.createObjectURL(blob), kind, file, plain: Boolean(clean), cut };
   }
   throw new Error('bad_image');
 }
@@ -38,9 +41,62 @@ async function load(file) {
   }
 }
 
+const sizeOf = (image) => [image.naturalWidth || image.width, image.naturalHeight || image.height];
+
+/**
+ * Прибирає однотонне тло: заливка йде від країв, тому такий самий колір усередині малюнка лишається.
+ * @returns {HTMLCanvasElement|null} null, якщо тло не однотонне або вже прозоре
+ */
+function cutBackground(image) {
+  const [iw, ih] = sizeOf(image);
+  const k = Math.min(1, 900 / Math.max(iw, ih));
+  const w = Math.max(1, Math.round(iw * k));
+  const h = Math.max(1, Math.round(ih * k));
+  if (w < 16 || h < 16) return null;
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const c = canvas.getContext('2d', { willReadFrequently: true });
+  // Скриншоти часто мають по краю чужу рамку в піксель: два крайні пікселі зрізаємо
+  c.drawImage(image, 2, 2, iw - 4, ih - 4, 0, 0, w, h);
+  const pixels = c.getImageData(0, 0, w, h);
+  const { data } = pixels;
+
+  const edge = [];
+  for (let x = 0; x < w; x++) edge.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) edge.push(y * w, y * w + w - 1);
+  if (edge.some((i) => data[i * 4 + 3] < 250)) return null;
+  const tone = [0, 1, 2].map((n) => edge.map((i) => data[i * 4 + n]).sort((a, b) => a - b)[edge.length >> 1]);
+  const far = (i) => Math.max(...tone.map((v, n) => Math.abs(data[i * 4 + n] - v)));
+  if (edge.filter((i) => far(i) <= 14).length < edge.length * 0.9) return null;
+
+  const gone = new Uint8Array(w * h);
+  const queue = edge.filter((i) => far(i) <= 34);
+  for (const i of queue) gone[i] = 1;
+  for (let at = 0; at < queue.length; at++) {
+    const i = queue[at];
+    const x = i % w;
+    for (const next of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+      if (next < 0 || next >= gone.length || gone[next] || far(next) > 34) continue;
+      gone[next] = 1;
+      queue.push(next);
+    }
+  }
+  if (queue.length > gone.length * 0.97) return null;
+  // Край мʼякий: пікселі поруч із прибраним тлом напівпрозорі й без його кольору
+  for (let i = 0; i < gone.length; i++) {
+    if (gone[i]) { data[i * 4 + 3] = 0; continue; }
+    const x = i % w;
+    if (!((x > 0 && gone[i - 1]) || (x < w - 1 && gone[i + 1]) || gone[i - w] || gone[i + w])) continue;
+    const alpha = Math.min(1, Math.max(0.25, far(i) / 110));
+    for (let n = 0; n < 3; n++) data[i * 4 + n] = (data[i * 4 + n] - tone[n] * (1 - alpha)) / alpha;
+    data[i * 4 + 3] = alpha * 255;
+  }
+  c.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 /** Чи є прозоре тло, і де закінчується сам персонаж. */
 function inspect(image) {
-  const { naturalWidth: w, naturalHeight: h } = image;
+  const [w, h] = sizeOf(image);
   const k = Math.min(1, 200 / Math.max(w, h));
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) });
   const c = canvas.getContext('2d', { willReadFrequently: true });

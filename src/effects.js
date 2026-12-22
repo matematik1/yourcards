@@ -1,4 +1,4 @@
-// Частинки на canvas: фонова анімація і «вибух» у момент фіналу.
+// Обʼємні частинки на canvas: кожна має глибину й обертається в просторі.
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -35,7 +35,8 @@ const FLAT = {
 const COLORS = { confetti: ['--accent', '--accent2', '--paper', '--flame'], snow: ['--snow'], petals: ['--accent', '--accent2', '--paper'] };
 
 const CALM = 16; // стільки частинок лишається після зливи
-const AMOUNT = { drift: 18, shower: 60, fountain: 0, swirl: 24 };
+const AMOUNT = { drift: 18, shower: 60, fountain: 0, swirl: 24, orbit: 22, warp: 26, fireworks: 0 };
+const FLIP = { hearts: 1.1, kisses: 0.9, stars: 1.6, gems: 1.4, sakura: 1.3, flowers: 0.5, snow: 0.9, confetti: 4, petals: 2.2 }; // швидкість обертання навколо осі
 
 export class Effects {
   /** ambient: false залишає полотно порожнім до фіналу */
@@ -86,6 +87,9 @@ export class Effects {
       angle: upright ? rand(-0.35, 0.35) : rand(0, TAU),
       sway: rand(6, 20),
       phase: rand(0, TAU),
+      z: rand(0, 1), // 0 далеко, 1 близько
+      turn: rand(0, TAU),
+      flip: (FLIP[this.kind] ?? 0) * rand(0.6, 1.4) * pick([-1, 1]),
     };
   }
 
@@ -93,6 +97,11 @@ export class Effects {
     const base = this.look();
     if (this.motion === 'swirl') {
       return { ...base, orbit: rand(0, TAU), radius: rand(0.18, 0.62), speed: rand(0.25, 0.6), x: 0, y: 0, vx: 0, vy: 0 };
+    }
+    if (this.motion === 'orbit') return { ...base, x: 0, y: 0, vx: 0, vy: 0, ring: rand(0, TAU), lane: pick([-1, 0, 1]), sway: 0 };
+    if (this.motion === 'warp') {
+      const from = rand(0, TAU);
+      return { ...base, x: 0, y: 0, vx: 0, vy: 0, sway: 0, away: anywhere ? rand(0.12, 1) : 1, dx: Math.cos(from) * rand(0.05, 0.2), dy: Math.sin(from) * rand(0.05, 0.2) };
     }
     if (this.motion === 'shower') {
       return { ...base, x: rand(0, this.w), y: anywhere ? rand(-this.h * 1.3, 0) : -40, vx: rand(-14, 14), vy: rand(130, 260), falls: true };
@@ -127,10 +136,25 @@ export class Effects {
     }
   }
 
+  /** Салют: залп розлітається кулею, тому частинки летять і до глядача, і від нього */
+  firework() {
+    const x = this.w * rand(0.18, 0.82);
+    const y = this.h * rand(0.14, 0.42);
+    const power = this.w * rand(0.55, 0.85);
+    for (let i = 0; i < 20; i++) {
+      const up = Math.acos(rand(-1, 1));
+      const around = rand(0, TAU);
+      this.parts.push({
+        ...this.look(), x, y, z: 0.5 + Math.cos(around) * Math.sin(up) * 0.5, sway: 0, spin: rand(-3, 3), life: rand(1.3, 1.9),
+        vx: Math.sin(around) * Math.sin(up) * power, vy: Math.cos(up) * power - 60, light: true,
+      });
+    }
+  }
+
   start() {
     let last = performance.now();
     const tick = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       this.step(dt);
       this.frame = requestAnimationFrame(tick);
@@ -146,6 +170,11 @@ export class Effects {
       if (this.clock <= 0) { this.fountain(); this.clock = 1.5; }
     }
 
+    if (this.motion === 'fireworks' && this.filled) {
+      this.clock -= dt;
+      if (this.clock <= 0) { this.firework(); this.clock = rand(1.3, 2.1); }
+    }
+
     let steady = this.parts.filter((p) => p.life === undefined).length;
     this.parts = this.parts.filter((p) => {
       if (p.life !== undefined) return p.life > 0 && p.y < this.h + 60;
@@ -156,7 +185,7 @@ export class Effects {
     this.parts.forEach((p, i) => {
       if (p.life !== undefined) {
         p.life -= dt;
-        p.vy += 420 * dt;
+        p.vy += (p.light ? 170 : 420) * dt;
         if (this.motion !== 'fountain') p.vx *= 1 - 1.4 * dt;
         p.alpha = Math.max(0, Math.min(1, p.life * 1.6));
       } else if (p.orbit !== undefined) {
@@ -164,15 +193,31 @@ export class Effects {
         const pulse = p.radius * (1 + 0.16 * Math.sin(p.phase));
         p.x = this.w / 2 + Math.cos(p.orbit) * pulse * this.w * 0.86;
         p.y = this.h / 2 + Math.sin(p.orbit) * pulse * this.h * 0.8;
+      } else if (p.ring !== undefined) {
+        // Карусель: коло, нахилене до глядача; спереду більше, позаду менше й блідіше
+        p.ring += 0.55 * dt;
+        p.z = 0.5 + Math.sin(p.ring) * 0.5;
+        p.x = this.w / 2 + Math.cos(p.ring) * this.w * (0.44 + p.lane * 0.05);
+        p.y = this.h * (0.46 + p.lane * 0.2) + Math.sin(p.ring) * this.h * 0.07 + Math.sin(p.phase) * 6;
+      } else if (p.away !== undefined) {
+        // Назустріч: з глибини картки просто на глядача
+        p.away -= 0.22 * dt;
+        if (p.away <= 0.1) p = this.parts[i] = this.make(false);
+        p.x = this.w / 2 + (p.dx / p.away) * this.w;
+        p.y = this.h * 0.45 + (p.dy / p.away) * this.h;
       } else if (p.vy > 0 ? p.y > this.h + 40 : p.y < -40) {
         p = this.parts[i] = this.make(false);
       }
       p.phase += dt * 1.4;
-      p.x += (p.vx + Math.sin(p.phase) * p.sway) * dt;
-      p.y += p.vy * dt;
+      p.turn += p.flip * dt;
+      // Ближчі рухаються швидше за далекі, тому видно глибину
+      const near = p.life === undefined ? 0.6 + p.z * 0.8 : 1;
+      p.x += (p.vx + Math.sin(p.phase) * p.sway) * near * dt;
+      p.y += p.vy * near * dt;
       p.angle += p.spin * dt;
-      this.draw(p);
     });
+    // Спершу далекі, потім близькі
+    [...this.parts].sort((a, b) => a.z - b.z).forEach((p) => this.draw(p));
   }
 
   draw(p) {
@@ -181,7 +226,18 @@ export class Effects {
     c.save();
     c.translate(p.x, p.y);
     c.rotate(p.angle);
-    c.globalAlpha = p.alpha;
+    let scale = 0.62 + p.z * 0.76;
+    let alpha = p.alpha * (0.6 + p.z * 0.4);
+    if (p.ring !== undefined) alpha *= 0.45 + p.z * 0.55;
+    if (p.away !== undefined) {
+      scale = Math.min(2.1, 0.3 / p.away);
+      alpha = p.alpha * Math.min(1, (1 - p.away) * 4) * Math.min(1, (p.away - 0.1) * 8);
+    }
+    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+    // Поворот навколо вертикальної осі: папірці крутяться повністю, обʼємні фігурки лише погойдуються,
+    // бо плоска картинка ребром виглядала б як риска
+    const face = p.image ? Math.cos(Math.sin(p.turn) * 1.1) : Math.max(0.16, Math.abs(Math.cos(p.turn)));
+    c.scale(scale * face, scale);
     if (p.image) {
       // Метелики складають крила
       if (this.kind === 'butterflies') c.scale(0.35 + 0.65 * Math.abs(Math.cos(p.phase * 5)), 1);

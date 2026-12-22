@@ -1,3 +1,4 @@
+import { langByCountry } from '../../src/locale.js';
 import { CUSTOM_HEROES } from '../../assets/templates.js';
 import { MAX_IMAGE_BYTES, cleanImage } from '../../src/image.js';
 import { validateCard } from '../../src/validate.js';
@@ -77,6 +78,12 @@ async function route(request, env, ctx, originAllowed, headers) {
       return createCard(request, env);
     }
     throw new ApiError(405, 'method_not_allowed');
+  }
+
+  // Мова сайту за країною. Адресу й країну не записуємо.
+  if (pathname === '/api/locale') {
+    if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
+    return { status: 200, body: { lang: langByCountry(request.cf?.country) } };
   }
 
   const match = pathname.match(/^\/api\/cards\/([^/]+?)(\/image)?$/);

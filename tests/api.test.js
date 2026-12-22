@@ -136,3 +136,12 @@ test('видалення: лише зі своїм ключем і разом і
   assert.equal((await remove(id, key)).status, 404);
   assert.equal((await fetch(`${API}/api/cards/${other.id}`)).status, 200);
 });
+
+test('мова за країною: лише читання, чужий сайт не пройде', async () => {
+  const ok = await fetch(`${API}/api/locale`, { headers: { Origin: ORIGIN } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  assert.ok([null, 'uk', 'ru', 'en'].includes((await ok.json()).lang));
+  assert.equal((await fetch(`${API}/api/locale`, { method: 'POST', headers: { Origin: ORIGIN } })).status, 405);
+  assert.equal((await fetch(`${API}/api/locale`, { headers: { Origin: 'https://evil.example' } })).status, 403);
+});

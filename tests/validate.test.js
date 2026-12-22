@@ -1,3 +1,4 @@
+import { langByCountry } from '../src/locale.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateCard, cleanText } from '../src/validate.js';
@@ -226,4 +227,11 @@ test('сторінки посилань свіжі: npm run pages', async () => 
     const image = /og:image" content="https:\/\/matematik1\.github\.io\/yourcards\/([^"]+)/.exec(html)[1];
     assert.ok(existsSync(new URL(`../${image}`, import.meta.url)), image);
   }
+});
+
+test('мова сайту за країною: Україна, країни СНД, решта світу', () => {
+  assert.equal(langByCountry('UA'), 'uk');
+  for (const country of ['RU', 'BY', 'KZ', 'KG', 'TJ', 'TM', 'UZ', 'AM', 'AZ', 'MD']) assert.equal(langByCountry(country), 'ru', country);
+  for (const country of ['PL', 'DE', 'US', 'GB', 'GE', 'LT']) assert.equal(langByCountry(country), 'en', country);
+  for (const country of [undefined, null, '', 'XX', 'T1', 'ua']) assert.equal(langByCountry(country), null, String(country));
 });

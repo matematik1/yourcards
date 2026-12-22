@@ -28,6 +28,9 @@ textarea::-webkit-scrollbar-track { margin-block: 8px; }
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 }
+/* Мову ще визначаємо; якщо щось піде не так, сторінка все одно зʼявиться за 2 с */
+html.waits:not(.is-ready) body { animation: wait 2s step-end both; }
+@keyframes wait { from { visibility: hidden; } to { visibility: visible; } }
 body { margin: 0; background: var(--ground); color: var(--text); font: 400 17px/1.5 'Golos Text', system-ui, sans-serif; }
 h1, h2, p, ul, ol, fieldset { margin: 0; padding: 0; }
 button, input, textarea { font: inherit; color: inherit; }
@@ -256,3 +259,9 @@ main { padding-bottom: 80px; }
   .moments { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.cut { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 10px; cursor: pointer; }
+.cut input { width: 20px; height: 20px; accent-color: var(--accent, #d32f4f); }
+.own-hero { position: relative; }
+.own-hero__drop { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 2px solid var(--ground); border-radius: 50%; background: var(--on); color: var(--on-text); cursor: pointer; }
+.own-hero__drop::before { content: ''; position: absolute; inset: -8px; }
+.own-hero__drop path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
