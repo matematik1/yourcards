@@ -55,6 +55,19 @@ const t = (key) => UI[ui][key];
 const fieldsOf = () => TEMPLATES[draft.templateId].fields;
 const cardLang = () => (LANGS.includes(draft.shared.lang) ? draft.shared.lang : ui);
 
+/** Готові фрази, які людина не міняла, переходять на мову листівки. Власний текст лишається як є. */
+function inCardLang(field, text) {
+  const ready = (lang) => {
+    const { phrases, defaults, shared } = CARD[lang];
+    return [...(phrases[field.name === 'message' ? draft.templateId : field.name] ?? []), defaults[draft.templateId][field.name], shared[field.name]];
+  };
+  for (const lang of LANGS) {
+    const i = text ? ready(lang).indexOf(text) : -1;
+    if (i >= 0) return ready(cardLang())[i] ?? text;
+  }
+  return text;
+}
+
 /** Правка користувача, інакше готовий текст мовою листівки. */
 function valueOf(field) {
   if (field.name === 'lang') return cardLang();
@@ -68,6 +81,7 @@ function valueOf(field) {
   if (field.type === 'flowers' && source?.[field.name]) {
     return source[field.name].map((id) => field.replaced[id] ?? id).filter((id) => field.values.includes(id));
   }
+  if (typeof source?.[field.name] === 'string') return inCardLang(field, source[field.name]);
   return source?.[field.name] ?? CARD[cardLang()].defaults[draft.templateId][field.name] ?? CARD[cardLang()].shared[field.name] ?? field.default ?? (field.type === 'list' ? [] : '');
 }
 
