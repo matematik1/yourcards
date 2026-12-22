@@ -50,6 +50,13 @@ export const LANDING = {
       inside: ['Дощ, який минає від дотику', 'Лист до 500 символів, щоб пояснити все спокійно', 'Замість кота можна поставити свого персонажа'],
       wishes: ['Пробач, я був неправий і зрозумів це надто пізно. Хочу все виправити.', 'Мені шкода не того, що ми посварилися, а того, що я тебе не почула.', 'Не прошу забути, прошу дати мені ще одну спробу поговорити.', 'Я сказав зайве. Ти не заслуговуєш на такі слова, вибач.', 'Миримось? З мене чай, твоє улюблене печиво і жодного «але».'],
     },
+    miss: {
+      title: 'Листівка «Сумую за тобою»: лист у пляшці онлайн', name: 'Листівка «Сумую за тобою»',
+      description: 'Листівка для людини, яка далеко: пляшка з листом на березі моря, корок виймають пальцем, і всередині твої слова. За посиланням, безкоштовно.',
+      lead: 'На березі лежить пляшка, а в ній згорнутий лист. Людина витягує корок і читає, як сильно на неї чекають.',
+      inside: ['Море на справжніх фото: заграва, прибій або туман', 'Пляшка, з якої треба витягнути корок', 'Лист до 500 символів, який пишеться на очах'],
+      wishes: ['Сумую за тобою так, що рахую не дні, а години. Повертайся швидше.', 'У нас удома все на місці, тільки тебе не вистачає.', 'Кілометри не заважають думати про тебе щоранку. Обіймаю здалеку.', 'Друже, без твоїх жартів тут якось дуже серйозно. Приїзди!', 'Мамо, сумую за нашими вечірніми розмовами. Скоро приїду.'],
+    },
   },
   ru: {
     birthday: {
@@ -101,6 +108,13 @@ export const LANDING = {
       inside: ['Дождь, который проходит от касания', 'Письмо до 500 символов, чтобы спокойно всё объяснить', 'Вместо кота можно поставить своего персонажа'],
       wishes: ['Прости, я был неправ и понял это слишком поздно. Хочу всё исправить.', 'Мне жаль не того, что мы поссорились, а того, что я тебя не услышала.', 'Не прошу забыть, прошу дать мне ещё одну попытку поговорить.', 'Я сказал лишнее. Ты не заслуживаешь таких слов, извини.', 'Миримся? С меня чай, твоё любимое печенье и ни одного «но».'],
     },
+    miss: {
+      title: 'Открытка «Скучаю по тебе»: письмо в бутылке онлайн', name: 'Открытка «Скучаю по тебе»',
+      description: 'Открытка для человека, который далеко: бутылка с письмом на берегу моря, пробку вынимают пальцем, а внутри твои слова. По ссылке, бесплатно.',
+      lead: 'На берегу лежит бутылка, а в ней свёрнутое письмо. Человек вынимает пробку и читает, как сильно его ждут.',
+      inside: ['Море на настоящих фото: зарево, прибой или туман', 'Бутылка, из которой нужно вынуть пробку', 'Письмо до 500 символов, которое пишется на глазах'],
+      wishes: ['Скучаю по тебе так, что считаю не дни, а часы. Возвращайся скорее.', 'У нас дома всё на месте, только тебя не хватает.', 'Километры не мешают думать о тебе каждое утро. Обнимаю издалека.', 'Друг, без твоих шуток тут как-то слишком серьёзно. Приезжай!', 'Мама, скучаю по нашим вечерним разговорам. Скоро приеду.'],
+    },
   },
   en: {
     birthday: {
@@ -151,6 +165,13 @@ export const LANDING = {
       lead: 'A cat sits in the rain until someone pets it. When the clouds part, they can read what was hard to say out loud.',
       inside: ['Rain that stops when the cat is petted', 'A letter of up to 500 characters to explain things calmly', 'Your own character can take the cat’s place'],
       wishes: ['I am sorry. I was wrong and understood it too late. I want to make it right.', 'What I regret is not the argument, it is that I did not listen to you.', 'I am not asking you to forget, only for one more chance to talk.', 'I said too much. You did not deserve those words. I am sorry.', 'Peace? I will bring tea, your favourite biscuits and not a single “but”.'],
+    },
+    miss: {
+      title: 'I miss you card online: a message in a bottle', name: 'I miss you card',
+      description: 'A card for someone far away: a bottle on the seashore with your letter inside. They pull out the cork and read it. Free, sent as a link, no sign-up.',
+      lead: 'There is a bottle on the shore with a rolled-up letter in it. They pull out the cork and read how much they are missed.',
+      inside: ['Real photos of the sea: afterglow, surf or mist', 'A bottle with a cork to pull out', 'A letter of up to 500 characters that writes itself as they watch'],
+      wishes: ['I miss you so much that I count the hours, not the days. Come back soon.', 'Everything at home is in its place, only you are missing.', 'The distance does not stop me from thinking of you every morning. Hugs from afar.', 'It is far too serious here without your jokes, my friend. Come over!', 'Mum, I miss our evening talks. I will visit soon.'],
     },
   },
 };

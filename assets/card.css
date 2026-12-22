@@ -25,6 +25,9 @@
 [data-theme='rain'] { --bg: #6d8fb8; --bg-clear: #a9dcf7; --ground: #56779f; --ink: #10254a; --accent: #d63a5c; --accent2: #ff9db0; --dark: #2a2140; --fur: #f2a54a; --stripe: #cf7a26; --cloud: #dfe8f3; --drop: #e4f0ff; }
 [data-theme='dusk'] { --bg: #8a7bb0; --bg-clear: #ffc9a8; --ground: #6f6098; --ink: #26164a; --accent: #c42f5f; --accent2: #ffe08a; --dark: #26164a; --fur: #f7efe6; --stripe: #d3bfae; --cloud: #cfc6e4; --drop: #efe9ff; }
 [data-theme='moss'] { --bg: #7da08e; --bg-clear: #cdeab0; --ground: #527465; --ink: #14352a; --accent: #cf3f4a; --accent2: #ffd35c; --dark: #20282c; --fur: #8b97a3; --stripe: #66727e; --cloud: #e3ece4; --drop: #ecf7f0; }
+[data-theme='blaze'] { --halo: #5a1d45; --bg: #e98a78; --ground: #a8505a; --ink: #fff; --accent: #b3123f; --accent2: #ffd35c; --dark: #3d1230; }
+[data-theme='surf'] { --halo: #eaf3ff; --bg: #a9c8e8; --ground: #b98a62; --ink: #142c57; --accent: #b8264a; --accent2: #ffb84d; --dark: #142c57; }
+[data-theme='mist'] { --halo: #e9edf5; --bg: #b4bccd; --ground: #8b909c; --ink: #1c2a47; --accent: #8a2f5c; --accent2: #f4b9a7; --dark: #1c2a47; }
 
 .f-ink { fill: var(--ink); } .f-dark { fill: var(--dark); } .f-accent { fill: var(--accent); } .f-accent2 { fill: var(--accent2); }
 .f-paper { fill: var(--paper); } .f-ground { fill: var(--ground); } .f-shade { fill: var(--shade); }
@@ -83,8 +86,8 @@
 .is-writing[data-stage='intro'] .letter > p { visibility: hidden; }
 [data-stage='final'] .card__body { min-height: 0; }
 .card--thanks .card__art > svg { overflow: visible; }
-/* На фото поля підказка стоїть на папері, інакше її не прочитати */
-.card--thanks :is(.card__body > .card__hint, .gate__title) { padding: 9px 20px; border-radius: 22px; background: var(--paper); color: #26233a; text-shadow: none; }
+/* На фото поля й моря підказка стоїть на папері, інакше її не прочитати */
+:is(.card--thanks, .card--miss) :is(.card__body > .card__hint, .gate__title) { padding: 9px 20px; border-radius: 22px; background: var(--paper); color: #26233a; text-shadow: none; }
 
 .card-btn {
   font: 600 clamp(16px, 4.8cqw, 20px)/1.2 'Golos Text', system-ui, sans-serif; min-height: 48px; padding: 10px 26px; cursor: pointer;
@@ -165,6 +168,19 @@
 .env-open { transform: scaleY(0); transition: transform .24s ease-out .38s; }
 .env-letter { transition: transform .5s cubic-bezier(.3, 1.2, .5, 1) .56s; }
 .card:not(.is-opening) .env-letter { opacity: 0; }
+/* Лист у пляшці: --pull показує, наскільки корок уже витягнуто */
+.cork-btn { position: absolute; inset: 0; border: 0; background: none; cursor: grab; touch-action: none; } .cork-btn:active { cursor: grabbing; }
+.card--miss .card__art > svg { overflow: visible; }
+.bottle { transform-origin: 180px 306px; animation: bottle-sway 5.6s ease-in-out infinite; }
+.card--miss[data-theme='blaze'] .bottle { animation-name: bottle-float; }
+@keyframes bottle-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes bottle-float { 0%, 100% { transform: translateY(5px) rotate(-6deg); } 50% { transform: translateY(-7px) rotate(5deg); } }
+.bottle-cork { transform-origin: 180px 45px; transform: translateY(calc(var(--pull, 0) * -44px)) rotate(calc(var(--pull, 0) * 7deg)); transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+.is-pulling .bottle-cork { transition: none; }
+.bottle-roll { transition: transform .8s cubic-bezier(.3, .9, .4, 1) .3s; }
+.is-opening .bottle-cork { transform: translate(120px, -150px) rotate(140deg); opacity: 0; transition: transform .7s cubic-bezier(.2, .7, .5, 1), opacity .3s .4s; }
+.is-opening .bottle-roll { transform: translateY(-118px); }
+.is-still :is(.bottle-cork, .bottle-roll) { transition: none; } .is-still .bottle { animation: none; }
 .is-opening .env-seal { opacity: 0; transform: translateY(26px) rotate(16deg) scale(.9); }
 .is-opening .env-flap { transform: scaleY(0); }
 .is-opening .env-open { transform: none; }

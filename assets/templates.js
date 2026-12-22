@@ -133,6 +133,14 @@ export const TEMPLATES = {
       ...look(['rain', 'dusk', 'moss'], ['hearts', 'butterflies', 'sakura', 'stars']),
     ],
   },
+  miss: {
+    fields: [
+      ...people,
+      text('title', 60, { required: true }),
+      multiline('message', 500, { required: true }),
+      ...look(['blaze', 'surf', 'mist'], ['hearts', 'stars', 'petals', 'kisses']),
+    ],
+  },
 };
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);

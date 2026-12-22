@@ -109,7 +109,7 @@ const title = (text) => el('h1', { class: 'card__title', text });
 const hint = (text) => el('p', { class: 'card__hint', text });
 const guide = (hero, text) => el('div', { class: 'guide' }, hero, el('p', { class: 'guide__bubble', text }));
 
-const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry };
+const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry, miss };
 
 /* ---------- Разом: сердечка на нитках, під кожним момент ---------- */
 function months({ p, t, inner, art, body, options, reveal, root, write }) {
@@ -521,4 +521,51 @@ function sorry(ctx) {
   art.append(button);
   inner.append(title(p.title), art, body);
   body.append(ctx.hint(ctx.inScene ? t.hintPetHero : t.hintPet));
+}
+
+/* ---------- Сумую: корок треба витягнути, і лист виходить із пляшки ---------- */
+function miss(ctx) {
+  const { p, t, inner, art, body, cleanups, root } = ctx;
+  let pull = 0;
+  let from = null;
+  const open = () => {
+    if (root.classList.contains('is-opening')) return;
+    root.classList.remove('is-pulling');
+    root.classList.add('is-opening');
+    const timer = setTimeout(() => ctx.reveal(), 1300);
+    cleanups.push(() => clearTimeout(timer));
+  };
+  const set = (value) => {
+    pull = Math.max(0, Math.min(1, value));
+    root.style.setProperty('--pull', pull);
+    if (pull === 1) open();
+  };
+  const button = el('button', { class: 'cork-btn', type: 'button', 'aria-label': t.openBottle });
+  button.addEventListener('pointerdown', (e) => {
+    if (e.button || from) return;
+    from = { y: e.clientY, pull, moved: false };
+    button.setPointerCapture(e.pointerId);
+  });
+  button.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const way = from.y - e.clientY;
+    if (Math.abs(way) > 6 && !from.moved) { from.moved = true; root.classList.add('is-pulling'); }
+    if (from.moved) set(from.pull + way / (art.clientHeight * 0.3));
+  });
+  const release = () => {
+    if (!from) return;
+    const { moved } = from;
+    from = null;
+    root.classList.remove('is-pulling');
+    // Дотик теж рухає корок: по трохи, щоб було видно, що він піддається
+    if (!moved) set(pull + 0.34);
+    else if (pull < 1) set(pull > 0.6 ? 1 : pull * 0.5);
+  };
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', () => { from = null; root.classList.remove('is-pulling'); });
+  button.addEventListener('click', (e) => { if (e.detail === 0) open(); }); // клавіатура
+  ctx.onFinal = () => { root.classList.add('is-opening'); button.remove(); };
+  art.append(button);
+  inner.append(title(p.title), art, body);
+  body.append(ctx.hint(t.hintBottle));
 }

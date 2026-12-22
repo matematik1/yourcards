@@ -254,6 +254,21 @@ export const sorryArt = () => `
   </g>
 </svg>`;
 
+/* Лист у пляшці: лист і корок лежать під склом, тому блищать крізь нього. На хвилях дно пляшки тане у воді. */
+const SHORES = ['blaze', 'surf', 'mist'];
+export const missArt = ({ theme } = {}) => {
+  const shore = SHORES.includes(theme) ? theme : SHORES[0];
+  const id = `sink${uid++}`;
+  const layer = (part) => `<g class="bottle-${part}">${picture(scene(`bottle-${shore}-${part}`), 0, -7, 360, 360)}</g>`;
+  const afloat = shore === 'blaze';
+  return `
+<svg viewBox="0 0 360 330" aria-hidden="true">
+  ${afloat ? `<defs><linearGradient id="${id}f" gradientUnits="userSpaceOnUse" x1="0" y1="268" x2="0" y2="312"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="-160" width="360" height="500"><rect x="0" y="-160" width="360" height="500" fill="url(#${id}f)"/></mask></defs>` : '<ellipse class="soft-shadow" cx="186" cy="311" rx="84" ry="10"/>'}
+  <g${afloat ? ` mask="url(#${id})"` : ''}><g class="bottle">${['roll', 'cork', 'glass'].map(layer).join('')}</g></g>
+</svg>`;
+};
+
 export const ART = {
   months: monthsArt, birthday: birthdayArt, love: loveArt, newyear: newyearArt, thanks: thanksArt, flowers: flowersArt, sorry: sorryArt,
+  miss: missArt,
 };
