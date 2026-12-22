@@ -143,6 +143,26 @@ test('видалення: лише зі своїм ключем і разом і
   assert.equal((await fetch(`${API}/api/cards/${other.id}`)).status, 200);
 });
 
+test('лічильник відкриттів: лише за ключем, без повторів і без відкриттів автора', async () => {
+  const [one, two] = await Promise.all([post(card(), ip(40)), post(card(), ip(41))].map(async (r) => (await r).json()));
+  const open = async (id, from, own = '') => (await fetch(`${API}/api/cards/${id}${own}`, { headers: { 'CF-Connecting-IP': ip(from) } })).arrayBuffer();
+  const ask = (body, headers = { Origin: ORIGIN }) => fetch(`${API}/api/views`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  await open(one.id, 42);
+  await open(one.id, 42); // той самий відвідувач за ту саму хвилину
+  await open(one.id, 43);
+  await open(one.id, 44, '?own');
+  await new Promise((r) => setTimeout(r, 400)); // лічильник пишеться після відповіді
+
+  const good = await ask([{ id: one.id, key: one.key }, { id: two.id, key: one.key }, { id: 'zzz', key: 5 }, null]);
+  assert.equal(good.status, 200);
+  assert.deepEqual(await good.json(), { views: { [one.id]: 2 } });
+  assert.deepEqual(await (await ask([{ id: two.id, key: two.key }])).json(), { views: { [two.id]: 0 } });
+  assert.equal((await ask([], {})).status, 403);
+  assert.equal((await ask({})).status, 400);
+  assert.equal((await ask(Array(101).fill({}))).status, 400);
+  assert.equal((await fetch(`${API}/api/views`)).status, 405);
+});
+
 test('мова за країною: лише читання, чужий сайт не пройде', async () => {
   const ok = await fetch(`${API}/api/locale`, { headers: { Origin: ORIGIN } });
   assert.equal(ok.status, 200);

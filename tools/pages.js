@@ -30,11 +30,13 @@ export function pages() {
   }));
 }
 
+const DISCORD = '<a href="https://discord.com/users/991689794742669405" rel="noopener">Discord</a>';
+
 /** Сторінки приватності. Адреси мовних версій указують одна на одну. */
 export function privacyPages() {
   return LANGS.map((lang) => {
     const t = PRIVACY[lang];
-    const text = t.sections.map(([name, lines]) => `    <h2>${escape(name)}</h2>\n${lines.map((line) => `    <p>${escape(line)}</p>\n`).join('')}`).join('');
+    const text = t.sections.map(([name, lines]) => `    <h2>${escape(name)}</h2>\n${lines.map((line) => `    <p>${escape(line).replace('[Discord]', DISCORD)}</p>\n`).join('')}`).join('');
     return { path: `${lang}/privacy.html`, html: `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -55,7 +57,7 @@ ${header(lang, (other) => `../${other}/privacy`)}
   <main class="credits credits--text">
     <h1>${escape(t.title)}</h1>
     <p>${escape(t.description)}</p>
-${text}    <p>${escape(t.contact)}: <a href="mailto:mtq.rust@gmail.com">mtq.rust@gmail.com</a></p>
+${text}    <p>${escape(t.contact)}: ${DISCORD} (${escape(t.first)}), <a href="mailto:mtq.rust@gmail.com">mtq.rust@gmail.com</a></p>
     <p class="credits__date">${escape(t.updated)}</p>
   </main>
 </body>

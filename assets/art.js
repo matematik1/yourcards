@@ -321,19 +321,23 @@ export const weddingArt = () => `
 </svg>`;
 
 /* Писанки: ліву тягнуть до правої, після кожного удару з'являється наступна тріщина. */
-export const EGGS = { left: [96, 262], right: [262, 262], knocks: 3 };
-const CRACKS = ['M-46 -24 L-31 -21 L-35 -9 L-21 -10', 'M-31 -21 L-24 -33 L-12 -29 M-35 -9 L-40 4 L-29 12', 'M-21 -10 L-12 -18 L-2 -13 L6 -21 M-21 -10 L-17 3 L-6 5 L-9 17 M-29 12 L-24 24'];
+export const EGGS = {
+  left: [96, 262], right: [262, 262], knocks: 3,
+  shards: { left: [[196, 300], [142, 318], [172, 322], [112, 322]], right: [[166, 302], [216, 318], [188, 322], [246, 322]] },
+};
 export const easterArt = () => {
-  const { left, right } = EGGS;
+  const { left, right, knocks, shards } = EGGS;
+  // Кадр 0 ціла писанка, далі дедалі більші тріщини, останній кадр розбита
+  const shells = (color) => range(knocks + 1).map((i) => `<g class="shell shell--${i}">${picture(scene(i ? `egg-${color}-${i}` : `egg-${color}`), -92, -92, 184, 184)}</g>`).join('');
+  const pieces = (side, color) => `<g class="shards shards--${side}">${shards[side].map(([x, y], i) => `<g transform="translate(${x} ${y})"><ellipse class="shard-shadow" cx="1" cy="8" rx="13" ry="4"/><g class="shard shard--${i}">${picture(scene(`egg-${color}-bit${i}`), -20, -20, 40, 40)}</g></g>`).join('')}</g>`;
   return `
 <svg viewBox="0 0 360 330" aria-hidden="true">
   <ellipse class="soft-shadow" cx="182" cy="212" rx="136" ry="20"/>
   ${picture(scene('easter-basket'), 2, -58, 356, 356)}
   <ellipse class="egg-shadow" cx="${right[0]}" cy="${right[1] + 47}" rx="46" ry="10"/>
-  <g transform="translate(${right.join(' ')})"><g class="egg egg--right">${picture(scene('egg-blue'), -92, -92, 184, 184)}
-    <path class="egg-chip" d="M-46 -24 L-31 -21 L-24 -33 L-12 -29 L-21 -10 L-35 -9 L-40 4 Z"/>
-    ${CRACKS.map((d, i) => `<g class="crack crack--${i + 1}"><path class="crack-light" d="${d}"/><path d="${d}"/></g>`).join('')}</g></g>
-  <g transform="translate(${left.join(' ')})"><g class="egg egg--left"><ellipse class="egg-shadow" cy="47" rx="46" ry="10"/><g class="egg-turn">${picture(scene('egg-red'), -92, -92, 184, 184)}</g></g></g>
+  <g transform="translate(${right.join(' ')})"><g class="egg egg--right"><g class="egg-turn">${shells('blue')}</g></g></g>
+  <g transform="translate(${left.join(' ')})"><g class="egg egg--left"><ellipse class="egg-shadow" cy="47" rx="46" ry="10"/><g class="egg-turn">${shells('red')}</g></g></g>
+  ${pieces('left', 'red')}${pieces('right', 'blue')}
 </svg>`;
 };
 

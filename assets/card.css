@@ -198,6 +198,7 @@
 :is(.card--getwell, .card--success, .card--wedding, .card--easter) .card__art > svg { overflow: visible; }
 .treat, .chest-key { transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); }
 :is(.treat, .chest-key).is-held { transition: none; }
+.treat.is-held { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.12); }
 .treat--lemon { --tx: 124px; --ty: -154px; } .treat--dipper { --tx: 10px; --ty: -182px; } .treat--berry { --tx: -122px; --ty: -150px; } .chest-key { --tx: 146px; --ty: -76px; }
 .treat.is-in { transform: translate(var(--tx), var(--ty)) scale(.55); opacity: 0; transition: transform .5s cubic-bezier(.45, 0, .6, 1), opacity .2s .4s; }
 .treat-shadow { fill: #000; opacity: .3; filter: blur(6px); transition: opacity .3s; } .treat-shadow.is-in { opacity: 0; }
@@ -220,14 +221,19 @@
 .is-joined .ring-pair { opacity: 1; transition: opacity .3s .4s; } .is-joined .ring-glow { opacity: .85; }
 .is-still.is-joined :is(.ring, .ring-pair, .ring-glow) { transition: none; }
 
-/* Писанки: data-knocks рахує удари й відкриває тріщини */
+/* Писанки: data-crack на самій писанці показує кадр від тріщини до пролому */
 .egg--left { transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform .19s ease-in; } .egg--left.is-held { transition: none; }
 .egg-shadow { fill: #1d1206; opacity: .38; filter: blur(5px); }
-.egg--right.is-hit { animation: egg-hit .38s ease-out; }
+.egg.is-hit .egg-turn { animation: egg-hit .38s ease-out; } .egg--left.is-hit .egg-turn { animation-name: egg-hit-left; }
 @keyframes egg-hit { 20% { transform: translateX(9px) rotate(5deg); } 60% { transform: translateX(-3px) rotate(-2deg); } }
-.crack { opacity: 0; } .crack path { fill: none; stroke: #2a130c; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; } .crack .crack-light { stroke: #fffaf0; stroke-width: 4.6; }
-.egg-chip { fill: #fffaf0; opacity: 0; }
-[data-knocks='1'] .crack--1, [data-knocks='2'] :is(.crack--1, .crack--2), [data-knocks='3'] :is(.crack, .egg-chip) { opacity: 1; }
+@keyframes egg-hit-left { 20% { transform: translateX(-7px) rotate(-5deg); } 60% { transform: translateX(3px) rotate(2deg); } }
+.shell { opacity: 0; } .shell--0 { opacity: 1; } .egg[data-crack] .shell--0 { opacity: 0; }
+.egg[data-crack='1'] .shell--1, .egg[data-crack='2'] .shell--2, .egg[data-crack='3'] .shell--3 { opacity: 1; }
+.shard { opacity: 0; } .shard-shadow { fill: #1d1206; opacity: 0; }
+.is-out .shard { opacity: 1; animation: shard .75s linear both; } .is-out .shard-shadow { opacity: .3; transition: opacity .15s .65s; }
+.is-out .shard--1 { animation-duration: .62s; } .is-out .shard--2 { animation-duration: .86s; } .is-out .shard--3 { animation-duration: .7s; }
+@keyframes shard { from { transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(-300deg) scale(.6); animation-timing-function: ease-out; } 38% { transform: translate(calc(var(--fx, 0px) * .6), calc(var(--fy, 0px) - 46px)) rotate(-180deg) scale(1.1); animation-timing-function: ease-in; } 86% { transform: none; } 92% { transform: translateY(-4px) rotate(5deg); } to { transform: none; } }
+.is-still :is(.shard, .egg-turn) { animation: none !important; } .is-still .shard-shadow { transition: none; }
 .knock { position: absolute; left: 50%; top: 58%; z-index: 3; font: 400 clamp(22px, 8cqw, 34px)/1 'Kurale', serif; color: var(--ink); text-shadow: 0 0 6px var(--halo), 0 0 14px var(--halo); pointer-events: none; animation: knock .8s ease-out forwards; }
 @keyframes knock { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } 25% { transform: translate(-50%, -14px) scale(1.1); opacity: 1; } to { transform: translate(-50%, -44px); opacity: 0; } }
 .is-opening .env-seal { opacity: 0; transform: translateY(26px) rotate(16deg) scale(.9); }

@@ -11,6 +11,7 @@ const ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'; // без 0/o, 1/i/l
 const ID_LENGTH = 12;
 const ID_PATTERN = new RegExp(`^(?:[${ID_ALPHABET}]{${ID_LENGTH}}|[${ID_ALPHABET}]{7})$`); // 7: листівки, створені раніше
 const KEY_PATTERN = /^[0-9a-f]{32}$/;
+const MAX_VIEWS = 100; // листівок в одному запиті про відкриття
 const DAY = 86400;
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -84,6 +85,19 @@ async function route(request, env, ctx, originAllowed, headers) {
       return createCard(request, env);
     }
     throw new ApiError(405, 'method_not_allowed');
+  }
+
+  // Скільки разів відкрили листівки: каже лише тому, хто має їхні ключі
+  if (pathname === '/api/views') {
+    if (request.method === 'OPTIONS') {
+      headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+      headers['Access-Control-Allow-Headers'] = 'Content-Type';
+      headers['Access-Control-Max-Age'] = '86400';
+      return { status: 204, body: null };
+    }
+    if (request.method !== 'POST') throw new ApiError(405, 'method_not_allowed');
+    if (!originAllowed) throw new ApiError(403, 'origin_not_allowed');
+    return readViews(request, env);
   }
 
   // Мова сайту за країною. Адресу й країну не записуємо.
@@ -196,6 +210,23 @@ async function deleteCard(id, request, env) {
   return { status: 200, body: { deleted: true } };
 }
 
+/** Тіло [{ id, key }], відповідь { views: { id: кількість } }. Чужих і зниклих листівок у відповіді просто немає. */
+async function readViews(request, env) {
+  const { success } = await env.READ_LIMITER.limit({ key: clientIp(request) });
+  if (!success) throw new ApiError(429, 'rate_limited');
+  const list = parseJson(await readBytes(request, MAX_BODY_BYTES).then((blob) => blob.text()));
+  if (!Array.isArray(list) || list.length > MAX_VIEWS) throw new ApiError(400, 'bad_list');
+  const known = list.filter((c) => typeof c?.id === 'string' && typeof c.key === 'string' && ID_PATTERN.test(c.id) && KEY_PATTERN.test(c.key));
+  if (!known.length) return { status: 200, body: { views: {} } };
+  const pairs = await Promise.all(known.map(async ({ id, key }) => ({ id, hash: await sha256(key) })));
+  const { results } = await env.DB.prepare(
+    `SELECT c.id, c.views FROM json_each(?1) j
+     JOIN cards c ON c.id = j.value ->> 'id' AND c.delete_hash = j.value ->> 'hash'
+     WHERE c.expires_at IS NULL OR c.expires_at > ?2`
+  ).bind(JSON.stringify(pairs), nowSeconds()).all();
+  return { status: 200, body: { views: Object.fromEntries(results.map((row) => [row.id, row.views])) } };
+}
+
 /** Скарга: рахуємо причини, а хто поскаржився, не записуємо. На листівку припадає щонайбільше рядок на причину. */
 async function reportCard(id, request, env) {
   const ip = clientIp(request);
@@ -252,7 +283,8 @@ async function readCard(id, request, env, ctx) {
   ).bind(id, nowSeconds()).first();
   if (!row) throw new ApiError(404, 'not_found');
 
-  ctx.waitUntil(countView(id, request, env).catch((err) => console.error('views', String(err))));
+  // Автор позначає свої відкриття, щоб не накручувати лічильник самому собі
+  if (!new URL(request.url).searchParams.has('own')) ctx.waitUntil(countView(id, request, env).catch((err) => console.error('views', String(err))));
 
   return {
     status: 200,

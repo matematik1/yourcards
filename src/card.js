@@ -619,7 +619,7 @@ function getwell(ctx) {
   const add = (id) => art.querySelectorAll(`.treat--${id}, .brew--${id}`).forEach((node) => node.classList.add('is-in'));
   const left = new Set(TREATS.map(({ id }) => id));
   const buttons = TREATS.map(({ id, x, y }) => carry(ctx, {
-    thing: art.querySelector(`.treat--${id}`), at: [x, y], size: [92, 88], target: [184, 130], reach: 90, label: t[`treat_${id}`],
+    thing: art.querySelector(`.treat.treat--${id}`), at: [x, y], size: [92, 88], target: [184, 130], reach: 90, label: t[`treat_${id}`],
     drop() {
       add(id);
       left.delete(id);
@@ -675,32 +675,49 @@ function wedding(ctx) {
 }
 
 /* ---------- Великдень: цокання писанками ---------- */
+let lastBroken = 'right'; // збережена картинка покаже ту саму писанку, що розбилася в грі
 function easter(ctx) {
-  const { p, t, inner, art, body, cleanups, root } = ctx;
-  const { left, right, knocks } = EGGS;
+  const { p, t, inner, art, body, cleanups } = ctx;
+  const { left, right, knocks, shards } = EGGS;
   const drawing = art.querySelector('svg');
-  const [mine, other] = ['left', 'right'].map((side) => art.querySelector(`.egg--${side}`));
+  const eggs = { left: art.querySelector('.egg--left'), right: art.querySelector('.egg--right') };
+  const mine = eggs.left;
   const timers = [];
   const later = (ms, fn) => timers.push(setTimeout(fn, ms));
   cleanups.push(() => timers.forEach(clearTimeout));
   const gap = right[0] - left[0];
   const touch = gap - 104; // на стільки посунути ліву, щоб вони торкнулися
+  const loser = Math.random() < 0.5 ? 'left' : 'right'; // як у житті: наперед не вгадаєш
   let hits = 0;
   let from = null;
   let ready = true; // наступний удар рахується, лише коли писанку відвели назад
 
   const move = (x, y) => { mine.style.setProperty('--dx', `${x}px`); mine.style.setProperty('--dy', `${y}px`); };
+  // Уламки летять із місця удару
+  for (const [side, spots] of Object.entries(shards)) {
+    art.querySelectorAll(`.shards--${side} .shard`).forEach((shard, i) => {
+      shard.style.setProperty('--fx', `${(left[0] + right[0]) / 2 + touch / 2 - spots[i][0]}px`);
+      shard.style.setProperty('--fy', `${right[1] - 8 - spots[i][1]}px`);
+    });
+  }
+  const crack = (side, stage) => {
+    eggs[side].dataset.crack = stage;
+    if (stage === knocks) art.querySelector(`.shards--${side}`).classList.add('is-out');
+  };
   const knock = () => {
     if (hits >= knocks) return;
     hits += 1;
-    root.dataset.knocks = hits;
-    other.classList.remove('is-hit');
-    void other.getBoundingClientRect(); // перезапуск анімації удару
-    other.classList.add('is-hit');
+    lastBroken = loser;
+    crack(loser, hits);
+    for (const egg of Object.values(eggs)) {
+      egg.classList.remove('is-hit');
+      void egg.getBoundingClientRect(); // перезапуск анімації удару
+      egg.classList.add('is-hit');
+    }
     const word = el('span', { class: 'knock', text: t.knock, 'aria-hidden': 'true' });
     art.append(word);
     later(800, () => word.remove());
-    if (hits === knocks) later(1000, () => ctx.reveal());
+    if (hits === knocks) later(1700, () => ctx.reveal());
   };
   const lunge = () => {
     if (!ready || hits >= knocks) return;
@@ -732,7 +749,7 @@ function easter(ctx) {
   button.addEventListener('pointerup', () => { if (!from) return; const { moved } = from; release(); if (!moved) lunge(); });
   button.addEventListener('pointercancel', () => { if (from) release(); });
   button.addEventListener('click', (e) => { if (e.detail === 0) lunge(); });
-  ctx.onFinal = () => { root.dataset.knocks = knocks; move(0, 0); mine.classList.remove('is-held'); button.remove(); };
+  ctx.onFinal = () => { crack(hits ? loser : lastBroken, knocks); move(0, 0); mine.classList.remove('is-held'); button.remove(); };
   art.append(button);
   inner.append(title(p.title), art, body);
   body.append(ctx.hint(t.hintEgg));

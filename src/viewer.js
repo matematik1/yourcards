@@ -16,6 +16,15 @@ const saveError = document.getElementById('save-error');
 const id = new URLSearchParams(location.search).get('id') ?? '';
 const lang = browserLang();
 
+/** Чи створено цю листівку в цьому ж браузері. */
+function isMine() {
+  try {
+    return JSON.parse(localStorage.getItem('yc_cards') ?? '[]').some((c) => c.id === id);
+  } catch {
+    return false; // сховище закрите або зіпсоване
+  }
+}
+
 function showOwnLink(language) {
   own.textContent = CARD[language].makeOwn;
   own.hidden = false;
@@ -74,7 +83,7 @@ async function load() {
   let card;
   try {
     // Повторна перевірка: шаблон із бази теж має бути з whitelist
-    const checked = validateCard(await getCard(id));
+    const checked = validateCard(await getCard(id, isMine()));
     if (!checked.ok) throw Object.assign(new Error('invalid'), { code: 'not_found' });
     card = checked.value;
   } catch (err) {

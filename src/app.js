@@ -2,7 +2,7 @@
 import { BOUQUETS, CUSTOM_HEROES, FLOWERS, LIVE_HEROES, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
 import { ART, backdropUrl, bouquetArt, flowerArt } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
-import { createCard, deleteCard, getLocale } from './db.js';
+import { createCard, deleteCard, getLocale, getViews } from './db.js';
 import { heroUrl, renderCard } from './card.js';
 import { SPRITES, spriteUrl } from './effects.js';
 import { validateCard, lengthOf } from './validate.js';
@@ -811,6 +811,24 @@ async function copyLink() {
   $('done-copy').textContent = t('copied');
 }
 
+let views = {}; // скільки разів відкрили мої листівки
+let viewsAt = 0;
+
+async function refreshViews() {
+  const cards = store.get('yc_cards', []).filter((c) => c.key && c.expiresAt > Date.now() / 1000).slice(0, 100);
+  if (!cards.length || Date.now() - viewsAt < 60000) return;
+  viewsAt = Date.now();
+  try {
+    views = await getViews(cards);
+  } catch {
+    return; // без звʼязку список працює і без лічильника
+  }
+  for (const [id, n] of Object.entries(views)) {
+    const cell = document.querySelector(`#mine-list [data-views="${id}"]`);
+    if (cell) { cell.textContent = fill(t('views'), { n }); cell.hidden = false; }
+  }
+}
+
 function paintMine() {
   const cards = store.get('yc_cards', []).filter((c) => c.expiresAt > Date.now() / 1000);
   $('mine').hidden = cards.length === 0;
@@ -819,6 +837,7 @@ function paintMine() {
     const usual = () => row.replaceChildren(
       el('a', { href: linkTo(c), text: `${t(`t_${c.templateId}`)}: ${c.to}` }),
       el('span', { text: fill(t('until'), { date: formatDate(c.expiresAt, DATE) }) }),
+      el('span', { 'data-views': c.id, hidden: !(c.id in views), text: fill(t('views'), { n: views[c.id] ?? 0 }) }),
       el('button', { class: 'link-btn', type: 'button', text: t('showLink'), onclick: () => showDone(c) }),
       // У листівок, створених раніше, ключа немає: їх можна лише прибрати з цього списку
       c.key
@@ -892,6 +911,7 @@ function paintUi() {
   buildStamps();
   buildForm();
   paintMine();
+  refreshViews();
   showStep(step, { focus: false });
 }
 
@@ -945,3 +965,4 @@ if (TEMPLATE_IDS.includes(wanted)) {
 }
 paintUi();
 loadCaptcha();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshViews(); });
