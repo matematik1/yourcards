@@ -37,7 +37,7 @@ button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
-.top, main { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.top, main, .foot { width: min(1120px, 100% - 40px); margin-inline: auto; }
 .top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
 .logo { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 400 25px/1 'Kurale', serif; }
 .langs, .toggle { display: flex; gap: 2px; }
@@ -45,9 +45,21 @@ button, input, textarea { font: inherit; color: inherit; }
 .langs button:hover, .toggle button:hover { background: var(--hover); }
 .langs [aria-pressed='true'], .toggle [aria-pressed='true'] { background: var(--on); color: var(--on-text); }
 
-.intro { padding: 26px 0 30px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 24px 48px; align-items: center; padding: 26px 0 30px; }
 .intro h1 { font: 400 clamp(34px, 5.4vw, 62px)/1.05 'Kurale', serif; max-width: 17ch; text-wrap: balance; }
-.intro p { margin-top: 14px; font-size: 19px; }
+.intro h1 + p { margin-top: 14px; font-size: 19px; }
+
+/* Автор: аватарка на марці з такими самими зубцями, як у марок нижче */
+.author { display: flex; justify-content: space-between; align-items: center; gap: 22px; }
+.author p { font-size: 16px; line-height: 1.4; color: var(--text-soft); } .author p + p { margin-top: 8px; } .author a { color: var(--text); }
+.author__nick { display: inline-block; font: 400 27px/1.2 'Kurale', serif; text-decoration: none; } .author__nick:hover { text-decoration: underline; text-underline-offset: 4px; }
+.author__stamp {
+  flex: none; width: 120px; height: 120px; padding: 11px; background: var(--white); transform: rotate(4deg);
+  --hole: radial-gradient(circle, #0000 3.6px, #000 4.1px) -6px -6px / 12px 12px;
+  -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px) no-repeat, var(--hole);
+  mask: linear-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px) no-repeat, var(--hole);
+}
+.author__stamp img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* Марки: зубці вирізані маскою, крок зубця 12px, тому розміри кратні 12 */
 .stamps { display: flex; flex-wrap: wrap; gap: 20px 18px; padding: 14px 0 34px; }
@@ -182,7 +194,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .mine li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 0; }
 .mine__ask { flex: 1 1 100%; max-width: 60ch; } .mine li .field__error { flex: 1 1 100%; }
 .mine a { color: inherit; font-weight: 600; overflow-wrap: anywhere; } .mine li span, .mine > p { color: var(--text-soft); }
-main { padding-bottom: 80px; }
+main { padding-bottom: 80px; } main:has(+ .foot) { padding-bottom: 0; }
 
 .done { width: min(760px, 100% - 32px); max-width: none; max-height: calc(100dvh - 32px); border: 0; padding: 10px 0 0; background: var(--surface); color: var(--text); border-radius: 28px; overflow: hidden; }
 .done[open] { display: flex; flex-direction: column; }
@@ -199,7 +211,11 @@ main { padding-bottom: 80px; }
 [data-qr='night'] { background: linear-gradient(135deg, #1c1f63, #5a3fa8, #c65fae); } [data-qr='sunset'] { background: linear-gradient(135deg, #ffa35c, #ff5f7e, #b03fa3); }
 [data-qr='candy'] { background: linear-gradient(135deg, #ffc1d9, #ff86b5, #c184ff); } [data-qr='mint'] { background: linear-gradient(135deg, #c4f2cd, #5fcfae, #2f93b5); }
 [data-qr='post'] { background: linear-gradient(135deg, #dfeaf8, #93b7ea, #4c70c6); }
-.foot { margin-top: 40px; font-size: 15px; } .foot a, .credits a { color: inherit; }
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 28px clamp(28px, 7vw, 96px); margin-top: 64px; padding: 30px 0 44px; border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent); font-size: 16px; }
+.foot h2 { margin-bottom: 8px; font: 400 21px/1.2 'Kurale', serif; } .foot p { max-width: 42ch; margin-bottom: 6px; color: var(--text-soft); font-size: 15px; }
+.foot a { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 40px; color: inherit; overflow-wrap: anywhere; }
+.foot svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--text-soft); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.credits a { color: inherit; }
 .credits { max-width: 860px; } .credits h1 { font: 400 40px/1.1 'Kurale', serif; margin: 24px 0 12px; }
 .credits ul { list-style: none; margin: 26px 0 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; }
 .credits li { display: flex; gap: 14px; align-items: center; font-size: 15px; line-height: 1.45; } .credits img { width: 76px; height: 76px; flex: none; } .credits strong { display: block; font-size: 17px; }
@@ -230,7 +246,8 @@ main { padding-bottom: 80px; }
 
 @media (max-width: 860px) {
   html { scroll-padding-bottom: 110px; }
-  main { padding-bottom: 130px; }
+  .foot { padding-bottom: 120px; margin-top: 44px; }
+  .intro { grid-template-columns: minmax(0, 1fr); }
   .desk { display: block; }
   /* Перегляд стоїть під полями. З боків лишається місце, щоб гортати сторінку пальцем повз гру в листівці */
   .preview { --tall: clamp(400px, 100svh - 180px, 640px); position: static; margin-top: 34px; scroll-margin-top: 14px; }
@@ -242,7 +259,8 @@ main { padding-bottom: 80px; }
   .wizard { display: none; }
 }
 @media (max-width: 560px) {
-  .top, main { width: calc(100% - 32px); }
+  .foot { grid-template-columns: minmax(0, 1fr); } .author__stamp { width: 96px; height: 96px; padding: 9px; }
+  .top, main, .foot { width: calc(100% - 32px); }
   .intro { padding: 12px 0 18px; }
   .stamps { justify-content: center; gap: 18px 20px; }
   /* На телефоні назву видно лише в поточного кроку */

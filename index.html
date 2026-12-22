@@ -29,8 +29,18 @@
 
   <main>
     <div class="intro" id="intro">
-      <h1 data-t="headline">Листівка, що оживає від дотику</h1>
-      <p data-t="lead">Обери марку, напиши кілька слів і надішли посилання.</p>
+      <div>
+        <h1 data-t="headline">Листівка, що оживає від дотику</h1>
+        <p data-t="lead">Обери марку, напиши кілька слів і надішли посилання.</p>
+      </div>
+      <aside class="author">
+        <div>
+          <a class="author__nick" href="https://github.com/matematik1" target="_blank" rel="noopener">matematik1</a>
+          <p data-t="authorRole">Автор YourCards</p>
+          <p><span data-t="authorNote">Є ідея чи щось зламалось?</span> <a href="https://discord.com/users/991689794742669405" target="_blank" rel="noopener" data-t="authorLink">Напиши мені в Discord</a></p>
+        </div>
+        <span class="author__stamp"><img src="assets/author.webp" alt="" width="240" height="240"></span>
+      </aside>
     </div>
 
     <div class="desk">
@@ -74,8 +84,25 @@
       <ul id="mine-list"></ul>
       <p data-t="mineNote">Список зберігається лише в цьому браузері.</p>
     </section>
-    <p class="foot"><a href="credits.html" data-t="credits">Автори ілюстрацій</a></p>
   </main>
+
+  <footer class="foot">
+    <section>
+      <h2>YourCards</h2>
+      <p data-t="footRights">© 2026 matematik1. Проєкт безкоштовний і некомерційний. Ілюстрації та персонажі належать їхнім авторам.</p>
+      <a href="credits.html" data-t="credits">Автори ілюстрацій</a>
+    </section>
+    <section>
+      <h2 data-t="footWrite">Баги та ідеї</h2>
+      <a href="https://discord.com/users/991689794742669405" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14v9H9l-4 3v-3H3z"/></svg><span data-t="footDm">Мій Discord</span></a>
+      <a href="mailto:mtq.rust@gmail.com"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 4.5h15v11h-15zM3 5l7 6 7-6"/></svg>mtq.rust@gmail.com</a>
+    </section>
+    <section>
+      <h2 data-t="footTeam">Спільнота</h2>
+      <a href="https://discord.gg/aErumZF58E" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 9a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6M2 16.5c0-3 2.300-5 5.500-5s5.500 2 5.500 5M13 3.600a2.700 2.700 0 0 1 0 5.200M15 11.800c1.900.7 3 2.400 3 4.700"/></svg><span data-t="footServer">Discord-сервер LIGALIZ</span></a>
+      <a href="https://github.com/matematik1/yourcards" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 5.500 2 10l4.500 4.500M13.500 5.500 18 10l-4.500 4.500M11.500 3.500l-3 13"/></svg><span data-t="footCode">Код на GitHub</span></a>
+    </section>
+  </footer>
 
   <div class="dock" id="dock">
     <button class="btn btn--plain dock__back" id="dock-back" type="button">
