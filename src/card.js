@@ -1,0 +1,298 @@
+// Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
+import { heartsFor } from '../assets/templates.js';
+import { ART, CANDLES, candlePosition, heartArt } from '../assets/art.js';
+import { CARD, fill, togetherText } from './i18n.js';
+import { Effects } from './effects.js';
+import { el, svg } from './dom.js';
+
+/**
+ * @param {HTMLElement} host контейнер із заданими розмірами
+ * @param {{templateId: string, payload: object}} card дані, що пройшли validateCard
+ * @param {{revealed?: boolean, still?: boolean, openMoment?: number, onReveal?: () => void}} options
+ */
+export function renderCard(host, { templateId, payload: p }, options = {}) {
+  const t = CARD[p.lang];
+  const canvas = el('canvas', { class: 'card__fx', 'aria-hidden': 'true' });
+  const inner = el('div', { class: 'card__inner' });
+  const root = el('article', {
+    class: `card card--${templateId}${options.still ? ' is-still' : ''}`,
+    'data-theme': p.theme, 'data-stage': 'intro', lang: p.lang,
+  }, inner, canvas);
+  host.replaceChildren(root);
+
+  const fx = new Effects(canvas, p.effect);
+  const cleanups = [() => fx.destroy()];
+  const body = el('div', { class: 'card__body', 'aria-live': 'polite' });
+  const art = el('div', { class: 'card__art' }, svg(ART[templateId]()));
+
+  const ctx = {
+    p, t, root, inner, art, body, fx, options, cleanups,
+    reveal({ silent = false } = {}) {
+      if (root.dataset.stage === 'final') return;
+      root.dataset.stage = 'final';
+      ctx.onFinal?.();
+      body.replaceChildren(letter(p));
+      if (!silent) {
+        fx.burst();
+        options.onReveal?.();
+      }
+    },
+  };
+
+  inner.append(el('p', { class: 'card__to', text: p.to || t.to }));
+  SCENES[templateId](ctx);
+  if (options.revealed) ctx.reveal({ silent: true });
+
+  return { reveal: ctx.reveal, destroy: () => cleanups.forEach((fn) => fn()) };
+}
+
+const letter = (p) =>
+  el('div', { class: 'letter' },
+    el('p', { class: 'letter__text', text: p.message }),
+    p.from && el('p', { class: 'letter__from', text: p.from }));
+
+const title = (text) => el('h1', { class: 'card__title', text });
+const hint = (text) => el('p', { class: 'card__hint', text });
+
+const SCENES = { months, birthday, love, newyear, thanks };
+
+/* ---------- Разом: сердечка на нитках, під кожним момент ---------- */
+function months({ p, t, inner, art, body, options, reveal, root }) {
+  const total = heartsFor(p.count);
+  const opened = new Set();
+  const panel = el('p', { class: 'moment', text: t.hintHearts });
+  const next = el('button', { class: 'card-btn', type: 'button', text: t.readLetter, hidden: true, onclick: () => reveal() });
+  const levels = [34, 58, 18, 46];
+
+  const open = (i) => {
+    opened.add(i);
+    buttons.forEach((b, k) => b.classList.toggle('is-current', k === i));
+    buttons[i].classList.add('is-open');
+    panel.textContent = p.moments[i] || t.moments[i];
+    panel.classList.add('is-moment');
+    if (opened.size === total) next.hidden = false;
+  };
+  const buttons = Array.from({ length: total }, (_, i) => {
+    const button = el('button', { class: 'heart', type: 'button', 'aria-label': fill(t.heart, { n: i + 1 }), onclick: () => open(i) }, svg(heartArt()));
+    button.style.setProperty('--x', `${((i + 0.5) / total) * 100}%`);
+    button.style.setProperty('--y', `${total === 1 ? 40 : levels[i % levels.length]}%`);
+    button.style.setProperty('--delay', `${i * -0.45}s`);
+    return button;
+  });
+
+  const heading = title(togetherText(p.lang, p.unit, p.count));
+  heading.setAttribute('aria-label', `${p.count} ${heading.textContent}`);
+  root.dataset.digits = String(p.count).length;
+  art.append(el('span', { class: 'moon-number', 'aria-hidden': 'true', text: String(p.count) }));
+  inner.prepend(el('div', { class: 'hearts' }, ...buttons));
+  inner.append(art, heading, body);
+  body.append(panel, next);
+  if (Number.isInteger(options.openMoment) && options.openMoment < total) open(options.openMoment);
+}
+
+/* ---------- День народження: свічки, які треба задути ---------- */
+function birthday(ctx) {
+  const { p, t, inner, art, body, cleanups } = ctx;
+  const candles = [...art.querySelectorAll('.candle')];
+  let left = CANDLES;
+
+  const blow = (i) => {
+    if (candles[i].classList.contains('is-out')) return;
+    candles[i].classList.add('is-out');
+    buttons[i].disabled = true;
+    if (--left === 0) {
+      const timer = setTimeout(() => ctx.reveal(), 700);
+      cleanups.push(() => clearTimeout(timer));
+    }
+  };
+  const buttons = candles.map((_, i) => {
+    const button = el('button', {
+      class: 'candle-btn', type: 'button', 'aria-label': fill(t.candle, { n: i + 1 }),
+      onclick: () => blow(i),
+      onpointerenter: (e) => { if (e.buttons) blow(i); },
+    });
+    const { x, y } = candlePosition(i);
+    button.style.setProperty('--fx', x);
+    button.style.setProperty('--fy', y);
+    return button;
+  });
+  // Щоб пальцем можна було провести по всіх свічках одразу
+  art.addEventListener('pointerdown', (e) => {
+    if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+  });
+  ctx.onFinal = () => { candles.forEach((c) => c.classList.add('is-out')); buttons.forEach((b) => b.remove()); };
+
+  if (p.age > 0) art.append(el('span', { class: 'cake-age', text: String(p.age) }));
+  art.append(...buttons);
+  inner.append(title(p.title), art, body);
+  body.append(hint(t.hintCandles));
+}
+
+/* ---------- Побачення: «Ні» тікає, а потім його забирає гуска ---------- */
+function love(ctx) {
+  const { p, t, inner, art, body, root, reveal, cleanups } = ctx;
+  let dodges = 0;
+  let x = 0;
+  let y = 0;
+  const yes = el('button', { class: 'card-btn', type: 'button', text: p.yes, onclick: () => reveal() });
+  const no = el('button', { class: 'card-btn card-btn--quiet', type: 'button', text: p.no });
+  const note = hint('');
+
+  const overlaps = (a, b, gap) =>
+    a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
+
+  const dodge = () => {
+    if (no.classList.contains('is-stolen')) return;
+    dodges += 1;
+    const card = root.getBoundingClientRect();
+    const own = no.getBoundingClientRect();
+    if (dodges > 5) {
+      const goose = art.getBoundingClientRect();
+      x += goose.left + goose.width * 0.2 - (own.left + own.width / 2);
+      y += goose.top + goose.height * 0.42 - (own.top + own.height / 2);
+      no.classList.add('is-stolen');
+      root.classList.add('goose-hop');
+      const timer = setTimeout(() => { no.hidden = true; note.textContent = t.gooseTook; yes.focus(); }, 650);
+      cleanups.push(() => clearTimeout(timer));
+    } else {
+      const home = { left: own.left - x, top: own.top - y };
+      const avoid = yes.getBoundingClientRect();
+      for (let i = 0; i < 24; i++) {
+        const left = card.left + 14 + Math.random() * Math.max(0, card.width - own.width - 28);
+        const top = card.top + card.height * 0.3 + Math.random() * (card.height * 0.66 - own.height);
+        const spot = { left, top, right: left + own.width, bottom: top + own.height };
+        if (overlaps(spot, avoid, 12) || overlaps(spot, own, 24)) continue;
+        x = left - home.left;
+        y = top - home.top;
+        break;
+      }
+    }
+    no.style.setProperty('--dx', `${x}px`);
+    no.style.setProperty('--dy', `${y}px`);
+  };
+  no.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') dodge(); });
+  no.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { e.preventDefault(); dodge(); } });
+  no.addEventListener('click', (e) => { if (e.detail === 0) dodge(); }); // клавіатура
+
+  inner.append(title(p.title), art, body);
+  body.append(el('div', { class: 'choice' }, yes, no), note);
+}
+
+/* ---------- Новий рік: замерзле вікно, яке треба протерти ---------- */
+function newyear(ctx) {
+  const { p, t, inner, art, body, root, cleanups, options } = ctx;
+  inner.append(title(p.title), art, body);
+  body.append(letter(p)); // лист видно вже крізь протерте скло
+  if (options.revealed) return;
+
+  const canvas = el('canvas', { class: 'frost__glass' });
+  const label = el('p', { class: 'frost__hint', text: t.hintFrost });
+  const button = el('button', { class: 'card-btn frost__btn', type: 'button', text: t.wipe, onclick: () => ctx.reveal() });
+  const frost = el('div', { class: 'frost' }, canvas, label, button);
+  root.append(frost);
+
+  const COLS = 12;
+  const ROWS = 18;
+  const wiped = new Set();
+  const g = canvas.getContext('2d');
+  let w = 0;
+  let h = 0;
+
+  const paint = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = canvas.clientWidth;
+    h = canvas.clientHeight;
+    if (!w || !h) return;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#d3e6f3';
+    g.fillRect(0, 0, w, h);
+    g.lineCap = 'round';
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 34; i++) fern(random() * w, random() * h, random() * Math.PI * 2, 30 + random() * 70);
+    wiped.clear();
+  };
+  const fern = (x, y, angle, size) => {
+    g.strokeStyle = 'rgba(255,255,255,.8)';
+    for (let i = 0; i < 6; i++) {
+      const a = angle + (i * Math.PI) / 3;
+      g.lineWidth = 2.2;
+      line(x, y, a, size);
+      g.lineWidth = 1.4;
+      for (let k = 1; k < 5; k++) {
+        const bx = x + (Math.cos(a) * size * k) / 5;
+        const by = y + (Math.sin(a) * size * k) / 5;
+        const len = size * 0.34 * (1 - k / 6);
+        line(bx, by, a + 0.9, len);
+        line(bx, by, a - 0.9, len);
+      }
+    }
+  };
+  const line = (x, y, a, len) => {
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    g.stroke();
+  };
+
+  let last = null;
+  const wipe = (e) => {
+    const box = canvas.getBoundingClientRect();
+    const point = { x: e.clientX - box.left, y: e.clientY - box.top };
+    const from = last ?? point;
+    const radius = Math.max(26, w * 0.09);
+    g.globalCompositeOperation = 'destination-out';
+    g.strokeStyle = '#000';
+    g.lineWidth = radius * 2;
+    g.beginPath();
+    g.moveTo(from.x, from.y);
+    g.lineTo(point.x + 0.01, point.y);
+    g.stroke();
+    const steps = Math.ceil(Math.hypot(point.x - from.x, point.y - from.y) / 12) + 1;
+    for (let i = 0; i <= steps; i++) {
+      const px = from.x + ((point.x - from.x) * i) / steps;
+      const py = from.y + ((point.y - from.y) * i) / steps;
+      for (let c = 0; c < COLS; c++) {
+        for (let r = 0; r < ROWS; r++) {
+          if (Math.hypot(((c + 0.5) * w) / COLS - px, ((r + 0.5) * h) / ROWS - py) < radius) wiped.add(c * ROWS + r);
+        }
+      }
+    }
+    last = point;
+    frost.classList.add('is-touched');
+    if (wiped.size > COLS * ROWS * 0.45) ctx.reveal();
+  };
+  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); last = null; wipe(e); });
+  canvas.addEventListener('pointermove', (e) => { if (e.buttons) wipe(e); });
+  canvas.addEventListener('pointerup', () => { last = null; });
+
+  const resizer = new ResizeObserver(() => { if (canvas.clientWidth !== w || canvas.clientHeight !== h) paint(); });
+  resizer.observe(canvas);
+  cleanups.push(() => resizer.disconnect());
+  paint();
+
+  ctx.onFinal = () => {
+    frost.classList.add('is-gone');
+    const timer = setTimeout(() => { resizer.disconnect(); frost.remove(); }, 900);
+    cleanups.push(() => clearTimeout(timer));
+  };
+}
+
+/* ---------- Подяка: конверт із сургучем ---------- */
+function thanks(ctx) {
+  const { p, t, inner, art, body, cleanups, root } = ctx;
+  const open = () => {
+    if (root.classList.contains('is-opening')) return;
+    root.classList.add('is-opening');
+    const timer = setTimeout(() => ctx.reveal(), 1000);
+    cleanups.push(() => clearTimeout(timer));
+  };
+  const button = el('button', { class: 'env-btn', type: 'button', 'aria-label': t.openEnvelope, onclick: open });
+  ctx.onFinal = () => { root.classList.add('is-opening'); button.remove(); };
+  art.append(button);
+  inner.append(title(p.title), art, body);
+  body.append(hint(t.hintEnvelope));
+}

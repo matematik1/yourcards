@@ -1,0 +1,14 @@
+{
+  "name": "yourcards-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "migrate:local": "wrangler d1 migrations apply yourcards --local",
+    "migrate": "wrangler d1 migrations apply yourcards --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
+  }
+}

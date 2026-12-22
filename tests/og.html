@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- З цієї сторінки знято assets/og.png (1200x630) -->
+<html lang="uk"><head><meta charset="utf-8"><title>og</title>
+<link rel="stylesheet" href="../assets/card.css">
+<style>
+body{margin:0;width:1200px;height:630px;background:#d5e3f4;display:flex;gap:44px;align-items:center;justify-content:center;overflow:hidden}
+.s{width:300px;height:396px;background:#fff;padding:22px;box-sizing:border-box;box-shadow:0 20px 40px -20px #1b2a5c99}
+.s div{height:100%;background:var(--bg);display:grid;place-items:center;overflow:hidden}.s svg{width:92%;height:92%}
+.s:nth-of-type(1){transform:rotate(-6deg)}.s:nth-of-type(2){transform:scale(1.14)}.s:nth-of-type(3){transform:rotate(5deg)}
+</style></head><body><script type="module">
+import { ART } from '../assets/art.js'; import { svg } from '../src/dom.js';
+for (const [id, theme] of [['months','night'],['love','rose'],['birthday','lemon']]) {
+  const s = document.createElement('div'); s.className = 's'; const d = document.createElement('div'); d.dataset.theme = theme;
+  d.append(svg(ART[id]())); s.append(d); document.body.append(s);
+}
+</script></body></html>

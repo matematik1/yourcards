@@ -1,0 +1,257 @@
+import { validateCard } from '../../src/validate.js';
+
+const MAX_BODY_BYTES = 16 * 1024;
+const ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'; // без 0/o, 1/i/l
+const ID_LENGTH = 7;
+const ID_PATTERN = new RegExp(`^[${ID_ALPHABET}]{${ID_LENGTH}}$`);
+const DAY = 86400;
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+const csv = (value) => (value ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const positiveInt = (value, fallback) => {
+  const n = Number.parseInt(value, 10);
+  return n > 0 ? n : fallback;
+};
+
+class ApiError extends Error {
+  constructor(status, code, extra = {}) {
+    super(code);
+    this.status = status;
+    this.body = { error: code, ...extra };
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const origin = request.headers.get('Origin');
+    const originAllowed = origin !== null && csv(env.ALLOWED_ORIGINS).includes(origin);
+    const headers = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Origin',
+      ...(originAllowed && { 'Access-Control-Allow-Origin': origin }),
+    };
+
+    try {
+      // Браузер завжди шле Origin на крос-доменні запити; чужий сайт далі не пройде.
+      if (origin !== null && !originAllowed) throw new ApiError(403, 'origin_not_allowed');
+      const { status, body } = await route(request, env, ctx, originAllowed, headers);
+      return new Response(body === null ? null : JSON.stringify(body), { status, headers });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        return new Response(JSON.stringify(err.body), { status: err.status, headers });
+      }
+      console.error('unhandled', err?.stack ?? String(err));
+      return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers });
+    }
+  },
+
+  // Прибирання раз на добу. Прострочену листівку GET не віддає й до цього моменту.
+  async scheduled(_event, env) {
+    const cutoffDay = new Date(Date.now() - 2 * DAY * 1000).toISOString().slice(0, 10);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM cards WHERE expires_at IS NOT NULL AND expires_at <= ?').bind(nowSeconds()),
+      env.DB.prepare('DELETE FROM daily_quota WHERE day < ?').bind(cutoffDay),
+    ]);
+  },
+};
+
+async function route(request, env, ctx, originAllowed, headers) {
+  const { pathname } = new URL(request.url);
+
+  if (pathname === '/api/cards') {
+    if (request.method === 'OPTIONS') {
+      headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
+      headers['Access-Control-Allow-Headers'] = 'Content-Type';
+      headers['Access-Control-Max-Age'] = '86400';
+      return { status: 204, body: null };
+    }
+    if (request.method === 'POST') {
+      if (!originAllowed) throw new ApiError(403, 'origin_not_allowed');
+      return createCard(request, env);
+    }
+    throw new ApiError(405, 'method_not_allowed');
+  }
+
+  const match = pathname.match(/^\/api\/cards\/([^/]+)$/);
+  if (match) {
+    if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
+    return readCard(match[1], request, env, ctx);
+  }
+
+  throw new ApiError(404, 'not_found');
+}
+
+async function createCard(request, env) {
+  if (!env.TURNSTILE_SECRET) {
+    console.error('TURNSTILE_SECRET is not set');
+    throw new ApiError(503, 'not_configured');
+  }
+
+  const ip = clientIp(request);
+  const { success } = await env.CREATE_LIMITER.limit({ key: ip });
+  if (!success) throw new ApiError(429, 'rate_limited');
+
+  const input = await readJson(request);
+  const checked = validateCard({ templateId: input?.templateId, payload: input?.payload });
+  if (!checked.ok) throw new ApiError(400, 'validation', { fields: checked.errors });
+
+  await verifyTurnstile(input.turnstileToken, request, env);
+
+  const quota = await takeDailyQuota(ip, env);
+  try {
+    const { templateId, payload } = checked.value;
+    const createdAt = nowSeconds();
+    const expiresAt = createdAt + positiveInt(env.GUEST_TTL_DAYS, 30) * DAY;
+    const id = await insertCard(env, templateId, JSON.stringify(payload), createdAt, expiresAt);
+    return { status: 201, body: { id, expiresAt, remaining: quota.remaining, resetAt: quota.resetAt } };
+  } catch (err) {
+    await quota.refund(); // листівка не збереглася, тож спробу повертаємо
+    throw err;
+  }
+}
+
+async function readCard(id, request, env, ctx) {
+  if (!ID_PATTERN.test(id)) throw new ApiError(404, 'not_found');
+
+  const { success } = await env.READ_LIMITER.limit({ key: clientIp(request) });
+  if (!success) throw new ApiError(429, 'rate_limited');
+
+  const row = await env.DB.prepare(
+    `SELECT id, template_id, payload, created_at, expires_at FROM cards
+     WHERE id = ? AND (expires_at IS NULL OR expires_at > ?)`
+  ).bind(id, nowSeconds()).first();
+  if (!row) throw new ApiError(404, 'not_found');
+
+  ctx.waitUntil(
+    env.DB.prepare('UPDATE cards SET views = views + 1 WHERE id = ?').bind(id).run()
+      .catch((err) => console.error('views', String(err)))
+  );
+
+  return {
+    status: 200,
+    body: {
+      id: row.id,
+      templateId: row.template_id,
+      payload: JSON.parse(row.payload),
+      createdAt: row.created_at,
+      expiresAt: row.expires_at,
+    },
+  };
+}
+
+async function readJson(request) {
+  if (!/^application\/json\b/i.test(request.headers.get('Content-Type') ?? '')) {
+    throw new ApiError(415, 'json_required');
+  }
+  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY_BYTES) {
+    throw new ApiError(413, 'too_large');
+  }
+  // Content-Length можна не надіслати, тому рахуємо байти під час читання.
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY_BYTES) throw new ApiError(413, 'too_large');
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(await new Blob(chunks).text());
+  } catch {
+    throw new ApiError(400, 'bad_json');
+  }
+}
+
+async function verifyTurnstile(token, request, env) {
+  if (typeof token !== 'string' || !token || token.length > 2048) throw new ApiError(403, 'captcha_failed');
+
+  let result;
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: env.TURNSTILE_SECRET,
+        response: token,
+        remoteip: request.headers.get('CF-Connecting-IP') ?? undefined,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    result = await response.json();
+  } catch (err) {
+    console.error('turnstile', String(err));
+    throw new ApiError(503, 'captcha_unavailable');
+  }
+
+  const hostnames = csv(env.TURNSTILE_HOSTNAMES);
+  if (!result.success || (hostnames.length && !hostnames.includes(result.hostname))) {
+    console.warn('turnstile rejected', JSON.stringify(result['error-codes'] ?? []), result.hostname);
+    throw new ApiError(403, 'captcha_failed');
+  }
+}
+
+/** Атомарно займає одну денну спробу: два одночасні запити не пройдуть обидва. */
+async function takeDailyQuota(ip, env) {
+  const limit = positiveInt(env.GUEST_DAILY_LIMIT, 1);
+  const day = new Date().toISOString().slice(0, 10);
+  const hash = await hashIp(ip, day, env.TURNSTILE_SECRET);
+
+  const row = await env.DB.prepare(
+    `INSERT INTO daily_quota (day, ip_hash, used) VALUES (?1, ?2, 1)
+     ON CONFLICT (day, ip_hash) DO UPDATE SET used = used + 1 WHERE used < ?3
+     RETURNING used`
+  ).bind(day, hash, limit).first();
+
+  const resetAt = Date.parse(`${day}T00:00:00Z`) / 1000 + DAY;
+  if (!row) throw new ApiError(429, 'daily_limit', { resetAt });
+
+  return {
+    resetAt,
+    remaining: Math.max(0, limit - row.used),
+    refund: () =>
+      env.DB.prepare('UPDATE daily_quota SET used = used - 1 WHERE day = ? AND ip_hash = ?')
+        .bind(day, hash).run().catch((err) => console.error('refund', String(err))),
+  };
+}
+
+async function insertCard(env, templateId, payload, createdAt, expiresAt) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const id = randomId();
+    const row = await env.DB.prepare(
+      `INSERT INTO cards (id, owner_id, template_id, payload, created_at, expires_at)
+       VALUES (?, NULL, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`
+    ).bind(id, templateId, payload, createdAt, expiresAt).first();
+    if (row) return row.id;
+  }
+  throw new Error('could not allocate a card id');
+}
+
+function randomId() {
+  let id = '';
+  while (id.length < ID_LENGTH) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
+      // Відкидаємо хвіст діапазону, щоб усі символи були рівноймовірні
+      if (byte < 248 && id.length < ID_LENGTH) id += ID_ALPHABET[byte % 31];
+    }
+  }
+  return id;
+}
+
+/** Для IPv6 беремо /64: в межах своєї підмережі адресу можна змінювати безкінечно. */
+function clientIp(request) {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const zeros = ip.includes('::') ? Array(Math.max(0, 8 - left.length - right.length)).fill('0') : [];
+  return [...left, ...zeros, ...right].slice(0, 4).map((h) => h.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+async function hashIp(ip, day, secret) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`yourcards-quota:${day}:${ip}`));
+  return [...new Uint8Array(mac).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}

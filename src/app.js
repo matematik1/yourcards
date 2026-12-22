@@ -1,0 +1,409 @@
+// Конструктор: вибір марки, форма, живе прев'ю, створення посилання.
+import { TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
+import { ART } from '../assets/art.js';
+import { TURNSTILE_SITE_KEY } from './config.js';
+import { createCard } from './db.js';
+import { renderCard } from './card.js';
+import { validateCard, lengthOf } from './validate.js';
+import { CARD, UI, LANG_FULL, LANG_NAMES, browserLang, fill } from './i18n.js';
+import { el, svg } from './dom.js';
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* приватний режим */ }
+  },
+};
+
+const LOOK = ['lang', 'theme', 'effect'];
+const SHARED = ['to', 'from', 'lang']; // спільні для всіх шаблонів
+const FINAL_FIELDS = ['message', 'from']; // видно лише у фіналі
+
+let ui = LANGS.includes(store.get('yc_ui')) ? store.get('yc_ui') : browserLang();
+const draft = { templateId: 'months', shared: {}, edits: {}, ...store.get('yc_draft', {}) };
+if (!TEMPLATE_IDS.includes(draft.templateId)) draft.templateId = 'months';
+let stage = 'intro';
+let current = null;
+let captcha = { id: null, token: '', failed: false };
+let sending = false;
+
+const t = (key) => UI[ui][key];
+const fieldsOf = () => TEMPLATES[draft.templateId].fields;
+const cardLang = () => (LANGS.includes(draft.shared.lang) ? draft.shared.lang : ui);
+
+/** Правка користувача, інакше готовий текст мовою листівки. */
+function valueOf(field) {
+  if (field.name === 'lang') return cardLang();
+  const source = SHARED.includes(field.name) ? draft.shared : draft.edits[draft.templateId];
+  return source?.[field.name] ?? CARD[cardLang()].defaults[draft.templateId][field.name] ?? field.default ?? (field.type === 'list' ? [] : '');
+}
+
+function setValue(name, value) {
+  if (SHARED.includes(name)) draft.shared[name] = value;
+  else (draft.edits[draft.templateId] ??= {})[name] = value;
+  store.set('yc_draft', draft);
+}
+
+function collect() {
+  const payload = Object.fromEntries(fieldsOf().map((f) => [f.name, valueOf(f)]));
+  if (payload.moments) payload.moments = Array.from({ length: heartsFor(payload.count || 1) }, (_, i) => payload.moments[i] ?? '');
+  return { templateId: draft.templateId, payload };
+}
+
+/* ---------- Прев'ю ---------- */
+function paint({ still = false, openMoment } = {}) {
+  const card = collect();
+  const p = card.payload;
+  for (const f of fieldsOf()) {
+    if (f.type === 'int' && !(p[f.name] >= f.min && p[f.name] <= f.max)) p[f.name] = f.default;
+  }
+  p.to ||= UI[p.lang].p_to;
+  current?.destroy();
+  current = renderCard($('preview'), card, {
+    revealed: stage === 'final', still, openMoment,
+    onReveal: () => { stage = 'final'; paintStage(); },
+  });
+  paintStage();
+}
+
+function paintStage() {
+  for (const button of document.querySelectorAll('[data-stage-btn]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.stageBtn === stage));
+  }
+}
+
+let timer = 0;
+function paintSoon(options) {
+  clearTimeout(timer);
+  timer = setTimeout(() => paint({ still: true, ...options }), 120);
+}
+
+/* ---------- Марки ---------- */
+function buildStamps() {
+  $('stamps').setAttribute('aria-label', t('chooseTemplate'));
+  $('stamps').replaceChildren(...TEMPLATE_IDS.map((id) => {
+    const theme = TEMPLATES[id].fields.find((f) => f.name === 'theme').default;
+    const input = el('input', { type: 'radio', name: 'template', value: id, checked: id === draft.templateId, onchange: () => choose(id) });
+    return el('label', { class: 'stamp' }, input,
+      el('span', { class: 'stamp__body' },
+        el('span', { class: 'stamp__art', 'data-theme': theme }, svg(ART[id]())),
+        el('span', { class: 'stamp__name', text: t(`t_${id}`) })),
+      postmark());
+  }));
+}
+
+const postmark = () => svg(`<svg class="postmark" viewBox="0 0 150 90" aria-hidden="true">
+  <circle cx="45" cy="45" r="38"/><circle cx="45" cy="45" r="27"/><path d="M31 45 l9 10 l19 -21"/>
+  <path d="M88 24 q8 -7 16 0 t16 0 t16 0 M90 38 q8 -7 16 0 t16 0 t16 0 M90 52 q8 -7 16 0 t16 0 t16 0 M88 66 q8 -7 16 0 t16 0 t16 0"/></svg>`);
+
+function choose(id) {
+  draft.templateId = id;
+  store.set('yc_draft', draft);
+  stage = 'intro';
+  $('error').textContent = '';
+  buildForm();
+  paint();
+}
+
+/* ---------- Форма ---------- */
+function labelFor(name) {
+  return UI[ui][`f_${name}_${draft.templateId}`] ?? t(`f_${name}`);
+}
+
+function buildForm() {
+  const words = [];
+  const look = [];
+  for (const field of fieldsOf()) (LOOK.includes(field.name) ? look : words).push(buildField(field));
+  $('fields-words').replaceChildren(...words);
+  $('fields-look').replaceChildren(...look);
+}
+
+function buildField(field) {
+  const id = `f-${field.name}`;
+  const hintText = UI[ui][`h_${field.name}`];
+  const hint = hintText && el('p', { class: 'field__hint', id: `${id}-hint`, text: hintText });
+  const error = el('p', { class: 'field__error', id: `${id}-error` });
+  const describedby = `${hint ? `${id}-hint ` : ''}${id}-error`;
+  const wrap = (tag, control, extra) =>
+    el(tag, { class: `field field--${field.name}`, 'data-field': field.name, ...extra }, ...control, hint, error);
+
+  if (field.type === 'enum') return wrap('div', buildChoice(field), { role: 'radiogroup', 'aria-label': labelFor(field.name) });
+  if (field.type === 'list') return wrap('div', buildMoments(field, id), {});
+
+  const label = el('label', { class: 'field__label', for: id, text: labelFor(field.name) });
+  if (field.name === 'from') label.append(el('span', { class: 'field__optional', text: t('optional') }));
+  const props = { id, 'aria-describedby': describedby, 'aria-required': field.required && 'true', autocomplete: 'off', placeholder: UI[ui][`p_${field.name}`] };
+  let control;
+  let counter;
+
+  if (field.type === 'int') {
+    control = el('input', { ...props, type: 'number', inputmode: 'numeric', min: field.min, max: field.max });
+    control.addEventListener('input', () => {
+      setValue(field.name, control.value === '' ? null : Number(control.value));
+      if (field.name === 'count') refreshMoments();
+      edited(field);
+    });
+  } else {
+    control = field.type === 'multiline' ? el('textarea', { ...props, rows: 5 }) : el('input', { ...props, type: 'text' });
+    counter = el('span', { class: 'field__count' });
+    const count = () => {
+      const used = lengthOf(control.value);
+      counter.textContent = `${used}/${field.max}`;
+      counter.hidden = used < field.max * 0.7;
+      counter.classList.toggle('is-over', used > field.max);
+    };
+    control.addEventListener('input', () => { setValue(field.name, control.value); count(); edited(field); });
+    label.append(counter);
+    queueMicrotask(count);
+  }
+  control.value = valueOf(field);
+  control.addEventListener('focus', () => showStageFor(field.name));
+  return wrap('div', [label, control]);
+}
+
+function buildChoice(field) {
+  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`) };
+  const options = field.values.map((value) => {
+    const input = el('input', {
+      type: 'radio', name: `r-${field.name}`, value, checked: value === valueOf(field),
+      onchange: () => {
+        setValue(field.name, value);
+        if (field.name === 'lang') buildForm(); // готові тексти міняють мову
+        if (field.name === 'lang') $('fields-look').querySelector(`[name="r-lang"][value="${value}"]`).focus();
+        paint({ still: field.name !== 'effect' });
+      },
+    });
+    const swatch = field.name === 'theme' && el('span', { class: 'swatch', 'data-theme': value, 'aria-hidden': 'true' });
+    return el('label', { class: 'option' }, input, el('span', { class: 'option__face' }, swatch, el('span', { text: names[field.name](value) })));
+  });
+  return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor(field.name) }), el('div', { class: 'options' }, ...options)];
+}
+
+function buildMoments(field, id) {
+  const count = fieldsOf().find((f) => f.name === 'count');
+  const total = heartsFor(valueOf(count) || 1);
+  const saved = valueOf(field);
+  const rows = Array.from({ length: total }, (_, i) => {
+    const input = el('input', {
+      type: 'text', maxlength: field.max, autocomplete: 'off', placeholder: CARD[cardLang()].moments[i],
+      'aria-label': fill(CARD[ui].heart, { n: i + 1 }),
+      oninput: () => {
+        const list = [...valueOf(field)];
+        for (let k = list.length; k <= i; k++) list[k] = '';
+        list[i] = input.value;
+        setValue(field.name, list);
+        clearError(field.name);
+        stage = 'intro';
+        paintSoon({ openMoment: i });
+      },
+      onfocus: () => { stage = 'intro'; paintSoon({ openMoment: i }); },
+    });
+    input.value = saved[i] ?? '';
+    return el('li', {}, input);
+  });
+  return [el('span', { class: 'field__label', id: `${id}-label`, text: labelFor(field.name) }), el('ol', { class: 'moments', 'aria-labelledby': `${id}-label` }, ...rows)];
+}
+
+function refreshMoments() {
+  const old = document.querySelector('[data-field="moments"]');
+  old?.replaceWith(buildField(fieldsOf().find((f) => f.name === 'moments')));
+}
+
+function showStageFor(name) {
+  const wanted = FINAL_FIELDS.includes(name) ? 'final' : 'intro';
+  // Новорічний лист видно лише без інею, тож там усі слова показуємо у фіналі
+  const next = draft.templateId === 'newyear' ? 'final' : wanted;
+  if (next === stage) return;
+  stage = next;
+  paint({ still: true });
+}
+
+function edited(field) {
+  clearError(field.name);
+  paintSoon();
+}
+
+/* ---------- Помилки ---------- */
+function clearError(name) {
+  const box = document.querySelector(`[data-field="${name}"]`);
+  box?.classList.remove('has-error');
+  const text = box?.querySelector('.field__error');
+  if (text) text.textContent = '';
+  box?.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
+}
+
+function showFieldErrors(errors) {
+  for (const { field, code } of errors) {
+    const box = document.querySelector(`[data-field="${field}"]`);
+    if (!box) continue;
+    box.classList.add('has-error');
+    box.querySelector('.field__error').textContent = UI[ui][`e_${code}`] ?? (code === 'type' ? t('e_required') : t('e_other'));
+    box.querySelector('input, textarea')?.setAttribute('aria-invalid', 'true');
+  }
+  document.querySelector('.has-error :is(input, textarea)')?.focus();
+  $('error').textContent = t('e_validation');
+}
+
+const ERROR_TEXT = {
+  rate_limited: 'e_rate_limited', captcha_failed: 'e_captcha_failed', captcha_unavailable: 'e_captcha_failed', network: 'e_network',
+};
+
+/* ---------- Капча ---------- */
+function loadCaptcha() {
+  window.onTurnstileReady = renderCaptcha;
+  document.head.append(el('script', {
+    src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileReady', async: true,
+    onerror: () => { captcha.failed = true; },
+  }));
+}
+
+function renderCaptcha() {
+  if (!window.turnstile) return;
+  if (captcha.id !== null) window.turnstile.remove(captcha.id);
+  captcha = {
+    token: '', failed: false,
+    id: window.turnstile.render('#captcha', {
+      sitekey: TURNSTILE_SITE_KEY, language: ui, theme: 'light', size: 'flexible',
+      callback: (token) => { captcha.token = token; captcha.failed = false; },
+      'expired-callback': () => { captcha.token = ''; },
+      'error-callback': () => { captcha.token = ''; captcha.failed = true; },
+    }),
+  };
+}
+
+function resetCaptcha() {
+  captcha.token = '';
+  if (captcha.id !== null) window.turnstile?.reset(captcha.id);
+}
+
+/* ---------- Створення ---------- */
+const formatDate = (seconds, options) => new Intl.DateTimeFormat(ui, options).format(new Date(seconds * 1000));
+const DATE = { day: 'numeric', month: 'long' };
+const DATE_TIME = { ...DATE, hour: '2-digit', minute: '2-digit' };
+const linkTo = (id) => new URL(`card.html?id=${encodeURIComponent(id)}`, location.href).href;
+
+// М'яка перевірка для зручності. Справжній ліміт рахує сервер.
+const blockedUntil = () => {
+  const until = store.get('yc_next', 0);
+  return until > Date.now() / 1000 ? until : 0;
+};
+
+function paintLimit() {
+  const until = blockedUntil();
+  $('submit').disabled = sending || until > 0;
+  $('note').textContent = until ? fill(t('limitToday'), { when: formatDate(until, DATE_TIME) }) : t('guestNote');
+}
+
+async function submit(event) {
+  event.preventDefault();
+  if (sending || blockedUntil()) return;
+  $('error').textContent = '';
+  fieldsOf().forEach((f) => clearError(f.name));
+
+  const checked = validateCard(collect());
+  if (!checked.ok) return showFieldErrors(checked.errors);
+  if (!captcha.token) {
+    $('error').textContent = t(captcha.failed || !window.turnstile ? 'e_captcha_load' : 'e_captcha_wait');
+    return;
+  }
+
+  sending = true;
+  $('submit').textContent = t('creating');
+  paintLimit();
+  try {
+    const { templateId, payload } = checked.value;
+    const result = await createCard(templateId, payload, captcha.token);
+    const cards = store.get('yc_cards', []);
+    store.set('yc_cards', [{ id: result.id, templateId, to: payload.to, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
+    if (result.remaining === 0) store.set('yc_next', result.resetAt);
+    paintMine();
+    showDone(result);
+  } catch (err) {
+    if (err.code === 'daily_limit') store.set('yc_next', err.details.resetAt);
+    else if (err.code === 'validation') showFieldErrors(err.details.fields);
+    else $('error').textContent = t(ERROR_TEXT[err.code] ?? 'e_server');
+  } finally {
+    sending = false;
+    $('submit').textContent = t('create');
+    paintLimit();
+    resetCaptcha(); // токен Turnstile одноразовий
+  }
+}
+
+function showDone({ id, expiresAt }) {
+  const url = linkTo(id);
+  $('done-text').textContent = fill(t('doneText'), { date: formatDate(expiresAt, DATE) });
+  $('done-link').value = url;
+  $('done-open').href = url;
+  $('done-copy').textContent = t('copy');
+  $('done-share').hidden = !navigator.share;
+  $('done').showModal();
+}
+
+async function copyLink() {
+  const input = $('done-link');
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch {
+    input.select();
+    if (!document.execCommand('copy')) return;
+  }
+  $('done-copy').textContent = t('copied');
+}
+
+function paintMine() {
+  const cards = store.get('yc_cards', []).filter((c) => c.expiresAt > Date.now() / 1000);
+  $('mine').hidden = cards.length === 0;
+  $('mine-list').replaceChildren(...cards.map((c) =>
+    el('li', {},
+      el('a', { href: linkTo(c.id), text: `${t(`t_${c.templateId}`)}: ${c.to}` }),
+      el('span', { text: fill(t('until'), { date: formatDate(c.expiresAt, DATE) }) }))));
+}
+
+/* ---------- Мова сайту ---------- */
+function buildLangs() {
+  $('ui-langs').setAttribute('aria-label', t('langLabel'));
+  $('ui-langs').replaceChildren(...LANGS.map((lang) =>
+    el('button', { type: 'button', lang, title: LANG_FULL[lang], 'aria-pressed': String(lang === ui), text: LANG_NAMES[lang], onclick: () => setUi(lang) })));
+}
+
+function setUi(lang) {
+  ui = lang;
+  store.set('yc_ui', lang);
+  paintUi();
+  $('ui-langs').querySelector(`[lang="${lang}"]`).focus();
+  renderCaptcha();
+}
+
+function paintUi() {
+  document.documentElement.lang = ui;
+  document.title = t('pageTitle');
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  $('stage').setAttribute('aria-label', t('stageLabel'));
+  $('done-link').setAttribute('aria-label', t('linkLabel'));
+  $('done-close').setAttribute('aria-label', t('close'));
+  $('error').textContent = '';
+  buildLangs();
+  buildStamps();
+  buildForm();
+  paintLimit();
+  paintMine();
+  paint({ still: true });
+}
+
+$('form').addEventListener('submit', submit);
+$('stage').addEventListener('click', (e) => {
+  const next = e.target.closest('[data-stage-btn]')?.dataset.stageBtn;
+  if (!next) return;
+  stage = next;
+  paint();
+});
+$('done-copy').addEventListener('click', copyLink);
+$('done-share').addEventListener('click', () => navigator.share({ url: $('done-link').value }).catch(() => {}));
+$('done-close').addEventListener('click', () => $('done').close());
+
+paintUi();
+loadCaptcha();
