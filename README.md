@@ -18,13 +18,15 @@ card.html  ──GET /api/cards/:id─▶       │
 | `card.html`, `src/viewer.js` | сторінка отримувача |
 | `src/card.js`, `src/effects.js` | рендер листівки та анімації, спільні для прев'ю й отримувача |
 | `src/games.js` | екрани перед листівкою: перший екран і міні-ігри |
-| `src/qr.js`, `src/vendor/uqr.js` | QR-код посилання (бібліотека uqr, MIT) |
+| `src/qr.js`, `src/vendor/uqr.js` | QR-код із фонами (бібліотека uqr, MIT) |
+| `src/photo.js`, `src/image.js` | своя картинка: підготовка в браузері та перевірка й очищення на сервері |
 | `src/db.js`, `src/config.js` | запити до API та публічні налаштування |
 | `src/i18n.js` | тексти українською, російською та англійською |
 | `src/validate.js` | перевірка даних, спільна для браузера і Worker |
 | `assets/templates.js` | whitelist шаблонів, полів, тем і лімітів довжини |
 | `assets/art.js`, `assets/card.css` | ілюстрації та кольорові теми |
 | `assets/characters/`, `assets/emoji/` | персонажі та смайлики Fluent Emoji (Microsoft, MIT, текст ліцензії в `assets/LICENSE-fluent-emoji.txt`) |
+| `credits.html` | автори й ліцензії персонажів; нового героя треба додати і сюди |
 | `worker/` | API, міграції D1, налаштування Cloudflare |
 
 База D1, а не KV: денний ліміт потребує атомарного лічильника, якого KV не має.
@@ -35,6 +37,7 @@ card.html  ──GET /api/cards/:id─▶       │
 - До 5 спроб створення на хвилину з однієї IP (Rate Limiting binding).
 - Обмежена кількість листівок на добу з однієї IP (зараз 3). У базі лежить HMAC адреси, а не сама адреса, і зберігається до трьох діб.
 - `templateId` і всі поля лише з whitelist, невідомі поля відхиляються, тіло запиту до 16 КБ.
+- Своя картинка: лише PNG, JPEG або WebP до 400 КБ і 1024 px, перевірка за вмістом файла, метадані (EXIF, GPS) видаляються. Лежить у KV і зникає разом зі строком листівки.
 - Запити з чужих `Origin` отримують 403.
 - Користувацький текст потрапляє на сторінку тільки через `textContent`, додатково стоїть CSP.
 
@@ -57,7 +60,7 @@ npm run dev
 В іншому терміналі з кореня: `npm start`, далі http://localhost:8080.
 
 Тести: `npm test` (валідація) і `npm run test:api` (потрібен запущений Worker).
-Усі шаблони поруч: http://localhost:8080/tests/gallery.html, параметри `?stage=final&lang=en&long&t=0&hero=fox&effect=stars&motion=swirl&game=memory&cover=0`.
+Усі шаблони поруч: http://localhost:8080/tests/gallery.html, QR-коди: http://localhost:8080/tests/qr.html. Параметри галереї `?stage=final&lang=en&long&t=0&hero=fox&effect=stars&motion=swirl&game=memory&cover=0`.
 Сайт у розмірі телефона: http://localhost:8080/tests/phone.html?u=/index.html
 
 ## Деплой Worker
@@ -66,6 +69,7 @@ npm run dev
 cd worker
 npx wrangler login
 npx wrangler d1 create yourcards      # database_id вписати у wrangler.jsonc
+npx wrangler kv namespace create yourcards-images   # id вписати у wrangler.jsonc
 npm run migrate
 npx wrangler secret put TURNSTILE_SECRET
 npm run deploy
@@ -75,6 +79,14 @@ npm run deploy
 
 Адресу Worker і site key Turnstile треба вказати в `src/config.js`, адресу також у `connect-src` в `index.html` та `card.html`.
 Сайт публікує GitHub Pages із гілки `main`.
+
+## Видалити листівку
+
+Якщо хтось поскаржився на вміст, виконай у `worker/` (id стоїть у посиланні). Картинка перестане відкриватися одразу разом із листівкою; у кеші браузера вона може лишитися до години.
+
+```
+npx wrangler d1 execute yourcards --remote --command "DELETE FROM cards WHERE id = 'ID'"
+```
 
 ## Новий шаблон
 

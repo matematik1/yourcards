@@ -1,5 +1,5 @@
 // Сторінка отримувача: card.html?id=...
-import { getCard } from './db.js';
+import { getCard, imageUrl } from './db.js';
 import { validateCard } from './validate.js';
 import { renderCard } from './card.js';
 import { CARD, UI, browserLang } from './i18n.js';
@@ -50,7 +50,7 @@ async function load() {
   document.title = card.payload.title || UI[card.payload.lang].t_months;
   const holder = el('div', { class: 'viewer__card' });
   stage.replaceChildren(holder);
-  renderCard(holder, card);
+  renderCard(holder, card, { photoUrl: imageUrl(id) });
   showOwnLink(card.payload.lang);
 }
 

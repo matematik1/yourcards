@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Усі фони QR-коду поруч: http://localhost:8080/tests/qr.html -->
+<html lang="uk">
+<head><meta charset="utf-8"><title>QR-коди</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&amp;family=Golos+Text:wght@400..700&amp;display=swap">
+<style>body{margin:0;display:flex;gap:12px;padding:12px;background:#888}canvas{width:360px;height:460px;border-radius:26px}</style></head>
+<body><script type="module">
+  import { QR_STYLES, drawQr } from '../src/qr.js';
+  import { heroUrl } from '../src/card.js';
+  const heroes = ['pepper', 'chibi', 'wikitan', 'konqi', 'renderchan'];
+  Object.keys(QR_STYLES).forEach((style, i) => {
+    const canvas = document.createElement('canvas');
+    document.body.append(canvas);
+    drawQr(canvas, { url: 'https://matematik1.github.io/yourcards/card.html?id=kt4s43w', style, hero: heroUrl(heroes[i]), name: i === 4 ? 'Моя найдорожча у світі людина Оленка' : 'Моє сонечко', caption: 'Відскануй, щоб відкрити листівку' });
+  });
+</script></body>
+</html>

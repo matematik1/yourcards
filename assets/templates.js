@@ -9,9 +9,13 @@ export const EFFECTS = [
 export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl'];
 export const GAMES = ['none', 'memory', 'catch'];
 export const HEROES = [
-  'none', 'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
+  'none', 'photo', 'sticker',
+  'pepper', 'carrot', 'wikitan', 'commonstan', 'chibi', 'renderchan', 'eileen', 'godette', 'newsboy', 'konqi',
+  'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
   'ninja', 'dragon', 'dino', 'alien', 'robot', 'astronaut', 'prince', 'princess', 'flamingo', 'whale',
 ];
+/** Своя картинка: фото в рамці або вирізаний персонаж без тла. Файл іде окремо від payload. */
+export const CUSTOM_HEROES = ['photo', 'sticker'];
 export const MAX_MOMENTS = 12;
 
 const text = (name, max, extra = {}) => ({ name, type: 'text', max, ...extra });

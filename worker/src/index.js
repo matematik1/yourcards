@@ -1,6 +1,9 @@
+import { CUSTOM_HEROES } from '../../assets/templates.js';
+import { MAX_IMAGE_BYTES, cleanImage } from '../../src/image.js';
 import { validateCard } from '../../src/validate.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_FORM_BYTES = MAX_IMAGE_BYTES + MAX_BODY_BYTES;
 const ID_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'; // без 0/o, 1/i/l
 const ID_LENGTH = 7;
 const ID_PATTERN = new RegExp(`^[${ID_ALPHABET}]{${ID_LENGTH}}$`);
@@ -36,7 +39,8 @@ export default {
     try {
       // Браузер завжди шле Origin на крос-доменні запити; чужий сайт далі не пройде.
       if (origin !== null && !originAllowed) throw new ApiError(403, 'origin_not_allowed');
-      const { status, body } = await route(request, env, ctx, originAllowed, headers);
+      const { status, body, file } = await route(request, env, ctx, originAllowed, headers);
+      if (file) return imageResponse(file, headers);
       return new Response(body === null ? null : JSON.stringify(body), { status, headers });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -74,10 +78,10 @@ async function route(request, env, ctx, originAllowed, headers) {
     throw new ApiError(405, 'method_not_allowed');
   }
 
-  const match = pathname.match(/^\/api\/cards\/([^/]+)$/);
+  const match = pathname.match(/^\/api\/cards\/([^/]+?)(\/image)?$/);
   if (match) {
     if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
-    return readCard(match[1], request, env, ctx);
+    return match[2] ? readImage(match[1], request, env) : readCard(match[1], request, env, ctx);
   }
 
   throw new ApiError(404, 'not_found');
@@ -93,9 +97,15 @@ async function createCard(request, env) {
   const { success } = await env.CREATE_LIMITER.limit({ key: ip });
   if (!success) throw new ApiError(429, 'rate_limited');
 
-  const input = await readJson(request);
+  const { input, upload } = await readInput(request);
   const checked = validateCard({ templateId: input?.templateId, payload: input?.payload });
   if (!checked.ok) throw new ApiError(400, 'validation', { fields: checked.errors });
+
+  let image = null;
+  if (CUSTOM_HEROES.includes(checked.value.payload.hero)) {
+    image = upload && cleanImage(upload);
+    if (!image) throw new ApiError(400, 'validation', { fields: [{ field: 'hero', code: upload ? 'bad_image' : 'required' }] });
+  }
 
   await verifyTurnstile(input.turnstileToken, request, env);
 
@@ -105,12 +115,49 @@ async function createCard(request, env) {
     const createdAt = nowSeconds();
     const expiresAt = createdAt + positiveInt(env.GUEST_TTL_DAYS, 30) * DAY;
     const id = await insertCard(env, templateId, JSON.stringify(payload), createdAt, expiresAt);
+    if (image) await saveImage(env, id, image, expiresAt);
     return { status: 201, body: { id, expiresAt, remaining: quota.remaining, resetAt: quota.resetAt } };
   } catch (err) {
     await quota.refund(); // листівка не збереглася, тож спробу повертаємо
     throw err;
   }
 }
+
+const imageKey = (id) => `img:${id}`;
+
+/** Картинка лежить у KV і зникає сама разом зі строком листівки. */
+async function saveImage(env, id, { type, bytes }, expiresAt) {
+  try {
+    await env.IMAGES.put(imageKey(id), bytes, { expiration: expiresAt, metadata: { type } });
+  } catch (err) {
+    await env.DB.prepare('DELETE FROM cards WHERE id = ?').bind(id).run();
+    throw err;
+  }
+}
+
+async function readImage(id, request, env) {
+  if (!ID_PATTERN.test(id)) throw new ApiError(404, 'not_found');
+  const { success } = await env.READ_LIMITER.limit({ key: clientIp(request) });
+  if (!success) throw new ApiError(429, 'rate_limited');
+
+  // Видалена чи прострочена листівка одразу забирає з собою і картинку
+  const card = await env.DB.prepare('SELECT 1 FROM cards WHERE id = ? AND (expires_at IS NULL OR expires_at > ?)')
+    .bind(id, nowSeconds()).first();
+  const { value, metadata } = card ? await env.IMAGES.getWithMetadata(imageKey(id), 'arrayBuffer') : {};
+  if (!value) throw new ApiError(404, 'not_found');
+  return { status: 200, file: { value, type: metadata.type } };
+}
+
+const imageResponse = ({ value, type }, headers) =>
+  new Response(value, {
+    headers: {
+      ...headers,
+      'Content-Type': type,
+      'Cache-Control': 'public, max-age=3600',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    },
+  });
 
 async function readCard(id, request, env, ctx) {
   if (!ID_PATTERN.test(id)) throw new ApiError(404, 'not_found');
@@ -141,23 +188,47 @@ async function readCard(id, request, env, ctx) {
   };
 }
 
-async function readJson(request) {
-  if (!/^application\/json\b/i.test(request.headers.get('Content-Type') ?? '')) {
-    throw new ApiError(415, 'json_required');
+/** JSON, або форма з полями card (той самий JSON) та image, коли є своя картинка. */
+async function readInput(request) {
+  const type = request.headers.get('Content-Type') ?? '';
+  if (/^application\/json\b/i.test(type)) {
+    return { input: parseJson(await readBytes(request, MAX_BODY_BYTES).then((blob) => blob.text())), upload: null };
   }
-  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY_BYTES) {
-    throw new ApiError(413, 'too_large');
+  if (!/^multipart\/form-data\b/i.test(type)) throw new ApiError(415, 'json_required');
+
+  const body = await readBytes(request, MAX_FORM_BYTES);
+  let form;
+  try {
+    form = await new Response(body, { headers: { 'Content-Type': type } }).formData();
+  } catch {
+    throw new ApiError(400, 'bad_form');
   }
+  const card = form.get('card');
+  const image = form.get('image');
+  if (typeof card !== 'string') throw new ApiError(400, 'bad_form');
+  if (card.length > MAX_BODY_BYTES) throw new ApiError(413, 'too_large');
+  return {
+    input: parseJson(card),
+    upload: image && typeof image !== 'string' ? new Uint8Array(await image.arrayBuffer()) : null,
+  };
+}
+
+async function readBytes(request, max) {
+  if (Number(request.headers.get('Content-Length') ?? 0) > max) throw new ApiError(413, 'too_large');
   // Content-Length можна не надіслати, тому рахуємо байти під час читання.
   const chunks = [];
   let size = 0;
   for await (const chunk of request.body ?? []) {
     size += chunk.byteLength;
-    if (size > MAX_BODY_BYTES) throw new ApiError(413, 'too_large');
+    if (size > max) throw new ApiError(413, 'too_large');
     chunks.push(chunk);
   }
+  return new Blob(chunks);
+}
+
+function parseJson(text) {
   try {
-    return JSON.parse(await new Blob(chunks).text());
+    return JSON.parse(text);
   } catch {
     throw new ApiError(400, 'bad_json');
   }

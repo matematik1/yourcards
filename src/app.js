@@ -1,5 +1,5 @@
 // Конструктор: вибір марки, форма, живе прев'ю, створення посилання.
-import { TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
+import { CUSTOM_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
 import { ART } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
 import { createCard } from './db.js';
@@ -8,7 +8,8 @@ import { SPRITES, spriteUrl } from './effects.js';
 import { validateCard, lengthOf } from './validate.js';
 import { CARD, UI, LANG_FULL, LANG_NAMES, browserLang, fill } from './i18n.js';
 import { el, svg } from './dom.js';
-import { qrSvg, saveQr } from './qr.js';
+import { preparePhoto } from './photo.js';
+import { QR_STYLES, STYLE_FOR, drawQr, saveCanvas } from './qr.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -32,6 +33,7 @@ let stage = 'intro';
 let current = null;
 let captcha = { id: null, token: '', failed: false };
 let sending = false;
+let photo = null; // своя картинка живе лише до перезавантаження сторінки
 let timer = 0;
 
 const t = (key) => UI[ui][key];
@@ -41,6 +43,10 @@ const cardLang = () => (LANGS.includes(draft.shared.lang) ? draft.shared.lang : 
 /** Правка користувача, інакше готовий текст мовою листівки. */
 function valueOf(field) {
   if (field.name === 'lang') return cardLang();
+  if (field.name === 'hero') {
+    const hero = draft.edits[draft.templateId]?.hero ?? field.default;
+    return CUSTOM_HEROES.includes(hero) ? photo?.kind ?? field.default : hero;
+  }
   const source = SHARED.includes(field.name) ? draft.shared : draft.edits[draft.templateId];
   return source?.[field.name] ?? CARD[cardLang()].defaults[draft.templateId][field.name] ?? CARD[cardLang()].shared[field.name] ?? field.default ?? (field.type === 'list' ? [] : '');
 }
@@ -76,7 +82,7 @@ function paint({ still = false, openMoment, gates = still ? [] : ['cover', 'game
   p.to ||= UI[p.lang].p_to;
   current?.destroy();
   current = renderCard($('preview'), card, {
-    revealed: stage === 'final', still, openMoment, gates,
+    revealed: stage === 'final', still, openMoment, gates, photoUrl: photo?.url,
     onReveal: () => { stage = 'final'; paintStage(); },
   });
 }
@@ -194,8 +200,50 @@ function buildPhrases(field, control) {
     })));
 }
 
+/* Персонажі: «нікого», своя картинка, далі готові */
+function buildHeroes(field) {
+  const option = (value, src) => {
+    const name = t(`hero_${value}`);
+    return el('label', { class: 'option option--hero', title: name },
+      el('input', {
+        type: 'radio', name: 'r-hero', value, checked: value === valueOf(field),
+        onchange: () => { setValue('hero', value); clearError('hero'); paint({ still: true }); },
+      }),
+      el('span', { class: 'option__face' }, src
+        ? el('img', { src, alt: name, width: 320, height: 320, loading: 'lazy' })
+        : el('span', { class: 'option__none', text: name })));
+  };
+  const file = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif,image/avif', onchange: () => pickPhoto(field, file) });
+  const upload = el('label', { class: 'option option--hero option--upload' }, file,
+    el('span', { class: 'option__face' },
+      svg('<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 16 V5 M7 9.5 L12 4.5 L17 9.5 M4.5 15.5 V19.5 H19.5 V15.5"/></svg>'),
+      el('span', { class: 'option__none', text: t(photo ? 'uploadOther' : 'upload') })));
+  const ready = field.values.filter((v) => v !== 'none' && !CUSTOM_HEROES.includes(v)).map((v) => option(v, heroUrl(v)));
+  return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor('hero') }),
+    el('div', { class: 'options' }, option('none'), upload, photo && option(photo.kind, photo.url), ...ready)];
+}
+
+async function pickPhoto(field, input) {
+  const [file] = input.files;
+  if (!file) return;
+  clearError('hero');
+  try {
+    const next = await preparePhoto(file);
+    if (photo) URL.revokeObjectURL(photo.url);
+    photo = next;
+  } catch {
+    input.value = '';
+    return showFieldErrors([{ field: 'hero', code: 'bad_image' }], false);
+  }
+  setValue('hero', photo.kind);
+  document.querySelector('[data-field="hero"]').replaceWith(buildField(field));
+  document.querySelector('[name="r-hero"]:checked')?.focus({ preventScroll: true });
+  paint({ still: true });
+}
+
 function buildChoice(field) {
-  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), game: (v) => t(`game_${v}`), hero: (v) => t(`hero_${v}`) };
+  if (field.name === 'hero') return buildHeroes(field);
+  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), game: (v) => t(`game_${v}`) };
   const options = field.values.map((value) => {
     const input = el('input', {
       type: 'radio', name: `r-${field.name}`, value, checked: value === valueOf(field),
@@ -207,13 +255,6 @@ function buildChoice(field) {
         paint({ still: !['effect', 'motion', 'game'].includes(field.name) });
       },
     });
-    if (field.name === 'hero') {
-      const name = names.hero(value);
-      return el('label', { class: 'option option--hero', title: name }, input,
-        el('span', { class: 'option__face' }, value === 'none'
-          ? el('span', { class: 'option__none', text: name })
-          : el('img', { src: heroUrl(value), alt: name, width: 288, height: 288, loading: 'lazy' })));
-    }
     const icon = field.name === 'effect' && SPRITES[value]?.[0];
     const swatch = icon
       ? el('img', { class: 'option__icon', src: spriteUrl(icon), alt: '', width: 128, height: 128 })
@@ -280,7 +321,7 @@ function clearError(name) {
   box?.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
 }
 
-function showFieldErrors(errors) {
+function showFieldErrors(errors, submitting = true) {
   for (const { field, code } of errors) {
     const box = document.querySelector(`[data-field="${field}"]`);
     if (!box) continue;
@@ -288,6 +329,7 @@ function showFieldErrors(errors) {
     box.querySelector('.field__error').textContent = UI[ui][`e_${code}`] ?? (code === 'type' ? t('e_required') : t('e_other'));
     box.querySelector('input, textarea')?.setAttribute('aria-invalid', 'true');
   }
+  if (!submitting) return;
   document.querySelector('.has-error :is(input, textarea)')?.focus();
   $('error').textContent = t('e_validation');
 }
@@ -369,12 +411,12 @@ async function submit(event) {
   paintLimit();
   try {
     const { templateId, payload } = checked.value;
-    const result = await createCard(templateId, payload, captcha.token);
+    const result = await createCard(templateId, payload, captcha.token, CUSTOM_HEROES.includes(payload.hero) ? photo.blob : null);
     const cards = store.get('yc_cards', []);
-    store.set('yc_cards', [{ id: result.id, templateId, to: payload.to, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
+    store.set('yc_cards', [{ id: result.id, templateId, to: payload.to, hero: payload.hero, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
     if (result.remaining === 0) store.set('yc_limit', { until: result.resetAt, limit: GUEST_DAILY_LIMIT });
     paintMine();
-    showDone(result);
+    showDone({ ...result, templateId, to: payload.to, hero: payload.hero, photoUrl: photo?.url });
   } catch (err) {
     if (err.code === 'daily_limit') {
       store.set('yc_limit', { until: err.details.resetAt, limit: GUEST_DAILY_LIMIT });
@@ -389,11 +431,25 @@ async function submit(event) {
   }
 }
 
-function showDone({ id, expiresAt }) {
+/* ---------- Готово: посилання і QR ---------- */
+let qr = null;
+
+function paintQr(style) {
+  qr.style = style;
+  drawQr($('done-qr'), { ...qr, caption: t('qrScan') });
+  $('done-styles').replaceChildren(...Object.keys(QR_STYLES).map((id) =>
+    el('label', { class: 'qr-style', title: t(`qr_${id}`) },
+      el('input', { type: 'radio', name: 'qr-style', value: id, checked: id === style, 'aria-label': t(`qr_${id}`), onchange: () => { qr.style = id; drawQr($('done-qr'), { ...qr, caption: t('qrScan') }); } }),
+      el('span', { class: 'qr-style__dot', 'data-qr': id }))));
+}
+
+function showDone({ id, expiresAt, templateId, to, hero = 'none', photoUrl }) {
   const url = linkTo(id);
+  const custom = CUSTOM_HEROES.includes(hero);
+  qr = { url, name: to, cover: ['photo', 'chibi', 'pepper', 'carrot'].includes(hero), hero: custom && photoUrl ? photoUrl : custom || hero === 'none' ? spriteUrl('love_letter') : heroUrl(hero) };
+  paintQr(STYLE_FOR[templateId]);
   $('done-text').textContent = fill(t('doneText'), { date: formatDate(expiresAt, DATE) });
   $('done-link').value = url;
-  $('done-qr').replaceChildren(qrSvg(url));
   $('done-open').href = url;
   $('done-copy').textContent = t('copy');
   $('done-share').hidden = !navigator.share;
@@ -444,6 +500,7 @@ function paintUi() {
   $('done-link').setAttribute('aria-label', t('linkLabel'));
   $('done-close').setAttribute('aria-label', t('close'));
   $('done-qr').setAttribute('aria-label', t('qrLabel'));
+  $('done-styles').setAttribute('aria-label', t('qrStyle'));
   $('preview-close').setAttribute('aria-label', t('back'));
   $('error').textContent = '';
   buildLangs();
@@ -487,7 +544,7 @@ $('done-copy').addEventListener('click', copyLink);
 $('done-share').addEventListener('click', () => navigator.share({ url: $('done-link').value }).catch(() => {}));
 $('done-qr-save').addEventListener('click', () => {
   const url = $('done-link').value;
-  saveQr(url, `yourcards-${new URL(url).searchParams.get('id')}.png`);
+  saveCanvas($('done-qr'), `yourcards-${new URL(url).searchParams.get('id')}.png`);
 });
 $('done-close').addEventListener('click', () => $('done').close());
 

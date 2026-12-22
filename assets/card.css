@@ -195,6 +195,8 @@
 
 /* Персонажі */
 .hero { display: block; height: auto; pointer-events: none; user-select: none; }
+/* Своє фото стоїть у білій рамці, вирізаний персонаж без неї */
+.hero--photo { aspect-ratio: 1; object-fit: cover; border: 1.6cqw solid #fff; border-radius: 22%; box-shadow: 0 8px 22px -10px rgb(0 0 0 / .45); }
 .has-hero :is(.cats, .goose, .kitty) { display: none; }
 .hero--scene { position: absolute; left: 50%; --w: min(100cqw, 100cqh * var(--ratio)); transform-origin: 50% 100%; animation: breathe 2.2s ease-in-out infinite alternate; }
 @keyframes breathe { from { transform: translate(-50%, -100%) scale(1, 1) rotate(-1.5deg); } to { transform: translate(-50%, -100%) scale(1.02, .97) rotate(1.5deg); } }

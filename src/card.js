@@ -1,13 +1,22 @@
 // Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
-import { heartsFor } from '../assets/templates.js';
+import { CUSTOM_HEROES, heartsFor } from '../assets/templates.js';
 import { ART, BOUQUET, CANDLES, candlePosition, heartArt } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
-import { Effects } from './effects.js';
+import { Effects, spriteUrl } from './effects.js';
 import { el, svg } from './dom.js';
 import { addGates } from './games.js';
 
 export const heroUrl = (id) => new URL(`../assets/characters/${id}.webp`, import.meta.url).href;
-const heroImage = (id, cls) => el('img', { class: `hero ${cls}`, src: heroUrl(id), alt: '', width: 288, height: 288, draggable: 'false' });
+function heroImage(id, cls, photoUrl) {
+  const custom = CUSTOM_HEROES.includes(id);
+  const image = el('img', {
+    class: `hero ${cls}${id === 'photo' ? ' hero--photo' : ''}`, src: custom ? photoUrl : heroUrl(id),
+    alt: '', width: 320, height: 320, draggable: 'false',
+  });
+  // Якщо своя картинка не завантажилась, замість порожнечі буде конверт
+  if (custom) image.addEventListener('error', () => { image.classList.remove('hero--photo'); image.src = spriteUrl('love_letter'); }, { once: true });
+  return image;
+}
 
 // Тут персонаж заступає намальованого звіра; в інших шаблонах він стоїть поруч як ведучий
 const HERO_IN_SCENE = ['months', 'love', 'sorry'];
@@ -15,7 +24,7 @@ const HERO_IN_SCENE = ['months', 'love', 'sorry'];
 /**
  * @param {HTMLElement} host контейнер із заданими розмірами
  * @param {{templateId: string, payload: object}} card дані, що пройшли validateCard
- * @param {{revealed?: boolean, still?: boolean, gates?: ('cover'|'game')[], openMoment?: number, onReveal?: () => void}} options
+ * @param {{revealed?: boolean, still?: boolean, gates?: ('cover'|'game')[], photoUrl?: string, openMoment?: number, onReveal?: () => void}} options
  */
 export function renderCard(host, { templateId, payload: p }, options = {}) {
   const t = CARD[p.lang];
@@ -32,16 +41,17 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   const body = el('div', { class: 'card__body', 'aria-live': 'polite' });
   const art = el('div', { class: 'card__art' }, svg(ART[templateId]()));
 
+  const picture = (cls) => heroImage(p.hero, cls, options.photoUrl);
   const inScene = p.hero !== 'none' && HERO_IN_SCENE.includes(templateId);
   const beside = p.hero !== 'none' && !inScene;
   if (inScene) {
     root.classList.add('has-hero');
-    art.append(heroImage(p.hero, 'hero--scene'));
+    art.append(picture('hero--scene'));
   }
 
   const ctx = {
-    p, t, root, inScene, heroImage, letter: () => letter(p, beside),
-    hint: (text) => (beside ? guide(p.hero, text) : hint(text)), inner, art, body, fx, options, cleanups,
+    p, t, root, inScene, picture, letter: () => letter(p, beside && picture('hero--peek')),
+    hint: (text) => (beside ? guide(picture('hero--guide'), text) : hint(text)), inner, art, body, fx, options, cleanups,
     reveal({ silent = false } = {}) {
       if (root.dataset.stage === 'final') return;
       root.dataset.stage = 'final';
@@ -63,15 +73,15 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   return { reveal: ctx.reveal, destroy: () => cleanups.forEach((fn) => fn()) };
 }
 
-const letter = (p, withHero) =>
-  el('div', { class: `letter${withHero ? ' letter--hero' : ''}` },
-    withHero && heroImage(p.hero, 'hero--peek'),
+const letter = (p, hero) =>
+  el('div', { class: `letter${hero ? ' letter--hero' : ''}` },
+    hero,
     el('p', { class: 'letter__text', text: p.message }),
     p.from && el('p', { class: 'letter__from', text: p.from }));
 
 const title = (text) => el('h1', { class: 'card__title', text });
 const hint = (text) => el('p', { class: 'card__hint', text });
-const guide = (id, text) => el('div', { class: 'guide' }, heroImage(id, 'hero--guide'), el('p', { class: 'guide__bubble', text }));
+const guide = (hero, text) => el('div', { class: 'guide' }, hero, el('p', { class: 'guide__bubble', text }));
 
 const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry };
 

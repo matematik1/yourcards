@@ -2,6 +2,7 @@
 // Кожен запуск бере випадкові IP, тож базу чистити не треба.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { GUEST_DAILY_LIMIT as LIMIT } from '../src/config.js';
 
 const API = process.env.API_URL ?? 'http://localhost:8787';
@@ -76,4 +77,31 @@ test('обмеження частоти: понад 5 спроб на хвили
   const statuses = [];
   for (let i = 0; i < 9; i++) statuses.push((await post('{', ip(6))).status);
   assert.ok(statuses.includes(429), statuses.join());
+});
+
+test('своя картинка: зберігається разом із листівкою, решта відхиляється', async () => {
+  const files = JSON.parse(readFileSync(new URL('./images.json', import.meta.url), 'utf8'));
+  const send = (n, payload, image) => {
+    const form = new FormData();
+    form.set('card', JSON.stringify(card(payload)));
+    if (image) form.set('image', new Blob([image]), 'image');
+    return fetch(`${API}/api/cards`, { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip(n) }, body: form });
+  };
+  const jpeg = Buffer.from(files.jpeg, 'base64');
+  const [ok, none, fake, big] = await Promise.all([
+    send(20, { hero: 'photo' }, jpeg), send(21, { hero: 'photo' }), send(22, { hero: 'photo' }, '<svg onload=alert(1)>'),
+    send(23, { hero: 'photo' }, Buffer.alloc(500 * 1024)),
+  ]);
+  assert.deepEqual([ok.status, none.status, fake.status, big.status], [201, 400, 400, 413]);
+  assert.deepEqual((await fake.json()).fields, [{ field: 'hero', code: 'bad_image' }]);
+
+  const { id } = await ok.json();
+  const image = await fetch(`${API}/api/cards/${id}/image`);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal(image.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.ok(!Buffer.from(await image.arrayBuffer()).includes('SECRET-GPS'));
+
+  const plain = await (await post(card(), ip(24))).json();
+  assert.equal((await fetch(`${API}/api/cards/${plain.id}/image`)).status, 404);
 });

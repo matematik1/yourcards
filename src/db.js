@@ -9,10 +9,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options) {
+async function request(path, options, timeout = 15000) {
   let response;
   try {
-    response = await fetch(`${API_BASE}${path}`, { ...options, signal: AbortSignal.timeout(15000) });
+    response = await fetch(`${API_BASE}${path}`, { ...options, signal: AbortSignal.timeout(timeout) });
   } catch {
     throw new ApiError('network');
   }
@@ -21,11 +21,16 @@ async function request(path, options) {
   return body;
 }
 
-export const createCard = (templateId, payload, turnstileToken) =>
-  request('/api/cards', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ templateId, payload, turnstileToken }),
-  });
+/** image: Blob зі своєю картинкою або null */
+export function createCard(templateId, payload, turnstileToken, image) {
+  const card = JSON.stringify({ templateId, payload, turnstileToken });
+  if (!image) return request('/api/cards', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: card });
+  const body = new FormData();
+  body.set('card', card);
+  body.set('image', image, 'image');
+  return request('/api/cards', { method: 'POST', body }, 45000);
+}
+
+export const imageUrl = (id) => `${API_BASE}/api/cards/${encodeURIComponent(id)}/image`;
 
 export const getCard = (id) => request(`/api/cards/${encodeURIComponent(id)}`);

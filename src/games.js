@@ -52,10 +52,10 @@ function mount(ctx, gate, next) {
 }
 
 function cover(ctx, next) {
-  const { p, t, heroImage } = ctx;
+  const { p, t, picture: heroPicture } = ctx;
   const hero = p.hero === 'none'
     ? el('img', { class: 'hero', src: spriteUrl('love_letter'), alt: '', width: 128, height: 128, draggable: 'false' })
-    : heroImage(p.hero, '');
+    : heroPicture('');
   const yes = el('button', { class: 'card-btn', type: 'button', text: p.coverYes || t.shared.coverYes, onclick: () => close() });
   const no = el('button', { class: 'card-btn card-btn--quiet', type: 'button', text: p.coverNo || t.shared.coverNo });
   const choice = el('div', { class: 'choice' }, yes, no);

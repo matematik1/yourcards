@@ -75,7 +75,7 @@ test('персонаж, рух і гра лише зі списку', () => {
 test('у кожного варіанта є переклад і файл картинки', async () => {
   const { existsSync } = await import('node:fs');
   const { UI, CARD } = await import('../src/i18n.js');
-  const { TEMPLATES, HEROES } = await import('../assets/templates.js');
+  const { TEMPLATES, HEROES, CUSTOM_HEROES } = await import('../assets/templates.js');
   for (const [lang, ui] of Object.entries(UI)) {
     assert.deepEqual(Object.keys(ui).sort(), Object.keys(UI.uk).sort(), lang);
     assert.deepEqual(Object.keys(CARD[lang]).sort(), Object.keys(CARD.uk).sort(), lang);
@@ -88,7 +88,7 @@ test('у кожного варіанта є переклад і файл кар�
       }
     }
   }
-  for (const h of HEROES.slice(1)) assert.ok(existsSync(new URL(`../assets/characters/${h}.webp`, import.meta.url)), h);
+  for (const h of HEROES.slice(1).filter((x) => !CUSTOM_HEROES.includes(x))) assert.ok(existsSync(new URL(`../assets/characters/${h}.webp`, import.meta.url)), h);
 });
 
 test('ліміт у підписі збігається з лімітом сервера', async () => {
@@ -96,4 +96,26 @@ test('ліміт у підписі збігається з лімітом сер
   const { GUEST_DAILY_LIMIT } = await import('../src/config.js');
   const jsonc = readFileSync(new URL('../worker/wrangler.jsonc', import.meta.url), 'utf8');
   assert.equal(Number(/"GUEST_DAILY_LIMIT": "(\d+)"/.exec(jsonc)[1]), GUEST_DAILY_LIMIT);
+});
+
+test('картинки: метадані зникають, підробки не проходять', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { cleanImage, MAX_IMAGE_BYTES } = await import('../src/image.js');
+  const files = JSON.parse(readFileSync(new URL('./images.json', import.meta.url), 'utf8'));
+  const bytes = (name) => new Uint8Array(Buffer.from(files[name], 'base64'));
+  for (const type of ['png', 'jpeg', 'webp']) {
+    const source = bytes(type);
+    assert.ok(Buffer.from(source).includes('SECRET-GPS'), `${type}: у фікстурі є EXIF`);
+    const clean = cleanImage(source);
+    assert.equal(clean.type, `image/${type}`);
+    assert.ok(!Buffer.from(clean.bytes).includes('SECRET-GPS'), type);
+    assert.deepEqual(cleanImage(clean.bytes).bytes, clean.bytes, `${type}: повторне очищення нічого не міняє`);
+    const tail = cleanImage(new Uint8Array([...source, ...Buffer.from('<script>alert(1)</script>')]));
+    assert.ok(!Buffer.from(tail.bytes).includes('<script>'), `${type}: хвіст відрізано`);
+    assert.equal(cleanImage(source.slice(0, source.length >> 1)), null, `${type}: обрізаний файл`);
+  }
+  assert.equal(cleanImage(bytes('wide')), null);
+  assert.equal(cleanImage(new Uint8Array(Buffer.from('<svg onload=alert(1)>'))), null);
+  assert.equal(cleanImage(new Uint8Array(0)), null);
+  assert.equal(cleanImage(new Uint8Array(MAX_IMAGE_BYTES + 1)), null);
 });
