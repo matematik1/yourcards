@@ -28,6 +28,12 @@
 [data-theme='blaze'] { --halo: #5a1d45; --bg: #e98a78; --ground: #a8505a; --ink: #fff; --accent: #b3123f; --accent2: #ffd35c; --dark: #3d1230; }
 [data-theme='surf'] { --halo: #eaf3ff; --bg: #a9c8e8; --ground: #b98a62; --ink: #142c57; --accent: #b8264a; --accent2: #ffb84d; --dark: #142c57; }
 [data-theme='mist'] { --halo: #e9edf5; --bg: #b4bccd; --ground: #8b909c; --ink: #1c2a47; --accent: #8a2f5c; --accent2: #f4b9a7; --dark: #1c2a47; }
+[data-theme='hearth'] { --halo: #2a1206; --bg: #5d3317; --ground: #4a2a14; --ink: #fff; --accent: #b3400f; --accent2: #ffc25c; --dark: #2a1206; }
+[data-theme='morning'] { --halo: #fff6e8; --bg: #e2cda9; --ground: #7d5230; --ink: #3b2413; --accent: #a8431c; --accent2: #ffc65c; --dark: #3b2413; }
+[data-theme='veranda'] { --halo: #f4f8f8; --bg: #c9d5d8; --ground: #55473c; --ink: #1e3138; --accent: #b02f48; --accent2: #ffd06b; --dark: #1e3138; }
+[data-theme='stage'] { --halo: #3d0612; --bg: #7d1029; --ground: #6b4226; --ink: #fff; --accent: #a50f2f; --accent2: #ffd35c; --dark: #2e0610; }
+[data-theme='gala'] { --halo: #fffbe9; --bg: #e8dcb4; --ground: #7a5230; --ink: #3a2410; --accent: #8a5a0c; --accent2: #f0c14b; --dark: #3a2410; }
+[data-theme='summit'] { --halo: #1f3c6b; --bg: #5f86bd; --ground: #8a7350; --ink: #fff; --accent: #b5420f; --accent2: #ffd35c; --dark: #14284a; }
 
 .f-ink { fill: var(--ink); } .f-dark { fill: var(--dark); } .f-accent { fill: var(--accent); } .f-accent2 { fill: var(--accent2); }
 .f-paper { fill: var(--paper); } .f-ground { fill: var(--ground); } .f-shade { fill: var(--shade); }
@@ -62,7 +68,7 @@
 .card__art { position: relative; flex: 1 1 0; min-height: 34cqh; width: 100%; display: grid; place-items: center; }
 .card__art > svg { display: block; width: 100%; height: 100%; min-height: 0; }
 .card__body { flex: none; width: 100%; min-height: 15cqh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 2; }
-.card__hint { font-size: clamp(15px, 4.6cqw, 19px); line-height: 1.35; }
+.card__hint { font-size: clamp(15px, 4.6cqw, 19px); line-height: 1.35; text-wrap: balance; }
 
 .letter {
   width: 100%; background: var(--paper); color: #26233a; border-radius: 18px; padding: 5cqw 5.5cqw; text-align: left;
@@ -86,8 +92,8 @@
 .is-writing[data-stage='intro'] .letter > p { visibility: hidden; }
 [data-stage='final'] .card__body { min-height: 0; }
 .card--thanks .card__art > svg { overflow: visible; }
-/* На фото поля й моря підказка стоїть на папері, інакше її не прочитати */
-:is(.card--thanks, .card--miss) :is(.card__body > .card__hint, .gate__title) { padding: 9px 20px; border-radius: 22px; background: var(--paper); color: #26233a; text-shadow: none; }
+/* На фотофонах підказка стоїть на папері, інакше її не прочитати */
+:is(.card--thanks, .card--miss, .card--getwell, .card--success) :is(.card__body > .card__hint, .gate__title) { padding: 9px 20px; border-radius: 22px; background: var(--paper); color: #26233a; text-shadow: none; }
 
 .card-btn {
   font: 600 clamp(16px, 4.8cqw, 20px)/1.2 'Golos Text', system-ui, sans-serif; min-height: 48px; padding: 10px 26px; cursor: pointer;
@@ -181,6 +187,23 @@
 .is-opening .bottle-cork { transform: translate(120px, -150px) rotate(140deg); opacity: 0; transition: transform .7s cubic-bezier(.2, .7, .5, 1), opacity .3s .4s; }
 .is-opening .bottle-roll { transform: translateY(-118px); }
 .is-still :is(.bottle-cork, .bottle-roll) { transition: none; } .is-still .bottle { animation: none; }
+
+/* Чай від застуди і скриня з ключем: річ тягнуть, --dx і --dy рухають її, --tx і --ty ведуть до цілі */
+:is(.card--getwell, .card--success) .card__art > svg { overflow: visible; }
+.treat, .chest-key { transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1); }
+:is(.treat, .chest-key).is-held { transition: none; }
+.treat--lemon { --tx: 124px; --ty: -154px; } .treat--dipper { --tx: 10px; --ty: -182px; } .treat--berry { --tx: -122px; --ty: -150px; } .chest-key { --tx: 146px; --ty: -76px; }
+.treat.is-in { transform: translate(var(--tx), var(--ty)) scale(.55); opacity: 0; transition: transform .5s cubic-bezier(.45, 0, .6, 1), opacity .2s .4s; }
+.treat-shadow { fill: #000; opacity: .3; filter: blur(6px); transition: opacity .3s; } .treat-shadow.is-in { opacity: 0; }
+.brew { opacity: 0; } .brew.is-in { opacity: 1; transition: opacity .35s .42s; } .brew--dipper.is-in { opacity: .38; transition-duration: 1s; }
+.steam path { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; filter: blur(5px); opacity: .1; animation: steam 4.2s ease-in-out infinite; } .steam path:nth-child(2) { animation-delay: -1.4s; } .steam path:nth-child(3) { animation-delay: -2.8s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(14px); } 45% { opacity: .5; } 100% { opacity: 0; transform: translateY(-16px); } }
+.chest-shadow { fill: #0d0508; opacity: .55; filter: blur(7px); }
+.chest { opacity: 0; } .chest--0 { opacity: 1; } [data-lid]:not([data-lid='0']) .chest--0 { opacity: 0; } [data-lid='1'] .chest--1, [data-lid='2'] .chest--2, [data-lid='3'] .chest--3 { opacity: 1; }
+.chest-glow { fill: var(--accent2); filter: blur(34px); opacity: 0; transition: opacity .8s; } [data-lid='3'] .chest-glow { opacity: .55; }
+.is-unlocking .chest-key { animation: unlock .85s ease-in-out forwards; }
+@keyframes unlock { 0% { transform: translate(var(--dx, 0px), var(--dy, 0px)); } 45% { transform: translate(var(--tx), var(--ty)) scale(.6); opacity: 1; } 80% { transform: translate(var(--tx), var(--ty)) scale(.55) rotate(80deg); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(.5) rotate(80deg); opacity: 0; } }
+.is-still .steam path { animation: none; opacity: .35; } .is-still :is(.treat, .brew, .chest-glow) { transition: none; } .is-still.is-unlocking .chest-key { animation: none; opacity: 0; }
 .is-opening .env-seal { opacity: 0; transform: translateY(26px) rotate(16deg) scale(.9); }
 .is-opening .env-flap { transform: scaleY(0); }
 .is-opening .env-open { transform: none; }
@@ -192,7 +215,7 @@
 @keyframes lean { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
 
 /* Квіти */
-.card--flowers .card__art, .card--sorry .card__art { container-type: size; }
+:is(.card--flowers, .card--sorry, .card--getwell, .card--success) .card__art { container-type: size; }
 .card--flowers .card__art > svg, .card--sorry .card__art > svg { overflow: visible; }
 .cat-shadow { fill: #000; opacity: .14; }
 .card .bloom { transform: var(--to-vase); transition: transform .85s cubic-bezier(.35, 1.25, .5, 1); }

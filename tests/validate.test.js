@@ -250,7 +250,7 @@ test('сторінки посилань свіжі: npm run pages', async () => 
   const { existsSync, readFileSync } = await import('node:fs');
   const { pages } = await import('../tools/pages.js');
   const list = pages();
-  assert.equal(list.length, 24);
+  assert.equal(list.length, 30);
   for (const { path, html } of list) {
     assert.equal(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), html, path);
     const image = /og:image" content="https:\/\/matematik1\.github\.io\/yourcards\/([^"]+)/.exec(html)[1];
@@ -311,5 +311,14 @@ test('поява тексту: частини дають той самий те�
   assert.equal(splitText('👨‍👩‍👧', 'letters').length, 1);
   for (const typing of TYPINGS.filter((x) => x !== 'none')) {
     for (const speed of TYPING_SPEEDS) for (const n of [1, 40, 500]) assert.ok(stepFor(n, typing, speed) * n <= 15300, `${typing} ${speed} ${n}`);
+  }
+});
+
+test('малюнки без вбудованих стилів: CSP їх блокує', async () => {
+  const { ART } = await import('../assets/art.js');
+  assert.deepEqual(Object.keys(ART).sort(), Object.keys(TEMPLATES).sort());
+  for (const [templateId, draw] of Object.entries(ART)) {
+    const { payload } = validateCard({ templateId, payload: { to: 'Оля', title: 'Привіт', message: 'Привіт', yes: 'Так', no: 'Ні', count: 3 } }).value ?? { payload: { theme: 'night' } };
+    assert.ok(!/\sstyle=/.test(draw(payload)), templateId);
   }
 });

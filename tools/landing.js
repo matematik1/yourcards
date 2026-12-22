@@ -57,6 +57,20 @@ export const LANDING = {
       inside: ['Море на справжніх фото: заграва, прибій або туман', 'Пляшка, з якої треба витягнути корок', 'Лист до 500 символів, який пишеться на очах'],
       wishes: ['Сумую за тобою так, що рахую не дні, а години. Повертайся швидше.', 'У нас удома все на місці, тільки тебе не вистачає.', 'Кілометри не заважають думати про тебе щоранку. Обіймаю здалеку.', 'Друже, без твоїх жартів тут якось дуже серйозно. Приїзди!', 'Мамо, сумую за нашими вечірніми розмовами. Скоро приїду.'],
     },
+    getwell: {
+      title: 'Листівка «Одужуй швидше»: чай з малиною онлайн', name: 'Листівка «Одужуй»',
+      description: 'Листівка для людини, яка захворіла: чашка чаю, у яку треба покласти лимон, малину й мед, а тоді відкриється твоє побажання. Безкоштовно.',
+      lead: 'На столі парує чай, а поруч лежать лимон, малина й мед. Людина кладе їх у чашку й читає твоє побажання одужати.',
+      inside: ['Стіл біля каміна, вікна або на веранді', 'Чай, який треба приготувати власноруч', 'Побажання до 500 символів від тебе'],
+      wishes: ['Одужуй скоріше! Твій стілець без тебе сумує, і ми теж.', 'Нехай ліки будуть не гіркі, сон міцний, а завтра вже легше.', 'Мамо, відпочинь хоч раз по-справжньому. Усе інше зробимо ми.', 'Друже, грип не той суперник, якому варто програвати. Тримайся!', 'Лежи, дивись серіали й нікуди не поспішай. Скоро зайду з апельсинами.'],
+    },
+    success: {
+      title: 'Листівка «Вітаю з успіхом»: скриня з ключем онлайн', name: 'Листівка «Вітаю з успіхом»',
+      description: 'Привітання з перемогою, дипломом, новою роботою чи складеним іспитом: скриня, яку відмикають ключем, а в ній золото й твої слова. Безкоштовно.',
+      lead: 'Перед людиною стоїть стара скриня, а поруч лежить ключ. Замок клацає, кришка відчиняється, і серед золота видно твоє привітання.',
+      inside: ['Скриня зі справжнім замком і золотом усередині', 'Сцена, бальна зала або гірська вершина', 'Конфеті, зірки чи салют на вибір'],
+      wishes: ['Вітаю з дипломом! Попереду ще цікавіше, ніж було.', 'Нова робота, новий стіл, а талант той самий. Успіхів!', 'Іспит складено! Тепер можна видихнути й нарешті виспатися.', 'Твоя впертість перемогла. Так тримати!', 'Донечко, твоя перемога для нас найкраще свято. Пишаємося тобою.'],
+    },
   },
   ru: {
     birthday: {
@@ -115,6 +129,20 @@ export const LANDING = {
       inside: ['Море на настоящих фото: зарево, прибой или туман', 'Бутылка, из которой нужно вынуть пробку', 'Письмо до 500 символов, которое пишется на глазах'],
       wishes: ['Скучаю по тебе так, что считаю не дни, а часы. Возвращайся скорее.', 'У нас дома всё на месте, только тебя не хватает.', 'Километры не мешают думать о тебе каждое утро. Обнимаю издалека.', 'Друг, без твоих шуток тут как-то слишком серьёзно. Приезжай!', 'Мама, скучаю по нашим вечерним разговорам. Скоро приеду.'],
     },
+    getwell: {
+      title: 'Открытка «Выздоравливай»: чай с малиной онлайн', name: 'Открытка «Выздоравливай»',
+      description: 'Открытка для того, кто заболел: чашка чая, в которую нужно положить лимон, малину и мёд, и тогда откроется твоё пожелание. Бесплатно.',
+      lead: 'На столе дымится чай, а рядом лежат лимон, малина и мёд. Человек кладёт их в чашку и читает твоё пожелание выздороветь.',
+      inside: ['Стол у камина, у окна или на веранде', 'Чай, который нужно приготовить самому', 'Пожелание до 500 символов от тебя'],
+      wishes: ['Выздоравливай скорее! Твой стул без тебя скучает, и мы тоже.', 'Пусть лекарства будут не горькими, сон крепким, а завтра уже легче.', 'Мама, отдохни хоть раз по-настоящему. Всё остальное сделаем мы.', 'Друг, грипп не тот соперник, которому стоит проигрывать. Держись!', 'Лежи, смотри сериалы и никуда не спеши. Скоро зайду с апельсинами.'],
+    },
+    success: {
+      title: 'Открытка «Поздравляю с успехом»: сундук с ключом', name: 'Открытка «Поздравляю с успехом»',
+      description: 'Поздравление с победой, дипломом, новой работой или сданным экзаменом: сундук, который открывают ключом, а в нём золото и твои слова.',
+      lead: 'Перед человеком стоит старый сундук, а рядом лежит ключ. Замок щёлкает, крышка открывается, и среди золота видно твоё поздравление.',
+      inside: ['Сундук с настоящим замком и золотом внутри', 'Сцена, бальный зал или горная вершина', 'Конфетти, звёзды или салют на выбор'],
+      wishes: ['Поздравляю с дипломом! Впереди ещё интереснее, чем было.', 'Новая работа, новый стол, а талант тот же. Успехов!', 'Экзамен сдан! Теперь можно выдохнуть и наконец выспаться.', 'Твоё упорство победило. Так держать!', 'Доченька, твоя победа для нас лучший праздник. Гордимся тобой.'],
+    },
   },
   en: {
     birthday: {
@@ -172,6 +200,20 @@ export const LANDING = {
       lead: 'There is a bottle on the shore with a rolled-up letter in it. They pull out the cork and read how much they are missed.',
       inside: ['Real photos of the sea: afterglow, surf or mist', 'A bottle with a cork to pull out', 'A letter of up to 500 characters that writes itself as they watch'],
       wishes: ['I miss you so much that I count the hours, not the days. Come back soon.', 'Everything at home is in its place, only you are missing.', 'The distance does not stop me from thinking of you every morning. Hugs from afar.', 'It is far too serious here without your jokes, my friend. Come over!', 'Mum, I miss our evening talks. I will visit soon.'],
+    },
+    getwell: {
+      title: 'Get well soon card online: tea with raspberries', name: 'Get well soon card',
+      description: 'A card for someone who is ill: a cup of tea that needs lemon, raspberries and honey before your wish opens. Free, sent as a link, no sign-up.',
+      lead: 'Tea is steaming on the table, with lemon, raspberries and honey beside it. They add everything to the cup and read your wish.',
+      inside: ['A table by the fire, by the window or in a sunroom', 'Tea they make themselves, one touch at a time', 'Your wish of up to 500 characters'],
+      wishes: ['Get well soon! Your chair misses you, and so do we.', 'May the medicine taste fine, the sleep be deep and tomorrow feel lighter.', 'Mum, please rest properly for once. We will do everything else.', 'The flu is no match for you, my friend. Hang in there!', 'Stay in bed, watch your shows and do not rush. I will drop by with oranges.'],
+    },
+    success: {
+      title: 'Congratulations card online: a chest with a key', name: 'Congratulations card',
+      description: 'A card for a win, a degree, a new job or a passed exam: a chest that opens with a key, full of gold and your words. Free, sent as a link.',
+      lead: 'An old chest stands in front of them with a key beside it. The lock clicks, the lid opens, and your message appears among the gold.',
+      inside: ['A chest with a real lock and gold inside', 'A stage, a ballroom or a mountain summit', 'Confetti, stars or fireworks, as you like'],
+      wishes: ['Congratulations on your degree! What comes next is even more exciting.', 'New job, new desk, same talent. Good luck!', 'The exam is behind you! Now breathe out and get some sleep.', 'You proved it to everyone and, above all, to yourself. Keep going!', 'Your win is the best celebration for us. We are so proud of you.'],
     },
   },
 };

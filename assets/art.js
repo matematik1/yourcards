@@ -268,7 +268,39 @@ export const missArt = ({ theme } = {}) => {
 </svg>`;
 };
 
+/* Чай від застуди: лимон, малина й мед чекають біля чашки (.treat), а після дотику опиняються в чаї (.brew).
+   x, y: де лежить частування. Куди воно падає, задає --tx, --ty в card.css: стилі в самому малюнку блокує CSP. Малюнки частувань 180 x 180, центр у точці (0, 0). */
+export const TREATS = [
+  { id: 'lemon', x: 50, y: 272 },
+  { id: 'dipper', x: 186, y: 292 },
+  { id: 'berry', x: 312, y: 272 },
+];
+const CUP = [0, -22, 360, 360];
+export const getwellArt = () => `
+<svg viewBox="0 0 360 330" aria-hidden="true">
+  <ellipse class="soft-shadow" cx="180" cy="216" rx="112" ry="34"/>
+  ${picture(scene('tea-cup'), ...CUP)}
+  <g class="brew brew--dipper"><ellipse cx="180" cy="120" rx="52" ry="23" fill="#f7a51c"/></g>
+  <g class="brew brew--lemon">${picture(scene('tea-inlemon'), ...CUP)}</g>
+  <g class="brew brew--berry">${picture(scene('tea-inberry'), ...CUP)}</g>
+  <g class="steam"><path d="M158 92 C140 66 176 50 158 20"/><path d="M182 88 C200 60 164 42 186 8"/><path d="M206 92 C190 68 222 52 206 26"/></g>
+  ${TREATS.map(({ id, x, y }) => `<g transform="translate(${x} ${y})"><ellipse class="treat-shadow treat--${id}" cy="${id === 'berry' ? 32 : 22}" rx="${id === 'dipper' ? 62 : 46}" ry="12"/><g class="treat treat--${id}">${picture(scene(`tea-${id}`), -90, -90, 180, 180)}</g></g>`).join('')}
+</svg>`;
+
+/* Скриня: чотири кадри кришки один над одним, видно один. Ключ лежить поруч і вставляється в замок. */
+export const CHEST = { frames: 4, key: [58, 268], lock: [204, 192] };
+export const successArt = () => {
+  const { frames, key: [x, y] } = CHEST;
+  return `
+<svg viewBox="0 0 360 330" aria-hidden="true">
+  <path class="chest-shadow" d="M42 240 L106 304 L328 276 L322 250 Z"/>
+  <circle class="chest-glow" cx="186" cy="150" r="120"/>
+  ${range(frames).map((i) => `<g class="chest chest--${i}">${picture(scene(`chest-${i}`), 0, -10, 360, 360)}</g>`).join('')}
+  <g transform="translate(${x} ${y})"><g class="chest-key">${picture(scene('key'), -90, -90, 180, 180)}</g></g>
+</svg>`;
+};
+
 export const ART = {
   months: monthsArt, birthday: birthdayArt, love: loveArt, newyear: newyearArt, thanks: thanksArt, flowers: flowersArt, sorry: sorryArt,
-  miss: missArt,
+  miss: missArt, getwell: getwellArt, success: successArt,
 };

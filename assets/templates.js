@@ -141,6 +141,22 @@ export const TEMPLATES = {
       ...look(['blaze', 'surf', 'mist'], ['hearts', 'stars', 'petals', 'kisses']),
     ],
   },
+  getwell: {
+    fields: [
+      ...people,
+      text('title', 60, { required: true }),
+      multiline('message', 500, { required: true }),
+      ...look(['hearth', 'morning', 'veranda'], ['hearts', 'flowers', 'butterflies', 'petals']),
+    ],
+  },
+  success: {
+    fields: [
+      ...people,
+      text('title', 60, { required: true }),
+      multiline('message', 500, { required: true }),
+      ...look(['stage', 'gala', 'summit'], ['confetti', 'stars', 'gems', 'balloons']),
+    ],
+  },
 };
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);

@@ -1,6 +1,6 @@
 // Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
 import { CUSTOM_HEROES, heartsFor } from '../assets/templates.js';
-import { ART, backdropUrl, bouquetSpots, flameSpots } from '../assets/art.js';
+import { ART, CHEST, TREATS, backdropUrl, bouquetSpots, flameSpots } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
 import { Effects, spriteUrl } from './effects.js';
 import { Rain } from './rain.js';
@@ -109,7 +109,7 @@ const title = (text) => el('h1', { class: 'card__title', text });
 const hint = (text) => el('p', { class: 'card__hint', text });
 const guide = (hero, text) => el('div', { class: 'guide' }, hero, el('p', { class: 'guide__bubble', text }));
 
-const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry, miss };
+const SCENES = { months, birthday, love, newyear, thanks, flowers, sorry, miss, getwell, success };
 
 /* ---------- Разом: сердечка на нитках, під кожним момент ---------- */
 function months({ p, t, inner, art, body, options, reveal, root, write }) {
@@ -568,4 +568,81 @@ function miss(ctx) {
   art.append(button);
   inner.append(title(p.title), art, body);
   body.append(ctx.hint(t.hintBottle));
+}
+
+/** Річ на малюнку, яку тягнуть до цілі. Простий дотик і клавіатура теж спрацьовують. target і at у координатах малюнка 360 x 330. */
+function carry({ art }, { thing, at: [x, y], size: [w, h], target: [tx, ty], reach, label, drop }) {
+  const drawing = art.querySelector('svg');
+  const button = el('button', { class: 'bloom-btn', type: 'button', 'aria-label': label });
+  for (const [name, value] of Object.entries({ fx: x / 360, fy: y / 330, fw: w / 360, fh: h / 330 })) button.style.setProperty(`--${name}`, value);
+  let from = null;
+  const shift = (e) => [(e.clientX - from.x) / from.unit, (e.clientY - from.y) / from.unit];
+  const move = (dx, dy) => { thing.style.setProperty('--dx', `${dx}px`); thing.style.setProperty('--dy', `${dy}px`); };
+  const release = () => { from = null; thing.classList.remove('is-held'); button.style.translate = ''; };
+  const finish = () => { button.remove(); drop(); };
+  button.addEventListener('pointerdown', (e) => {
+    if (e.button || from) return;
+    from = { x: e.clientX, y: e.clientY, unit: drawing.getScreenCTM().a, moved: false };
+    button.setPointerCapture(e.pointerId);
+    thing.classList.add('is-held');
+  });
+  button.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const [dx, dy] = shift(e);
+    if (Math.hypot(dx, dy) > 6) from.moved = true;
+    move(dx, dy);
+    button.style.translate = `${e.clientX - from.x}px ${e.clientY - from.y}px`;
+  });
+  button.addEventListener('pointerup', (e) => {
+    if (!from) return;
+    const [dx, dy] = shift(e);
+    const done = !from.moved || Math.hypot(x + dx - tx, y + dy - ty) < reach;
+    release();
+    if (done) finish(); else move(0, 0);
+  });
+  button.addEventListener('pointercancel', () => { if (from) { release(); move(0, 0); } });
+  button.addEventListener('click', (e) => { if (e.detail === 0) finish(); });
+  art.append(button);
+  return button;
+}
+
+/* ---------- Одужуй: лимон, малина й мед перетворюють чай на ліки ---------- */
+function getwell(ctx) {
+  const { p, t, inner, art, body, cleanups } = ctx;
+  const add = (id) => art.querySelectorAll(`.treat--${id}, .brew--${id}`).forEach((node) => node.classList.add('is-in'));
+  const left = new Set(TREATS.map(({ id }) => id));
+  const buttons = TREATS.map(({ id, x, y }) => carry(ctx, {
+    thing: art.querySelector(`.treat--${id}`), at: [x, y], size: [92, 88], target: [184, 130], reach: 90, label: t[`treat_${id}`],
+    drop() {
+      add(id);
+      left.delete(id);
+      if (left.size) return;
+      const timer = setTimeout(() => ctx.reveal(), 1100);
+      cleanups.push(() => clearTimeout(timer));
+    },
+  }));
+  ctx.onFinal = () => { TREATS.forEach(({ id }) => add(id)); buttons.forEach((b) => b.remove()); };
+  inner.append(title(p.title), art, body);
+  body.append(ctx.hint(t.hintTea));
+}
+
+/* ---------- Успіх: ключ відмикає скриню ---------- */
+function success(ctx) {
+  const { p, t, inner, art, body, cleanups, root } = ctx;
+  const { frames, key, lock } = CHEST;
+  const timers = [];
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  cleanups.push(() => timers.forEach(clearTimeout));
+  root.dataset.lid = 0;
+  const button = carry(ctx, {
+    thing: art.querySelector('.chest-key'), at: key, size: [64, 156], target: lock, reach: 85, label: t.useKey,
+    drop() {
+      root.classList.add('is-unlocking');
+      for (let i = 1; i < frames; i += 1) later(800 + i * 130, () => { root.dataset.lid = i; });
+      later(800 + frames * 130 + 450, () => ctx.reveal());
+    },
+  });
+  ctx.onFinal = () => { root.classList.add('is-unlocking'); root.dataset.lid = frames - 1; button.remove(); };
+  inner.append(title(p.title), art, body);
+  body.append(ctx.hint(t.hintKey));
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Знімає картинки для чатів (assets/og/*.jpg і assets/og.png). Потрібні запущений npm start, Chrome і Python з Pillow.
-# Запуск: tools/og.sh [мова]
+# Запуск: tools/og.sh [мова] ["привід привід"]
 set -eu
 cd "$(dirname "$0")/.."
 chrome="${CHROME:-/c/Program Files/Google/Chrome/Application/chrome.exe}"
@@ -12,7 +12,7 @@ snap() { # мова привід
     "http://localhost:8080/tests/og.html?lang=$1&template=$2" >/dev/null 2>&1
 }
 for lang in ${1:-uk ru en}; do
-  for id in months birthday love newyear thanks flowers sorry miss; do
+  for id in ${2:-months birthday love newyear thanks flowers sorry miss getwell success}; do
     snap "$lang" "$id" &
     while [ "$(jobs -rp | wc -l)" -ge 3 ]; do wait -n; done
   done
