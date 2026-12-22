@@ -17,14 +17,14 @@ const shuffle = (list) => {
 const picture = (name) => el('img', { src: spriteUrl(name), alt: '', width: 128, height: 128, draggable: 'false' });
 
 /**
- * Екрани перед листівкою по черзі: перший екран (cover), далі гра (game).
- * @param {('cover'|'game')[]} wanted які з них показувати
+ * Екрани перед листівкою по черзі: перший екран (cover), далі вибрані ігри.
+ * @param {string[]} wanted cover, games (усі вибрані) або назва однієї гри
  */
 export function addGates(ctx, wanted) {
   const { p, root } = ctx;
-  const queue = [];
-  if (wanted.includes('cover') && p.cover) queue.push(cover);
-  if (wanted.includes('game') && p.game !== 'none') queue.push(game);
+  const chosen = wanted.includes('games') ? p.games : p.games.filter((id) => wanted.includes(id));
+  const queue = chosen.map((id, i) => (_, next) => game(ctx, next, id, i, chosen.length));
+  if (wanted.includes('cover') && p.cover) queue.unshift(cover);
   const behind = root.querySelectorAll('.card__inner, .frost');
   const next = () => {
     const gate = queue.shift();
@@ -71,17 +71,121 @@ function cover(ctx, next) {
     el('p', { class: 'card__to', text: p.to }), el('div', { class: 'gate__hero' }, hero), el('p', { class: 'gate__title', text: p.cover }), choice), next);
 }
 
-function game(ctx, next) {
+function game(ctx, next, id, at, total) {
   const { p, t, cleanups } = ctx;
   const later = timers(cleanups);
   const heading = el('p', { class: 'gate__title', 'aria-live': 'polite' });
-  const field = el('div', { class: `gate__field gate__field--${p.game}` });
-  const gate = el('section', { class: 'gate' }, el('p', { class: 'card__to', text: p.to }), heading, field,
+  const field = el('div', { class: `gate__field gate__field--${id}` });
+  const gate = el('section', { class: 'gate' },
+    total > 1 && el('p', { class: 'gate__count', text: fill(t.gameCount, { n: at + 1, total }) }),
+    heading, field,
     el('button', { class: 'gate__skip', type: 'button', text: t.skipGame, onclick: () => close() }));
   const close = mount(ctx, gate, next);
-  (p.game === 'memory' ? memory : catching)({
-    p, t, heading, field, later, win: () => later(close, 650), isDone: () => gate.classList.contains('is-gone') || !gate.isConnected,
+  PLAY[id]({
+    ctx, p, t, heading, field, later, win: (wait = 650) => later(close, wait), isDone: () => gate.classList.contains('is-gone') || !gate.isConnected,
   });
+}
+
+/* ---------- Загадки: запитання, відповіді й підказка від автора ---------- */
+function riddles({ ctx, p, t, heading, field, later, win }) {
+  const total = p.riddles.length;
+  if (!total) return win(0);
+  const show = (at) => {
+    const { q, answers, right, hint } = p.riddles[at];
+    heading.textContent = total > 1 ? fill(t.riddleOf, { n: at + 1, total }) : t.riddle;
+    const note = el('p', { class: 'riddle__note', role: 'status' });
+    const options = shuffle(answers.map((text, i) => ({ text, i }))).map(({ text, i }) => {
+      const button = el('button', { class: 'riddle__answer', type: 'button', text });
+      button.addEventListener('click', () => {
+        if (i !== right) {
+          button.disabled = true;
+          button.classList.add('is-wrong');
+          note.textContent = t.riddleWrong;
+          return;
+        }
+        button.classList.add('is-right');
+        options.forEach((b) => { if (b !== button) b.disabled = true; });
+        note.textContent = t.riddleRight;
+        if (at + 1 < total) later(() => { show(at + 1); field.querySelector('button')?.focus({ preventScroll: true }); }, 900);
+        else win(900);
+      }, { once: true });
+      return button;
+    });
+    const help = hint && el('button', { class: 'riddle__hint', type: 'button', text: t.riddleHint, onclick: () => { help.remove(); note.textContent = hint; } });
+    const hero = p.hero !== 'none' && ctx.picture('hero--riddle');
+    field.replaceChildren(el('div', { class: 'riddle' }, hero, el('p', { class: 'riddle__q', text: q }), el('div', { class: 'riddle__answers' }, ...options), help, note));
+  };
+  show(0);
+}
+
+/* ---------- Слово: літери-кульки треба торкнути по порядку ---------- */
+function word({ p, t, heading, field, win }) {
+  heading.textContent = t.gameWord;
+  const letters = [...(p.word || t.word).toUpperCase()];
+  let at = 0;
+  const slots = letters.map(() => el('span', { class: 'word__slot' }));
+  let order = letters.map((_, i) => i);
+  for (let tries = 0; tries < 8 && order.every((i, k) => letters[i] === letters[k]); tries++) order = shuffle([...order]);
+  const balls = order.map((i, k) => {
+    const ball = el('button', { class: `word__ball word__ball--${k % 3}`, type: 'button', text: letters[i] });
+    ball.style.setProperty('--delay', `${k * -0.37}s`);
+    ball.addEventListener('click', () => {
+      if (letters[i] !== letters[at]) {
+        ball.classList.remove('is-wrong');
+        void ball.offsetWidth; // щоб тремтіння почалося спочатку
+        ball.classList.add('is-wrong');
+        return;
+      }
+      slots[at].textContent = letters[i];
+      slots[at].classList.add('is-full');
+      ball.disabled = true;
+      at += 1;
+      if (at === letters.length) { field.classList.add('is-solved'); win(1300); }
+    });
+    return ball;
+  });
+  field.append(el('div', { class: 'word__slots', role: 'img', 'aria-label': fill(t.wordSlots, { n: letters.length }) }, ...slots), el('div', { class: 'word__balls' }, ...balls));
+}
+
+/* ---------- Пазл: дві частинки міняються місцями ---------- */
+function puzzle({ ctx, t, heading, field, win }) {
+  heading.textContent = t.gamePuzzle;
+  const SIDE = 3;
+  const n = SIDE * SIDE;
+  let order;
+  do order = shuffle([...Array(n).keys()]); while (order.some((piece, place) => piece === place));
+  let chosen = null;
+  const places = order.map((piece, place) => {
+    const button = el('button', { class: 'piece', type: 'button', 'aria-label': fill(t.piece, { n: place + 1 }) });
+    button.addEventListener('click', () => pick(place));
+    return button;
+  });
+  // Кожна частинка показує свій шматок тієї самої картинки
+  const pieces = [...Array(n).keys()].map((piece) => {
+    const view = el('span', { class: 'piece__view' }, ...ctx.puzzlePicture());
+    view.style.setProperty('--px', piece % SIDE);
+    view.style.setProperty('--py', Math.floor(piece / SIDE));
+    return view;
+  });
+  const paint = () => places.forEach((button, place) => {
+    button.replaceChildren(pieces[order[place]]);
+    button.classList.toggle('is-home', order[place] === place);
+    button.classList.toggle('is-chosen', chosen === place);
+    button.setAttribute('aria-pressed', String(chosen === place));
+  });
+  const pick = (place) => {
+    if (order[place] === place) return;
+    if (chosen === null || chosen === place) chosen = chosen === place ? null : place;
+    else {
+      [order[chosen], order[place]] = [order[place], order[chosen]];
+      chosen = null;
+    }
+    paint();
+    if (order.every((piece, k) => piece === k)) { board.classList.add('is-solved'); win(1200); }
+  };
+  const board = el('div', { class: 'puzzle' }, ...places);
+  field.append(board);
+  paint();
 }
 
 function memory({ t, heading, field, later, win }) {
@@ -154,3 +258,5 @@ function catching({ p, t, heading, field, later, win, isDone }) {
   show();
   spawn();
 }
+
+const PLAY = { riddles, word, puzzle, memory, catch: catching };

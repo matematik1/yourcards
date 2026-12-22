@@ -57,7 +57,7 @@ button, input, textarea { font: inherit; color: inherit; }
   mask: linear-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px) no-repeat, var(--hole);
 }
 .stamp__art { flex: 1; min-height: 0; background: var(--bg); display: grid; place-items: center; overflow: hidden; padding: 8px 6px 0; }
-.stamp__art svg { width: 100%; height: 100%; min-height: 0; }
+.stamp__art { position: relative; } .stamp__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .stamp__art svg { position: relative; width: 100%; height: 100%; min-height: 0; }
 .stamp__name { display: grid; place-items: center; height: 44px; font-size: 13.5px; font-weight: 600; line-height: 1.15; text-align: center; }
 .stamp:hover .stamp__body { transform: translateY(-4px); }
 .stamp:has(:checked) .stamp__body { transform: rotate(-2.5deg); }
@@ -78,9 +78,9 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Кроки: перший стоїть просто на тлі, бо марки білі */
 .sheet--bare { background: none; padding: 0; overflow: visible; }
 .sheet--bare::before { display: none; }
-.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 0; margin: 0 -14px 30px; }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 -14px 28px; }
 .sheet--bare .steps { margin-top: 4px; }
-.steps button { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 5px 4px 5px 3px; border: 0; border-radius: 22px; background: none; font-size: 14px; cursor: pointer; }
+.steps button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 16px; background: none; font-size: 14px; cursor: pointer; }
 .steps button:hover { background: var(--hover); }
 .steps__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); font-size: 13.5px; font-weight: 600; line-height: 1; }
 .steps .is-done .steps__n { border-color: transparent; background: var(--plain); }
@@ -119,6 +119,16 @@ button, input, textarea { font: inherit; color: inherit; }
 .field textarea { display: block; resize: vertical; line-height: 1.5; }
 .field ::placeholder { color: var(--placeholder); opacity: 1; }
 .has-error :is(input[type='text'], input[type='number'], textarea) { border-color: var(--danger); }
+.option--number .option__face { min-width: 48px; justify-content: center; }
+.riddle-cards { list-style: none; display: grid; gap: 28px; margin-top: 22px; }
+.riddle-card__title { font: 400 22px/1.2 'Kurale', serif; margin-bottom: 8px; }
+.riddle-card .link-btn { margin: 2px 0 8px; }
+.answers { list-style: none; display: grid; gap: 8px; margin: 10px 0 6px; }
+.answer { display: flex; align-items: center; gap: 10px; }
+.answer__right { flex: none; appearance: none; width: 28px; height: 28px; margin: 8px; border: 2px solid var(--line); border-radius: 50%; background: none; cursor: pointer; }
+.answer__right:checked { border: 8px solid var(--on); }
+.answer__text { flex: 1; min-width: 0; }
+.answer__del { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--field); font-size: 22px; line-height: 1; cursor: pointer; } .answer__del:hover { background: var(--plain); }
 .moments { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
 
 .fields__lead { margin: -6px 0 18px; font-size: 15.5px; color: var(--text-soft); max-width: 58ch; }
@@ -202,7 +212,10 @@ main { padding-bottom: 80px; }
 /* Листівка стоїть окремою карткою, а смайлики літають по всьому екрану */
 .viewer__card { position: relative; width: min(440px, 100%); height: min(780px, 100%); border-radius: 28px; box-shadow: 0 20px 50px -26px var(--shadow); }
 .viewer__card .card__fx { inset: auto; left: calc((100cqw - 100vw) / 2); top: -90px; width: 100vw; height: calc(100svh + 90px); border-radius: 0; }
-.viewer__own { position: relative; z-index: 2; flex: none; width: min(440px, 100%); }
+.viewer__finale { position: relative; z-index: 2; flex: none; width: min(440px, 100%); min-height: 60px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; opacity: 0; transform: translateY(12px); transition: opacity .5s, transform .5s; }
+.viewer__finale[hidden] { display: none; } .viewer__finale.is-shown { opacity: 1; transform: none; }
+.viewer__finale .btn { flex: 1 1 0; min-width: 0; min-height: 60px; padding: 8px 12px; font-size: 16px; line-height: 1.2; } .viewer__finale .field__error { flex: 1 1 100%; text-align: center; } .viewer__finale .field__error:empty { display: none; }
+.offscreen { position: fixed; left: -3000px; top: 0; pointer-events: none; }
 .viewer__message { text-align: center; max-width: 420px; padding: 24px; }
 .viewer__message h1 { font: 400 36px/1.1 'Kurale', serif; } .viewer__message p { margin: 12px 0 22px; }
 .viewer__loading { font: 700 26px/1.2 'Caveat', cursive; }
@@ -233,7 +246,7 @@ main { padding-bottom: 80px; }
   .intro { padding: 12px 0 18px; }
   .stamps { justify-content: center; gap: 18px 20px; }
   /* На телефоні назву видно лише в поточного кроку */
-  .steps { gap: 2px; margin: 0 -4px 24px; } .steps button { padding: 8px 5px; } .steps li:not(:has([aria-current])) .steps__name { display: none; }
+  .steps { flex-wrap: nowrap; justify-content: space-between; gap: 0; margin: 0 -9px 24px; } .steps button { padding: 9px; border-radius: 50%; } .steps__name { display: none; } /* назва кроку є в заголовку під ними */
   .options:has(.option--bouquet) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .option--bouquet .option__face { font-size: 14px; }
   .sheet:not(.sheet--bare) { padding: 30px 18px 26px; margin-inline: -8px; }
   .field--to, .field--from, .field--count, .field--unit, .field--age { grid-column: 1 / -1; }

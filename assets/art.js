@@ -2,8 +2,16 @@
 // усе, що ввела людина, додається окремо через textContent (див. src/card.js).
 // Кольори приходять із CSS-змінних теми через класи f-* (заливка) та s-* (контур).
 
+import { BULBS, STAR, VESSEL_BOX } from './scene-data.js';
+
 const HEART = 'M0 -9 C-6 -21 -25 -18 -25 -2 C-25 12 -8 20 0 29 C8 20 25 12 25 -2 C25 -18 6 -21 0 -9 Z';
 const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+let uid = 0; // градієнти й обрізки мають власні id, бо на сторінці буває кілька малюнків
+const scene = (id) => new URL(`./scenes/${id}.webp`, import.meta.url).href;
+const picture = (href, x, y, w, h, extra = '') => `<image href="${href}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${extra}/>`;
+/** Тло листівки: 3D-сцена або фото під кольори теми. */
+export const backdropUrl = (templateId, theme) => scene(templateId === 'sorry' ? 'bg-clouds' : `bg-${theme}`);
 
 export const heartArt = () =>
   `<svg viewBox="-28 -24 56 56" aria-hidden="true"><path class="heart-shape" d="${HEART}"/><path class="heart-shine" d="M-16 -5 C-16 -10 -12 -13 -8 -12"/></svg>`;
@@ -18,102 +26,119 @@ const cat = (flip) => `
     </g>
   </g>`;
 
-export const monthsArt = () => `
+const CRATERS = [[82, 200, 17], [282, 226, 22], [258, 148, 10], [96, 262, 9], [148, 108, 12], [226, 318, 12], [66, 150, 7], [300, 176, 7]];
+export const monthsArt = () => {
+  const id = `m${uid++}`;
+  return `
 <svg viewBox="0 0 360 390" aria-hidden="true">
+  <defs>
+    <radialGradient id="${id}g"><stop offset=".6" class="moon-glow" stop-opacity=".5"/><stop offset="1" class="moon-glow" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${id}s" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5a2a10" stop-opacity=".42"/></radialGradient>
+    <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a2a10" stop-opacity=".34"/><stop offset="1" stop-color="#5a2a10" stop-opacity=".06"/></linearGradient>
+  </defs>
+  <circle cx="180" cy="215" r="230" fill="url(#${id}g)"/>
   <circle class="f-moon" cx="180" cy="215" r="152"/>
-  <circle class="f-crater" cx="82" cy="200" r="15"/><circle class="f-crater" cx="282" cy="226" r="20"/><circle class="f-crater" cx="258" cy="150" r="9"/><circle class="f-crater" cx="96" cy="262" r="8"/>
+  ${CRATERS.map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id}c)"/><path d="M${x + q * 0.5} ${y + q * 0.87} A${q} ${q} 0 0 0 ${x + q} ${y - q * 0.1}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>`).join('')}
+  <circle cx="180" cy="215" r="152" fill="url(#${id}s)"/>
   <path class="s-dark" stroke-width="9" d="M-10 312 C80 296 270 296 370 308"/>
   <path class="s-dark" stroke-width="4" d="M40 304 C34 290 26 284 14 280 M318 303 C326 288 336 284 348 282"/>
   <path class="f-accent" d="M14 280 c-9 -2 -13 -9 -11 -16 c8 0 13 7 11 16 M348 282 c9 -2 13 -9 11 -16 c-8 0 -13 7 -11 16 M30 288 c-2 -9 3 -15 10 -16 c3 8 -1 14 -10 16"/>
   <g class="cats">${cat(false)}${cat(true)}</g>
 </svg>`;
+};
 
-export const CANDLES = 5;
-const candleX = (i) => 96 + i * 42;
+/* День народження: верх торта це еліпс, свічки стоять на ньому колами. */
+const CAKE = { x: 180, y: 88, r: 78, flat: 0.407 };
+export const DEFAULT_CANDLES = 5;
+export const candlesFor = (age) => age || DEFAULT_CANDLES;
+/** Місце кожної свічки [x, y] від задніх до передніх та їхній масштаб. */
+export function candleSpots(n) {
+  const size = n <= 8 ? 1 : n <= 20 ? 0.84 : n <= 45 ? 0.68 : n <= 80 ? 0.54 : 0.45;
+  const gap = 21 * size;
+  const spots = [];
+  if (n <= 8) {
+    const ring = n === 1 ? 0 : 54;
+    // Перша свічка спереду ліворуч, тому жодні дві не затуляють одна одну
+    for (let i = 0; i < n; i++) spots.push([ring, (i / n) * 2 * Math.PI + (n % 2 ? Math.PI / 2 : Math.PI / n)]);
+  } else {
+    for (let left = n, ring = CAKE.r; left > 0; ring -= gap) {
+      const here = Math.min(left, Math.max(1, Math.floor((2 * Math.PI * Math.max(ring, 0)) / gap)));
+      for (let i = 0; i < here; i++) spots.push([Math.max(ring, 0), (i / here) * 2 * Math.PI + ring]);
+      left -= here;
+    }
+  }
+  return { size, spots: spots.map(([ring, a]) => [CAKE.x + ring * Math.cos(a), CAKE.y + ring * CAKE.flat * Math.sin(a)]).sort((a, b) => a[1] - b[1]) };
+}
+const FLAME = 58; // висота вогника над основою свічки
+export const flameSpots = (n) => {
+  const { size, spots } = candleSpots(n);
+  return spots.map(([x, y]) => [x, y - FLAME * size]);
+};
 
-export const birthdayArt = () => `
-<svg viewBox="0 0 360 310" aria-hidden="true">
-  <ellipse class="f-ground" cx="180" cy="284" rx="160" ry="18"/>
-  <path class="f-paper" d="M36 268 H324 C318 286 300 290 282 290 H78 C60 290 42 286 36 268 Z"/>
-  <rect class="f-accent" x="56" y="184" width="248" height="86" rx="12"/>
-  <path class="f-paper" d="M56 200 C56 186 64 178 78 178 H282 C296 178 304 186 304 200 V214 C304 226 288 226 288 214 C288 204 272 204 272 216 V228 C272 240 254 240 254 228 V216 C254 206 238 206 238 216 C238 228 220 228 220 216 C220 206 204 206 204 218 V232 C204 244 186 244 186 232 V218 C186 206 170 206 170 216 C170 226 152 226 152 216 C152 206 136 206 136 216 V226 C136 238 118 238 118 226 V214 C118 204 102 204 102 214 C102 224 86 224 86 212 C86 204 72 204 72 214 C72 226 56 226 56 214 Z"/>
-  <rect class="f-accent2" x="76" y="116" width="208" height="66" rx="10"/>
-  <path class="s-paper" stroke-width="7" stroke-dasharray="0 17" d="M86 166 H280"/>
-  <path class="s-paper" stroke-width="7" stroke-dasharray="0 19" d="M66 262 H300"/>
-  ${range(CANDLES).map((i) => `
-  <g class="candle" data-candle="${i}">
-    <rect class="f-paper" x="${candleX(i) - 6}" y="68" width="12" height="50" rx="3"/>
-    <path class="s-accent" stroke-width="4" d="M${candleX(i) - 5} 82 l10 -7 M${candleX(i) - 5} 96 l10 -7 M${candleX(i) - 5} 110 l10 -7"/>
-    <path class="s-dark" stroke-width="2.5" d="M${candleX(i)} 68 v-8"/>
-    <g class="flame"><path class="f-flame" d="M${candleX(i)} 26 C${candleX(i) + 13} 42 ${candleX(i) + 11} 60 ${candleX(i)} 60 C${candleX(i) - 11} 60 ${candleX(i) - 13} 42 ${candleX(i)} 26 Z"/><path class="f-flame-core" d="M${candleX(i)} 42 C${candleX(i) + 6} 50 ${candleX(i) + 5} 58 ${candleX(i)} 58 C${candleX(i) - 5} 58 ${candleX(i) - 6} 50 ${candleX(i)} 42 Z"/></g>
-    <path class="smoke" d="M${candleX(i)} 56 c-7 -8 7 -13 0 -22 c-6 -8 5 -12 1 -20"/>
+export const birthdayArt = ({ age = 0, theme = 'lemon' } = {}) => {
+  const { size, spots } = candleSpots(candlesFor(age));
+  const id = `f${uid++}`;
+  return `
+<svg viewBox="0 -34 360 344" aria-hidden="true">
+  <defs><radialGradient id="${id}"><stop offset="0" stop-color="#ffd76a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb52e" stop-opacity="0"/></radialGradient></defs>
+  <ellipse class="soft-shadow" cx="180" cy="286" rx="172" ry="22"/>
+  ${picture(scene(`cake-${theme}`), 0, 0, 360, 310)}
+  ${spots.map(([x, y], i) => `
+  <g class="candle" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${size})">
+    ${picture(scene(`candle-${i % 3}`), -4.2, -51, 8.4, 53, ' preserveAspectRatio="none"')}
+    <g class="flame"><circle cy="-58" r="19" fill="url(#${id})"/><path fill="#ff9d2e" d="M0 -73 C8 -63 7 -51 0 -51 C-7 -51 -8 -63 0 -73 Z"/><path fill="#fff3c2" d="M0 -64 C4 -58 3.6 -52.5 0 -52.5 C-3.6 -52.5 -4 -58 0 -64 Z"/></g>
+    <path class="smoke" d="M0 -54 c-6 -7 6 -11 0 -19 c-5 -7 4 -10 1 -17"/>
   </g>`).join('')}
 </svg>`;
-/** Центри полумʼя в частках від ілюстрації: по них стають кнопки. */
-export const candlePosition = (i) => ({ x: candleX(i) / 360, y: 60 / 310 });
+};
 
 export const loveArt = () => `
-<svg viewBox="0 0 360 300" aria-hidden="true">
-  <ellipse class="f-ground" cx="196" cy="274" rx="124" ry="14"/>
-  <g class="goose">
-    <path class="s-beak" stroke-width="8" d="M178 228 V268 M218 228 V268 M178 268 H158 M218 268 H198"/>
-    <path class="f-paper" d="M98 186 C98 146 146 140 194 150 C236 158 266 146 298 116 C306 176 276 240 200 244 C134 246 98 228 98 186 Z"/>
-    <path class="s-paper" stroke-width="42" d="M126 190 C100 150 146 124 128 80"/>
-    <circle class="f-paper" cx="126" cy="74" r="29"/>
-    <path class="f-shade" d="M164 184 C196 160 240 176 266 156 C262 204 222 218 190 212 C170 208 158 198 164 184 Z"/>
-    <path class="s-shade" stroke-width="5" d="M214 196 C230 194 242 186 250 176"/>
-    <path class="f-beak" d="M102 60 C84 60 66 70 54 82 C70 90 90 92 104 88 Z"/>
-    <path class="s-ink" stroke-width="2.5" d="M64 82 C78 82 90 80 100 76"/>
-    <circle class="f-blush" cx="132" cy="88" r="8"/>
-    <circle class="f-dark eye-open" cx="118" cy="66" r="5"/>
-    <path class="s-dark eye-happy" stroke-width="4" d="M111 68 C113 60 122 60 125 68"/>
-    <path class="f-accent" d="M104 134 C116 144 136 146 150 140 L152 154 C136 162 112 158 100 148 Z"/>
-    <path class="f-accent" d="M108 150 L88 178 L102 176 L108 190 L124 156 Z"/>
-    <g class="goose-heart"><path class="s-ink" stroke-width="2" d="M60 84 V118"/><g transform="translate(60 134) scale(1.15)"><path class="f-accent2" d="${HEART}"/></g></g>
-  </g>
-</svg>`;
-
-const BULBS = [[180, 104], [150, 138], [206, 146], [130, 192], [182, 188], [228, 200], [112, 248], [164, 244], [212, 252], [252, 246]];
-
-export const newyearArt = () => `
 <svg viewBox="0 0 360 330" aria-hidden="true">
-  <path class="f-ground" d="M-500 300 C-300 276 -120 312 0 284 C80 264 150 284 210 276 C280 266 330 272 380 286 C520 312 700 270 860 300 V1200 H-500 Z"/>
-  <g class="house">
-    <rect class="f-dark" x="24" y="212" width="86" height="70"/>
-    <path class="f-paper" d="M12 218 L67 168 L122 218 C116 226 108 222 104 218 L67 186 L30 218 C26 222 18 226 12 218 Z"/>
-    <path class="f-dark" d="M30 216 L67 184 L104 216 Z"/>
-    <rect class="f-flame" x="42" y="232" width="20" height="22" rx="2"/><rect class="f-flame" x="74" y="232" width="20" height="22" rx="2"/>
+  <ellipse class="soft-shadow" cx="186" cy="312" rx="112" ry="11"/>
+  <g class="goose">
+    <g class="eye-open">${picture(scene('goose-open'), 0, 0, 360, 320)}</g>
+    <g class="eye-happy">${picture(scene('goose-happy'), 0, 0, 360, 320)}</g>
+    <g class="goose-heart"><path d="M52 66 V104" fill="none" stroke="#8a5a3a" stroke-width="1.6"/>${picture(new URL('./emoji/red_heart.webp', import.meta.url).href, 21, 94, 62, 62)}</g>
   </g>
-  <rect class="f-dark" x="170" y="270" width="22" height="28" rx="3"/>
-  <path class="f-tree" d="M181 58 C196 96 218 118 238 128 C228 136 218 138 210 138 C226 164 246 182 266 192 C254 200 242 202 230 201 C246 228 266 246 290 256 C250 282 112 282 72 256 C96 246 116 228 132 201 C120 202 108 200 96 192 C116 182 136 164 152 138 C144 138 134 136 124 128 C144 118 166 96 181 58 Z"/>
-  <path class="s-garland" stroke-width="2.5" d="M146 132 C172 152 200 152 222 132 M116 190 C150 216 210 218 248 190 M88 254 C140 276 224 276 276 252"/>
-  ${BULBS.map(([x, y], i) => `<circle class="bulb bulb-${i % 3}" cx="${x}" cy="${y}" r="7.5"/>`).join('')}
-  <path class="f-flame" d="M181 30 L188 48 L207 49 L192 61 L197 80 L181 69 L165 80 L170 61 L155 49 L174 48 Z"/>
-  <g><rect class="f-accent" x="258" y="252" width="58" height="46" rx="4"/><rect class="f-accent2" x="281" y="252" width="12" height="46"/><rect class="f-accent" x="252" y="244" width="70" height="14" rx="4"/><rect class="f-accent2" x="281" y="244" width="12" height="14"/><path class="s-accent2" stroke-width="6" d="M287 243 C262 240 266 220 276 224 C284 227 286 236 287 243 C288 236 290 227 298 224 C308 220 312 240 287 243"/></g>
 </svg>`;
 
-const poppy = (x, y, s, h) => `
-  <g class="flower"><path class="s-stem" stroke-width="4" d="M${x} ${y} C${x + 6} ${y + h * 0.4} ${x - 6} ${y + h * 0.7} ${x} ${y + h}"/>
-  <path class="f-stem" d="M${x} ${y + h * 0.65} c14 -4 20 -14 22 -24 c-14 2 -22 12 -22 24"/>
-  <g transform="translate(${x} ${y}) scale(${s})"><path class="f-poppy" d="M0 4 C-34 6 -34 -30 -8 -26 C-2 -34 10 -32 12 -25 C34 -28 34 6 0 4 Z"/><path class="f-poppy2" d="M0 6 C-20 8 -22 -14 0 -13 C22 -14 20 8 0 6 Z"/><circle class="f-dark" cy="-3" r="5.5"/></g></g>`;
-const cornflower = (x, y, s, h) => `
-  <g class="flower"><path class="s-stem" stroke-width="3.5" d="M${x} ${y} C${x - 6} ${y + h * 0.4} ${x + 5} ${y + h * 0.7} ${x} ${y + h}"/>
-  <g transform="translate(${x} ${y}) scale(${s})">${range(8).map((i) => `<path class="f-corn" transform="rotate(${i * 45})" d="M0 0 L-7 -19 L-3 -16 L0 -23 L3 -16 L7 -19 Z"/>`).join('')}<circle class="f-dark" r="5"/></g></g>`;
-const daisy = (x, y, s, h) => `
-  <g class="flower"><path class="s-stem" stroke-width="3.5" d="M${x} ${y} C${x + 5} ${y + h * 0.4} ${x - 4} ${y + h * 0.7} ${x} ${y + h}"/>
-  <g transform="translate(${x} ${y}) scale(${s})">${range(9).map((i) => `<ellipse class="f-paper" transform="rotate(${i * 40})" cx="0" cy="-13" rx="5" ry="10"/>`).join('')}<circle class="f-flame" r="7"/></g></g>`;
+/** Лампочки гірлянди: до малюнка ялинки додаємо сяйво, яке блимає трьома групами. */
+export const newyearArt = () => {
+  const id = `t${uid++}`;
+  const colors = ['#ff5a5a', '#ffd257', '#7fd8ff'];
+  return `
+<svg viewBox="0 -8 360 344" aria-hidden="true">
+  <defs>${colors.map((c, i) => `<radialGradient id="${id}${i}"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="${c}"/><stop offset=".45" stop-color="${c}" stop-opacity=".42"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>
+  <circle class="star-glow" cx="${STAR[0]}" cy="${STAR[1]}" r="46" fill="url(#${id}1)" opacity=".55"/>
+  ${picture(scene('tree'), 0, 0, 360, 330)}
+  ${colors.map((_, k) => `<g class="bulb bulb-${k}">${BULBS.filter((b) => b[2] === k).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10.5" fill="url(#${id}${k})"/>`).join('')}</g>`).join('')}
+</svg>`;
+};
 
-export const thanksArt = () => `
+/* За конвертом стоять ті самі квіти з фото, що й у букетах: [квітка, x, нахил, довжина стебла, масштаб]. */
+const MEADOW = [
+  ['cornflower', 66, -16, 150, 0.95], ['daylily', 112, -10, 158, 1.05], ['chamomile', 152, -4, 150, 0.95], ['poppy', 206, 4, 168, 1.05], ['cornflower', 256, 12, 152, 0.95], ['chamomile', 300, 18, 140, 1],
+  ['poppy', 84, -12, 112, 0.95], ['chamomile', 124, -6, 104, 0.85], ['cornflower', 176, 1, 112, 0.9], ['chamomile', 236, 8, 106, 0.85], ['poppy', 284, 13, 108, 0.92],
+];
+export const thanksArt = () => {
+  const id = `e${uid++}`;
+  return `
 <svg viewBox="0 0 360 320" aria-hidden="true">
-  <g class="flowers-back">${poppy(62, 72, 1.15, 210)}${cornflower(112, 40, 1.05, 240)}${daisy(158, 66, 1, 200)}${cornflower(206, 56, 0.95, 220)}${poppy(254, 40, 1.2, 230)}${daisy(306, 84, 1.1, 190)}</g>
+  <defs>
+    <linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#7a5a2a" stop-opacity=".22"/></linearGradient>
+    <radialGradient id="${id}s" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+  </defs>
+  <g class="flowers-back">${MEADOW.map(([flower, x, r, length, k]) => `<g transform="translate(${x} 262) rotate(${r})"><g class="flower">${bloom(flower, length, k)}</g></g>`).join('')}</g>
+  <ellipse class="soft-shadow" cx="180" cy="297" rx="142" ry="13"/>
   <path class="f-env-in env-flap-open" d="M52 158 H308 L190 240 C184 245 176 245 170 240 Z"/>
   <path class="f-env-in" d="M52 158 H308 V292 H52 Z"/>
   <g class="env-letter"><rect class="f-paper" x="70" y="150" width="220" height="130" rx="4"/><path class="s-shade" stroke-width="5" d="M92 174 H242 M92 194 H262 M92 214 H220"/></g>
-  <path class="f-env" d="M52 158 L180 246 L308 158 V286 C308 292 304 296 298 296 H62 C56 296 52 292 52 286 Z"/>
+  <path class="f-env" d="M52 158 L180 246 L308 158 V286 C308 292 304 296 298 296 H62 C56 296 52 292 52 286 Z"/><path fill="url(#${id}a)" d="M52 158 L180 246 L308 158 V286 C308 292 304 296 298 296 H62 C56 296 52 292 52 286 Z"/>
   <path class="s-env-line" stroke-width="2.5" d="M55 293 L150 226 M305 293 L210 226"/>
-  <g class="env-flap"><path class="f-env-flap" d="M52 158 H308 L190 240 C184 245 176 245 170 240 Z"/></g>
-  <g class="env-seal"><circle class="f-accent" cx="180" cy="226" r="23"/><g transform="translate(180 223) scale(.46)"><path class="f-paper" d="${HEART}"/></g></g>
+  <g class="env-flap"><path fill="#000" opacity=".16" d="M54 162 H306 L190 247 C184 252 176 252 170 247 Z"/><path class="f-env-flap" d="M52 158 H308 L190 240 C184 245 176 245 170 240 Z"/><path fill="url(#${id}a)" d="M52 158 H308 L190 240 C184 245 176 245 170 240 Z"/></g>
+  <g class="env-seal"><path class="f-accent" d="M180 201 C190 199 195 206 201 210 C208 216 205 223 206 230 C205 240 198 243 192 248 C184 253 176 251 168 249 C160 245 156 239 155 231 C152 222 157 216 161 210 C166 204 172 202 180 201 Z"/><path fill="url(#${id}s)" d="M180 201 C190 199 195 206 201 210 C208 216 205 223 206 230 C205 240 198 243 192 248 C184 253 176 251 168 249 C160 245 156 239 155 231 C152 222 157 216 161 210 C166 204 172 202 180 201 Z"/><g transform="translate(180 223) scale(.5)"><path fill="#000" opacity=".25" transform="translate(0 2.5)" d="${HEART}"/><path class="f-paper" opacity=".85" d="${HEART}"/></g></g>
 </svg>`;
+};
 
 /* Букет складено з вирізаних фото (assets/flowers). Квітка стоїть основою стебла в точці (0, 0),
    голівка лежить на кінці стебла. Для кожного фото: ширина, висота, де знизу по ширині стебло,
@@ -121,58 +146,31 @@ export const thanksArt = () => `
 const photo = (id) => new URL(`./flowers/${id}.webp`, import.meta.url).href;
 const HEADS = {
   tulip: [33, 60, 0.6], blush: [33, 44, 0.27], rose: [46, 62, 0.55, 20], peony: [60, 55, 0.5], sunflower: [66, 64, 0.5],
-  chamomile: [46, 46, 0.5], cornflower: [52, 38, 0.47], poppy: [52, 55, 0.53], goldenrod: [64, 56, 0.46], gerbera: [54, 57, 0.52], aster: [62, 58, 0.47],
+  chamomile: [46, 46, 0.5], cornflower: [52, 38, 0.47], poppy: [52, 55, 0.53], daylily: [66, 57, 0.61], gerbera: [54, 57, 0.52], aster: [62, 58, 0.47],
 };
-const image = (id, x, y, w, h, extra = '') => `<image href="${photo(id)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${extra}/>`;
-const stalk = (length, w = 4.6) => image('stem', -w / 2, -length, w, length, ' preserveAspectRatio="none"');
+const image = (id, x, y, w, h, extra = '') => picture(photo(id), x, y, w, h, extra);
+/* Стебло з листям у кожної квітки своє: малюнок 78 x 146, унизу лишається голе стебло. */
+const STEM = { w: 78, h: 146, top: 3, bottom: 143 };
+const stalk = (id, length) => {
+  const ky = length / (STEM.bottom - STEM.top);
+  const kx = Math.max(0.62, Math.min(1, ky * 1.05));
+  return picture(scene(`stem-${id}`), (-STEM.w / 2) * kx, -STEM.bottom * ky, STEM.w * kx, STEM.h * ky, ' preserveAspectRatio="none"');
+};
 const bloom = (id, length, scale) => {
   const [w, h, join, under = 4] = HEADS[id].map((v, i) => (i === 2 ? v : v * scale));
-  return stalk(length + under) + image(id, -w * join, -length - h + 5, w, h);
+  return stalk(id, length + under) + image(id, -w * join, -length - h + 5, w, h);
 };
-export const flowerArt = (id) => `<svg viewBox="-36 -126 72 130" aria-hidden="true">${bloom(id, 56, 1)}</svg>`;
+export const flowerArt = (id) => `<svg viewBox="-40 -152 80 156" aria-hidden="true">${bloom(id, 86, 1)}</svg>`;
 
-/* Вази й обгортки. rim: висота горла, half: половина його ширини. Стебла не виходять за ці межі. */
-let uid = 0; // градієнти мають власні id, бо на сторінці буває кілька ваз
-const shaded = (d, fill, inside = '') => {
-  const id = `v${uid++}`;
-  return `<defs><linearGradient id="${id}"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".2" stop-color="#fff" stop-opacity=".34"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient><clipPath id="${id}c"><path d="${d}"/></clipPath></defs>
-  <path ${fill} d="${d}"/><g clip-path="url(#${id}c)">${inside}</g><path fill="url(#${id})" d="${d}"/>`;
+/* Вази й обгортки з 3D. rim: висота горла, half: половина його ширини. Стебла не виходять за ці межі:
+   спершу лягає задня стінка, тоді квіти, а зверху передня. */
+const vessel = (id, rim, half) => {
+  const { front, back } = VESSEL_BOX[id];
+  return { rim, half, back: picture(scene(`${id}-back`), ...back), front: picture(scene(`${id}-front`), ...front) };
 };
-const lines = (d, stroke, width) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const mouth = (y, half, fill) => `<ellipse cx="180" cy="${y}" rx="${half}" ry="5" fill="${fill}"/>`;
-const ribbon = (color, dark) => `<path fill="${dark}" d="M176 262 L158 300 L170 296 L178 304 L183 266 Z M184 262 L200 302 L190 297 L182 303 L178 266 Z"/><path fill="${color}" d="M178 258 C158 232 132 240 138 256 C142 270 164 268 178 262 Z M182 258 C202 232 228 240 222 256 C218 270 196 268 182 262 Z"/><path fill="${dark}" d="M174 258 C162 246 150 246 148 254 C152 262 164 262 174 260 Z M186 258 C198 246 210 246 212 254 C208 262 196 262 186 260 Z"/><rect x="171" y="250" width="18" height="17" rx="6" fill="${color}"/>`;
-const wrap = ({ back, fold, front, edge, bow, bowDark }) => ({
-  rim: 204, half: 40,
-  back: `<g>${[-9, -3, 4, 10].map((r) => `<g transform="translate(180 262) rotate(${180 + r})">${stalk(40)}</g>`).join('')}</g>
-    <path fill="${back}" d="M180 270 L88 188 L62 100 L106 114 L132 66 L176 94 L220 62 L250 110 L300 94 L276 186 Z"/><path fill="${fold}" d="M106 114 L132 66 L176 94 L166 190 Z M250 110 L300 94 L276 186 L214 196 Z"/>`,
-  front: `${shaded('M182 272 L92 182 C112 200 146 214 196 210 L196 264 Z', `fill="${front}"`)}${shaded('M176 272 L268 180 C246 202 214 218 158 222 Z', `fill="${front}"`)}${lines('M268 180 C246 202 214 218 158 222', edge, 2)}${ribbon(bow, bowDark)}`,
-});
-const GLASS = 'M142 184 H218 L210 296 Q209 304 201 304 H159 Q151 304 150 296 Z';
-const BASKET = 'M124 220 H236 L224 297 Q223 304 216 304 H144 Q137 304 136 297 Z';
 export const VESSELS = {
-  classic: () => ({
-    rim: 193, half: 28, back: mouth(193, 30, '#0a2433'),
-    front: shaded('M150 192 C160 197 200 197 210 192 C213 192 214 195 213 198 C208 214 224 232 224 262 C224 290 212 304 196 304 H164 C148 304 136 290 136 262 C136 232 152 214 147 198 C146 195 147 192 150 192 Z', 'class="f-vase"',
-      '<path class="s-vase" stroke-width="5" d="M130 246 C142 254 154 238 168 246 C182 254 194 238 208 246 C216 250 222 246 230 242 M130 264 C142 272 154 256 168 264 C182 272 194 256 208 264 C216 268 222 264 230 260"/>'),
-  }),
-  jug: () => ({
-    rim: 190, half: 30, back: `${lines('M214 206 C254 196 258 252 220 262', '#dfe5ef', 10)}${mouth(190, 34, '#7d8aa3')}`,
-    front: shaded('M144 187 C158 196 204 196 216 188 C212 210 228 226 228 260 C228 290 212 304 194 304 H166 C148 304 132 290 132 260 C132 226 150 212 144 187 Z', 'fill="#f6f8fc"',
-      `${lines('M120 236 H240 M120 280 H240', '#3f6fb5', 4)}${range(8).map((i) => `<g transform="translate(${134 + i * 14} 258)"><path fill="#3f6fb5" d="M0 -12 C6 -6 6 6 0 12 C-6 6 -6 -6 0 -12 Z"/></g>`).join('')}`),
-  }),
-  glass: () => ({
-    rim: 186, half: 32,
-    back: `<path fill="#fff" fill-opacity=".22" d="${GLASS}"/><path fill="#7fc4ea" fill-opacity=".34" d="M144.5 212 H215.5 L210 296 Q209 304 201 304 H159 Q151 304 150 296 Z"/>
-      ${[[-20, 13], [-11, 6], [-3, -9], [5, 4], [13, -7], [20, -13]].map(([x, r]) => `<g transform="translate(${180 - x * 0.7} 297) rotate(${r})">${stalk(108, 4)}</g>`).join('')}`,
-    front: `${shaded(GLASS, 'fill="#fff" fill-opacity=".12"')}<ellipse cx="180" cy="212" rx="35.5" ry="4" fill="#fff" fill-opacity=".35"/>${lines(GLASS, '#fff', 2.5)}<ellipse cx="180" cy="184" rx="38" ry="5" fill="none" stroke="#fff" stroke-width="2.5"/>${lines('M153 200 L158 282', 'rgba(255,255,255,.75)', 5)}`,
-  }),
-  basket: () => ({
-    rim: 214, half: 48, back: mouth(214, 56, '#4a2c14'),
-    front: `${shaded(BASKET, 'fill="#b97f45"', `${range(7).map((i) => lines(range(13).map((k) => `${k ? 'L' : 'M'}${120 + k * 10} ${232 + i * 11 + ((k + i) % 2 ? 4 : -4)}`).join(' '), i % 2 ? '#8f5c2c' : '#d9a566', 4.5)).join('')}`)}
-      ${shaded('M122 211 C150 219 210 219 238 211 Q243 211 243 217 Q243 225 236 226 C208 232 152 232 124 226 Q117 225 117 217 Q117 211 122 211 Z', 'fill="#cf9655"', lines(range(14).map((k) => `M${116 + k * 10} 230 L${124 + k * 10} 208`).join(' '), '#97622f', 3.5))}`,
-  }),
-  kraft: () => wrap({ back: '#a87643', fold: '#bd8a55', front: '#d3a26b', edge: '#a87643', bow: '#c8243f', bowDark: '#8f1730' }),
-  tissue: () => wrap({ back: '#e6dcdc', fold: '#f3ebea', front: '#fffaf7', edge: '#d9cccb', bow: '#e58aa6', bowDark: '#b95a7a' }),
+  classic: () => vessel('classic', 193, 26), jug: () => vessel('jug', 191, 29), basket: () => vessel('basket', 214, 48),
+  box: () => vessel('box', 225, 46), kraft: () => vessel('kraft', 200, 42), tissue: () => vessel('tissue', 200, 42),
 };
 
 /* Зелень стоїть у вазі від початку, квіти лягають поверх: [фото, ширина, висота, де стебло, нахил, масштаб, віддзеркалити]. */
@@ -219,18 +217,20 @@ export function bouquetSpots(bouquet, vase = 'classic') {
     const front = i - Math.max(0, n - 6);
     const slot = front >= 0 ? front : i;
     const side = slot % 2 ? -1 : 1;
-    const x = 32 + (slot >> 1) * 40 + (front >= 0 ? 0 : 18);
+    const [wide, , join] = HEADS[id];
+    // Широка квітка стає трохи далі від краю, щоб її не обрізало
+    const x = Math.max(32 + (slot >> 1) * 40 + (front >= 0 ? 0 : 18), wide * scale * (side > 0 ? join : 1 - join) + 4);
     const loose = [side > 0 ? x : 360 - x, front >= 0 ? 298 + (slot >> 1) * 10 : 270 + (slot >> 1) * 4, side * (slot % 3 === 0 ? -6 : 4)];
     return { loose, vase: standing(vessel, angle), length, scale, width: HEADS[id][0] * scale, height: length + head };
   });
 }
 
-const DEFAULT_BOUQUET = ['goldenrod', 'tulip', 'chamomile', 'blush', 'tulip'];
+const DEFAULT_BOUQUET = ['daylily', 'tulip', 'chamomile', 'blush', 'tulip'];
 const arrangement = ({ bouquet = DEFAULT_BOUQUET, vase = 'classic', greens = 'lush' } = {}) => {
   const vessel = VESSELS[vase]();
   const spots = bouquetSpots(bouquet, vase);
   const size = bouquet.length <= 3 ? 0.9 : bouquet.length <= 5 ? 1 : 1.14;
-  return `<ellipse class="vase-shadow" cx="182" cy="303" rx="52" ry="8"/>${vessel.back}${greenery(greens, vessel, size)}
+  return `<ellipse class="soft-shadow" cx="186" cy="304" rx="66" ry="9"/>${vessel.back}${greenery(greens, vessel, size)}
   ${bouquet.map((id, i) => { const { vase: [x, y, r], length, scale } = spots[i]; return `<g class="bloom" transform="translate(${x} ${y}) rotate(${r})">${bloom(id, length, scale)}</g>`; }).join('')}
   <g class="vase">${vessel.front}</g>`;
 };
@@ -238,7 +238,6 @@ export const bouquetArt = (payload) => `<svg viewBox="40 14 280 298" aria-hidden
 
 export const flowersArt = (payload) => `
 <svg viewBox="0 0 360 330" aria-hidden="true">
-  <path class="f-ground" d="M-500 284 C-200 262 40 290 180 280 C320 270 560 292 860 276 V1200 H-500 Z"/>
   ${arrangement(payload)}
 </svg>`;
 

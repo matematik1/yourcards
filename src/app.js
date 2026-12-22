@@ -1,6 +1,6 @@
 // Конструктор: вибір марки, форма, живе прев'ю, створення посилання.
 import { BOUQUETS, CUSTOM_HEROES, FLOWERS, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
-import { ART, bouquetArt, flowerArt } from '../assets/art.js';
+import { ART, backdropUrl, bouquetArt, flowerArt } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
 import { createCard, deleteCard } from './db.js';
 import { heroUrl, renderCard } from './card.js';
@@ -23,6 +23,7 @@ const store = {
 
 const SHARED = ['to', 'from', 'lang']; // спільні для всіх шаблонів
 const COVER = ['cover', 'coverYes', 'coverNo'];
+const GAME_FIELDS = ['word', 'riddles'];
 const FINAL_FIELDS = ['message', 'from', 'bouquet', 'vase', 'greens']; // видно лише у фіналі
 
 /* Кроки створення. Поля, яких тут немає, стоять на кроці «Слова». */
@@ -32,7 +33,7 @@ const STEP_FIELDS = {
   bouquet: ['vase', 'greens', 'bouquet'],
   hero: ['hero'],
   look: ['theme', 'effect', 'motion'],
-  surprise: [...COVER, 'game'],
+  surprise: [...COVER, 'games', 'word', 'riddles'],
 };
 /** Крок, який є лише в цього приводу. */
 const OWN_STEP = { months: 'moments', love: 'question', flowers: 'bouquet' };
@@ -53,6 +54,7 @@ let timer = 0;
 
 const t = (key) => UI[ui][key];
 const fieldsOf = () => TEMPLATES[draft.templateId].fields;
+const fieldNamed = (name) => fieldsOf().find((f) => f.name === name);
 const cardLang = () => (LANGS.includes(draft.shared.lang) ? draft.shared.lang : ui);
 
 /** Готові фрази, які людина не міняла, переходять на мову листівки. Власний текст лишається як є. */
@@ -76,11 +78,18 @@ function valueOf(field) {
     const hero = REPLACED_HEROES[saved] ?? saved;
     return CUSTOM_HEROES.includes(hero) ? photo?.kind ?? field.default : hero;
   }
+  if (field.name === 'games') {
+    // Чернетка з часів, коли гра була одна
+    const old = draft.edits[draft.templateId]?.game;
+    return draft.edits[draft.templateId]?.games ?? (field.values.includes(old) ? [old] : []);
+  }
+  if (field.type === 'riddles') return draft.edits[draft.templateId]?.riddles ?? [];
   const source = SHARED.includes(field.name) ? draft.shared : draft.edits[draft.templateId];
   // Чернетка могла зберегти квітку, якої вже немає
   if (field.type === 'flowers' && source?.[field.name]) {
     return source[field.name].map((id) => field.replaced[id] ?? id).filter((id) => field.values.includes(id));
   }
+  if (field.replaced && field.type === 'enum' && source?.[field.name]) return field.replaced[source[field.name]] ?? source[field.name];
   if (typeof source?.[field.name] === 'string') return inCardLang(field, source[field.name]);
   return source?.[field.name] ?? CARD[cardLang()].defaults[draft.templateId][field.name] ?? CARD[cardLang()].shared[field.name] ?? field.default ?? (field.type === 'list' ? [] : '');
 }
@@ -94,12 +103,15 @@ function setValue(name, value) {
 function collect() {
   const payload = Object.fromEntries(fieldsOf().map((f) => [f.name, valueOf(f)]));
   if (payload.moments) payload.moments = Array.from({ length: heartsFor(payload.count || 1) }, (_, i) => payload.moments[i] ?? '');
+  // Слово й загадки потрібні лише тоді, коли вибрано їхню гру
+  if (!payload.games.includes('word')) payload.word = '';
+  if (!payload.games.includes('riddles')) payload.riddles = [];
   return { templateId: draft.templateId, payload };
 }
 
 /* ---------- Прев'ю ---------- */
 /** gates: які екрани перед листівкою показати. Під час набору тексту вони її не закривають. */
-function paint({ still = false, openMoment, gates = still ? [] : ['cover', 'game'] } = {}) {
+function paint({ still = false, openMoment, gates = still ? [] : ['cover', 'games'] } = {}) {
   clearTimeout(timer); // інакше відкладене перемальовування затре щойно відкритий перегляд
   paintStage();
   // На телефоні прев'ю сховане, поки його не відкриють: не малюємо даремно
@@ -114,6 +126,8 @@ function paint({ still = false, openMoment, gates = still ? [] : ['cover', 'game
     if (f.type === 'int' && !(p[f.name] >= f.min && p[f.name] <= f.max)) p[f.name] = f.default;
   }
   p.to ||= UI[p.lang].p_to;
+  if (!/^[\p{L}\p{N}]{2,12}$/u.test(p.word)) p.word = '';
+  p.riddles = p.riddles.filter((x) => x.q.trim() && x.answers.every((a) => a.trim())); // недописані загадки перегляд пропускає
   current?.destroy();
   current = renderCard($('preview'), card, {
     revealed: stage === 'final', still, openMoment, gates, photoUrl: photo?.url,
@@ -140,7 +154,7 @@ function buildStamps() {
     const input = el('input', { type: 'radio', name: 'template', value: id, checked: id === draft.templateId, onchange: () => choose(id) });
     return el('label', { class: 'stamp' }, input,
       el('span', { class: 'stamp__body' },
-        el('span', { class: 'stamp__art', 'data-theme': theme }, svg(ART[id]())),
+        el('span', { class: 'stamp__art', 'data-theme': theme }, el('img', { class: 'stamp__bg', src: backdropUrl(id, theme), alt: '' }), svg(ART[id]({ theme }))),
         el('span', { class: 'stamp__name', text: t(`t_${id}`) })),
       postmark());
   }));
@@ -239,6 +253,8 @@ function buildField(field) {
   if (field.type === 'enum') return wrap('div', buildChoice(field), { role: 'radiogroup', 'aria-label': labelFor(field.name) });
   if (field.type === 'flowers') return wrap('div', buildBouquet(field), {});
   if (field.type === 'list') return wrap('div', buildMoments(field, id), {});
+  if (field.type === 'set') return wrap('div', buildGames(field), { role: 'group', 'aria-label': labelFor(field.name) });
+  if (field.type === 'riddles') return wrap('div', buildRiddles(field), { hidden: !valueOf(gamesField()).includes('riddles') });
 
   const label = el('label', { class: 'field__label', for: id, text: labelFor(field.name) });
   if (field.name === 'from') label.append(el('span', { class: 'field__optional', text: t('optional') }));
@@ -268,7 +284,7 @@ function buildField(field) {
   }
   control.value = valueOf(field);
   control.addEventListener('focus', () => showStageFor(field.name));
-  return wrap('div', [label, buildPhrases(field, control), control].filter(Boolean));
+  return wrap('div', [label, buildPhrases(field, control), control].filter(Boolean), { hidden: field.name === 'word' && !valueOf(gamesField()).includes('word') });
 }
 
 /** Готові фрази мовою листівки: дотик підставляє текст, далі його можна правити. */
@@ -329,7 +345,7 @@ async function pickPhoto(field, input) {
 
 function buildChoice(field) {
   if (field.name === 'hero') return buildHeroes(field);
-  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), vase: (v) => t(`vase_${v}`), greens: (v) => t(`greens_${v}`), game: (v) => t(`game_${v}`) };
+  const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), vase: (v) => t(`vase_${v}`), greens: (v) => t(`greens_${v}`) };
   const options = field.values.map((value) => {
     const input = el('input', {
       type: 'radio', name: `r-${field.name}`, value, checked: value === valueOf(field),
@@ -339,8 +355,7 @@ function buildChoice(field) {
         if (field.name === 'lang') $('panels').querySelector(`[name="r-lang"][value="${value}"]`).focus();
         if (field.name === 'theme') document.querySelectorAll('.option--bouquet .option__face, .stepper').forEach((n) => { n.dataset.theme = value; });
         if (field.name === 'vase' || field.name === 'greens') { stage = 'final'; $('panels').querySelector('[data-field="bouquet"]').replaceWith(buildField(fieldsOf().find((f) => f.name === 'bouquet'))); }
-        if (field.name === 'game' && value !== 'none') stage = 'intro';
-        paint({ still: !['effect', 'motion', 'game'].includes(field.name) });
+        paint({ still: !['effect', 'motion'].includes(field.name) });
       },
     });
     const icon = field.name === 'effect' && SPRITES[value]?.[0];
@@ -387,7 +402,7 @@ function buildBouquet(field) {
   const presets = Object.entries(BOUQUETS).map(([id, flowers]) => {
     const input = el('input', { type: 'radio', name: 'r-bouquet', value: id, onchange: () => change([...flowers]) });
     return { id, input, node: el('label', { class: 'option option--bouquet' }, input,
-      el('span', { class: 'option__face', 'data-theme': theme }, svg(bouquetArt({ bouquet: flowers, vase: valueOf({ name: 'vase', default: 'classic' }), greens: valueOf({ name: 'greens', default: 'lush' }) })), el('span', { text: t(`bouquet_${id}`) }))) };
+      el('span', { class: 'option__face', 'data-theme': theme }, svg(bouquetArt({ bouquet: flowers, vase: valueOf(fieldNamed('vase')), greens: valueOf(fieldNamed('greens')) })), el('span', { text: t(`bouquet_${id}`) }))) };
   });
   const steppers = FLOWERS.map((id) => {
     const name = t(`flower_${id}`);
@@ -406,6 +421,105 @@ function buildBouquet(field) {
     el('ul', { class: 'steppers', 'aria-labelledby': 'bouquet-own' }, ...steppers.map((x) => x.node)),
   ];
 }
+
+/* Міні-ігри: можна вибрати кілька, отримувач грає їх по черзі */
+const gamesField = () => fieldNamed('games');
+
+function buildGames(field) {
+  const options = field.values.map((id) => {
+    const input = el('input', {
+      type: 'checkbox', name: 'r-games', value: id, checked: valueOf(field).includes(id),
+      onchange: () => {
+        const chosen = new Set(valueOf(field));
+        if (input.checked) chosen.add(id); else chosen.delete(id);
+        setValue(field.name, field.values.filter((x) => chosen.has(x)));
+        if (id === 'riddles' && input.checked && !valueOf(riddlesField()).length) setValue('riddles', [emptyRiddle()]);
+        if (id === 'riddles') refreshRiddles();
+        if (id === 'word') document.querySelector('[data-field="word"]').hidden = !input.checked;
+        clearError(id === 'riddles' ? 'riddles' : 'word');
+        stage = 'intro';
+        if (input.checked) paint({ gates: [id] });
+        else paint({ still: true });
+      },
+    });
+    return el('label', { class: 'option' }, input, el('span', { class: 'option__face' }, el('span', { text: t(`game_${id}`) })));
+  });
+  return [el('span', { class: 'field__label', 'aria-hidden': 'true', text: labelFor(field.name) }), el('div', { class: 'options' }, ...options)];
+}
+
+/* Загадки автора: від 1 до 5, у кожній 2–4 відповіді й підказка за бажанням */
+const riddlesField = () => fieldNamed('riddles');
+const emptyRiddle = () => ({ q: '', answers: ['', ''], right: 0, hint: '' });
+
+function refreshRiddles() {
+  document.querySelector('[data-field="riddles"]').replaceWith(buildField(riddlesField()));
+}
+
+function buildRiddles(field) {
+  const list = () => valueOf(field);
+  const save = (next, redraw) => {
+    setValue(field.name, next);
+    clearError(field.name);
+    if (redraw) refreshRiddles();
+    stage = 'intro';
+    paintSoon({ gates: ['riddles'] });
+  };
+  const change = (at, part, redraw) => save(list().map((riddle, i) => (i === at ? { ...riddle, ...part } : riddle)), redraw);
+  const line = (props, value, oninput) => {
+    const input = el('input', { type: 'text', autocomplete: 'off', ...props, oninput: () => oninput(input.value) });
+    input.value = value;
+    return input;
+  };
+  const refocus = (selector) => document.querySelector(`[data-field="riddles"] ${selector}`)?.focus({ preventScroll: true });
+
+  const counts = Array.from({ length: field.maxItems }, (_, i) => i + 1).map((n) =>
+    el('label', { class: 'option option--number' },
+      el('input', {
+        type: 'radio', name: 'r-riddles', value: n, checked: n === list().length,
+        onchange: () => {
+          // Зайві загадки не губимо одразу: вони повернуться, якщо збільшити кількість знову
+          spareRiddles = [...list().slice(n), ...spareRiddles];
+          const more = Math.max(0, n - list().length);
+          save([...list().slice(0, n), ...Array.from({ length: more }, () => spareRiddles.shift() ?? emptyRiddle())], true);
+          refocus(`[name="r-riddles"][value="${n}"]`);
+        },
+      }),
+      el('span', { class: 'option__face' }, el('span', { text: String(n) }))));
+
+  const cards = list().map((riddle, at) => {
+    const q = el('textarea', { id: `riddle-${at}`, rows: 2, maxlength: field.maxQuestion, oninput: () => change(at, { q: q.value }) });
+    q.value = riddle.q;
+    const answers = riddle.answers.map((answer, i) => el('li', { class: 'answer' },
+      el('input', { class: 'answer__right', type: 'radio', name: `right-${at}`, checked: i === riddle.right, title: t('riddleRight'), 'aria-label': fill(t('riddleRightN'), { n: i + 1 }), onchange: () => change(at, { right: i }) }),
+      line({ class: 'answer__text', maxlength: field.maxAnswer, placeholder: fill(t('riddleAnswer'), { n: i + 1 }), 'aria-label': fill(t('riddleAnswer'), { n: i + 1 }) }, answer,
+        (text) => change(at, { answers: list()[at].answers.map((x, k) => (k === i ? text : x)) })),
+      riddle.answers.length > field.answers[0] && el('button', {
+        class: 'answer__del', type: 'button', text: '×', 'aria-label': fill(t('riddleDel'), { n: i + 1 }),
+        onclick: () => {
+          const now = list()[at];
+          const right = now.right === i ? 0 : now.right - (now.right > i ? 1 : 0);
+          change(at, { answers: now.answers.filter((_, k) => k !== i), right }, true);
+          refocus(`.riddle-card:nth-child(${at + 1}) .answer:last-child .answer__text`);
+        },
+      })));
+    return el('li', { class: 'riddle-card' },
+      el('p', { class: 'riddle-card__title', text: fill(t('riddleN'), { n: at + 1 }) }),
+      el('label', { class: 'field__label', for: `riddle-${at}`, text: t('riddleQ') }), q,
+      el('p', { class: 'field__hint', text: t('riddleMark') }),
+      el('ul', { class: 'answers', role: 'radiogroup', 'aria-label': t('riddleRight') }, ...answers),
+      riddle.answers.length < field.answers[1] && el('button', {
+        class: 'link-btn', type: 'button', text: t('riddleAdd'),
+        onclick: () => { change(at, { answers: [...list()[at].answers, ''] }, true); refocus(`.riddle-card:nth-child(${at + 1}) .answer:last-child .answer__text`); },
+      }),
+      line({ class: 'riddle-card__hint', maxlength: field.maxHint, placeholder: t('riddleHint'), 'aria-label': t('riddleHint') }, riddle.hint, (hint) => change(at, { hint })));
+  });
+  return [
+    el('span', { class: 'field__label', id: 'riddles-count', text: t('riddleCount') }),
+    el('div', { class: 'options', role: 'radiogroup', 'aria-labelledby': 'riddles-count' }, ...counts),
+    el('ol', { class: 'riddle-cards' }, ...cards),
+  ];
+}
+let spareRiddles = [];
 
 function buildMoments(field, id) {
   const count = fieldsOf().find((f) => f.name === 'count');
@@ -442,6 +556,10 @@ function showStageFor(name) {
     stage = 'intro';
     return paint({ still: true, gates: ['cover'] });
   }
+  if (GAME_FIELDS.includes(name)) {
+    stage = 'intro';
+    return paint({ still: true, gates: [name] });
+  }
   const wanted = FINAL_FIELDS.includes(name) ? 'final' : 'intro';
   // Новорічний лист видно лише без інею, тож там усі слова показуємо у фіналі
   const next = draft.templateId === 'newyear' ? 'final' : wanted;
@@ -452,7 +570,7 @@ function showStageFor(name) {
 
 function edited(field) {
   clearError(field.name);
-  paintSoon(COVER.includes(field.name) ? { gates: ['cover'] } : {});
+  paintSoon(COVER.includes(field.name) ? { gates: ['cover'] } : GAME_FIELDS.includes(field.name) ? { gates: [field.name] } : {});
 }
 
 /* ---------- Помилки ---------- */
@@ -467,15 +585,17 @@ function clearError(name) {
 function showFieldErrors(errors, submitting = true) {
   const target = stepOfField(errors[0].field);
   if (target !== step) showStep(target);
-  for (const { field, code } of errors) {
+  for (const { field, code, at = 0 } of errors) {
     const box = document.querySelector(`[data-field="${field}"]`);
     if (!box) continue;
     box.classList.add('has-error');
-    box.querySelector('.field__error').textContent = UI[ui][`e_${code}`] ?? (code === 'type' ? t('e_required') : t('e_other'));
-    box.querySelector('input, textarea')?.setAttribute('aria-invalid', 'true');
+    box.querySelector('.field__error').textContent = fill(UI[ui][`e_${code}`] ?? (code === 'type' ? t('e_required') : t('e_other')), { n: at + 1 });
+    const place = box.querySelectorAll('.riddle-card')[at] ?? box;
+    const inputs = [...place.querySelectorAll('input:not([type="radio"]):not(.riddle-card__hint), textarea')];
+    (inputs.find((n) => !n.value.trim()) ?? inputs[0] ?? place.querySelector('input'))?.setAttribute('aria-invalid', 'true');
   }
   if (!submitting) return;
-  document.querySelector('.has-error :is(input, textarea)')?.focus();
+  (document.querySelector('.has-error [aria-invalid]') ?? document.querySelector('.has-error :is(input, textarea)'))?.focus();
 }
 
 const ERROR_TEXT = {
@@ -517,7 +637,8 @@ function resetCaptcha() {
 const formatDate = (seconds, options) => new Intl.DateTimeFormat(ui, options).format(new Date(seconds * 1000));
 const DATE = { day: 'numeric', month: 'long' };
 const DATE_TIME = { ...DATE, hour: '2-digit', minute: '2-digit' };
-const linkTo = (id) => new URL(`card.html?id=${encodeURIComponent(id)}`, location.href).href;
+/** Сторінка під мову й привід: у чаті посилання показує картинку саме цієї листівки. */
+const linkTo = ({ id, templateId, lang }) => new URL(`${LANGS.includes(lang) ? lang : ui}/${templateId}?id=${encodeURIComponent(id)}`, location.href).href;
 
 // М'яка перевірка для зручності. Справжній ліміт рахує сервер.
 const blockedUntil = () => {
@@ -564,10 +685,10 @@ async function submit(event) {
     const { templateId, payload } = checked.value;
     const result = await createCard(templateId, payload, captcha.token, CUSTOM_HEROES.includes(payload.hero) ? photo.blob : null);
     const cards = store.get('yc_cards', []);
-    store.set('yc_cards', [{ id: result.id, key: result.key, templateId, to: payload.to, hero: payload.hero, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
+    store.set('yc_cards', [{ id: result.id, key: result.key, templateId, lang: payload.lang, to: payload.to, hero: payload.hero, expiresAt: result.expiresAt }, ...cards].slice(0, 30));
     store.set('yc_day', result.remaining === 0 ? { until: result.resetAt, limit: GUEST_DAILY_LIMIT } : {});
     paintMine();
-    showDone({ ...result, templateId, to: payload.to, hero: payload.hero, photoUrl: photo?.url });
+    showDone({ ...result, templateId, lang: payload.lang, to: payload.to, hero: payload.hero, photoUrl: photo?.url });
   } catch (err) {
     if (err.code === 'daily_limit') {
       store.set('yc_day', { until: err.details.resetAt, limit: GUEST_DAILY_LIMIT });
@@ -596,9 +717,9 @@ function paintQr(style) {
 
 const COVERS = ['photo', 'chibi', 'pepper', 'kiki', 'saffron', 'coriander', 'magmah']; // квадратні: у QR заповнюють коло
 
-function showDone({ id, expiresAt, templateId, to, hero: saved = 'none', photoUrl }) {
+function showDone({ id, expiresAt, templateId, lang, to, hero: saved = 'none', photoUrl }) {
   const hero = REPLACED_HEROES[saved] ?? saved;
-  const url = linkTo(id);
+  const url = linkTo({ id, templateId, lang });
   const custom = CUSTOM_HEROES.includes(hero);
   qr = { url, name: to, cover: COVERS.includes(hero), hero: custom && photoUrl ? photoUrl : custom || hero === 'none' ? spriteUrl('love_letter') : heroUrl(hero) };
   paintQr(STYLE_FOR[templateId]);
@@ -627,7 +748,7 @@ function paintMine() {
   $('mine-list').replaceChildren(...cards.map((c) => {
     const row = el('li', {});
     const usual = () => row.replaceChildren(
-      el('a', { href: linkTo(c.id), text: `${t(`t_${c.templateId}`)}: ${c.to}` }),
+      el('a', { href: linkTo(c), text: `${t(`t_${c.templateId}`)}: ${c.to}` }),
       el('span', { text: fill(t('until'), { date: formatDate(c.expiresAt, DATE) }) }),
       el('button', { class: 'link-btn', type: 'button', text: t('showLink'), onclick: () => showDone(c) }),
       // У листівок, створених раніше, ключа немає: їх можна лише прибрати з цього списку

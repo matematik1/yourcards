@@ -21,7 +21,9 @@
     if (id === 'months') payload.count = [7, 12, 100][themeIndex];
     if (q.has('hero')) payload.hero = q.get('hero');
     if (q.has('cover')) payload.cover = CARD[lang].phrases.cover[q.get('cover')];
-    if (q.has('game')) payload.game = q.get('game');
+    if (q.has('games')) payload.games = q.get('games').split(',');
+    if (q.has('age')) payload.age = Number(q.get('age'));
+    payload.riddles = [{ q: 'Зимою й літом одним цвітом. Що це?', answers: ['Ялинка', 'Кавун', 'Сніговик'], right: 0, hint: 'Її прикрашають на Новий рік' }];
     if (q.has('effect')) payload.effect = q.get('effect');
     if (q.has('motion')) payload.motion = q.get('motion');
     if (q.has('long')) payload.message = 'Дуже довге привітання. '.repeat(21);

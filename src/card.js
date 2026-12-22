@@ -1,6 +1,6 @@
 // Рендер листівки. Той самий код малює і прев'ю в конструкторі, і сторінку отримувача.
 import { CUSTOM_HEROES, heartsFor } from '../assets/templates.js';
-import { ART, CANDLES, bouquetSpots, candlePosition, heartArt } from '../assets/art.js';
+import { ART, backdropUrl, bouquetSpots, flameSpots } from '../assets/art.js';
 import { CARD, fill, togetherText } from './i18n.js';
 import { Effects, spriteUrl } from './effects.js';
 import { el, svg } from './dom.js';
@@ -12,6 +12,7 @@ function heroImage(id, cls, photoUrl) {
   const image = el('img', {
     class: `hero ${cls}${id === 'photo' ? ' hero--photo' : ''}`, src: custom ? photoUrl : heroUrl(id),
     alt: '', width: 320, height: 320, draggable: 'false',
+    crossorigin: custom && photoUrl?.startsWith('http') && 'anonymous', // інакше картинку не можна зберегти разом із листівкою
   });
   // Якщо своя картинка не завантажилась, замість порожнечі буде конверт
   if (custom) image.addEventListener('error', () => { image.classList.remove('hero--photo'); image.src = spriteUrl('love_letter'); }, { once: true });
@@ -24,7 +25,7 @@ const HERO_IN_SCENE = ['months', 'love', 'sorry'];
 /**
  * @param {HTMLElement} host контейнер із заданими розмірами
  * @param {{templateId: string, payload: object}} card дані, що пройшли validateCard
- * @param {{revealed?: boolean, still?: boolean, gates?: ('cover'|'game')[], photoUrl?: string, openMoment?: number, onReveal?: () => void}} options
+ * @param {{revealed?: boolean, still?: boolean, gates?: ('cover'|'games'|string)[], photoUrl?: string, openMoment?: number, onReveal?: () => void}} options
  */
 export function renderCard(host, { templateId, payload: p }, options = {}) {
   const t = CARD[p.lang];
@@ -33,7 +34,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   const root = el('article', {
     class: `card card--${templateId}${options.still ? ' is-still' : ''}`,
     'data-theme': p.theme, 'data-stage': 'intro', lang: p.lang,
-  }, inner, canvas);
+  }, el('img', { class: 'card__bg', src: backdropUrl(templateId, p.theme), alt: '', width: 720, height: 1280, draggable: 'false' }), inner, canvas);
   host.replaceChildren(root);
 
   const fx = new Effects(canvas, p.effect, { ambient: templateId !== 'sorry', motion: p.motion });
@@ -50,7 +51,12 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   }
 
   const ctx = {
-    p, t, root, inScene, picture, letter: () => letter(p, beside && picture('hero--peek')),
+    p, t, root, inScene, picture,
+    puzzlePicture: () => [
+      el('img', { class: 'piece__bg', src: backdropUrl(templateId, p.theme), alt: '', draggable: 'false' }),
+      p.hero === 'none' ? el('span', { class: 'piece__art' }, svg(ART[templateId](p))) : heroImage(p.hero, 'piece__hero', options.photoUrl),
+    ],
+    letter: () => letter(p, beside && picture('hero--peek')),
     hint: (text) => (beside ? guide(picture('hero--guide'), text) : hint(text)), inner, art, body, fx, options, cleanups,
     reveal({ silent = false } = {}) {
       if (root.dataset.stage === 'final') return;
@@ -68,7 +74,7 @@ export function renderCard(host, { templateId, payload: p }, options = {}) {
   inner.append(el('p', { class: 'card__to', text: p.to || t.to }));
   SCENES[templateId](ctx);
   if (options.revealed) ctx.reveal({ silent: true });
-  else addGates(ctx, options.gates ?? ['cover', 'game']);
+  else addGates(ctx, options.gates ?? ['cover', 'games']);
 
   return { reveal: ctx.reveal, destroy: () => cleanups.forEach((fn) => fn()) };
 }
@@ -102,7 +108,7 @@ function months({ p, t, inner, art, body, options, reveal, root }) {
     if (opened.size === total) next.hidden = false;
   };
   const buttons = Array.from({ length: total }, (_, i) => {
-    const button = el('button', { class: 'heart', type: 'button', 'aria-label': fill(t.heart, { n: i + 1 }), onclick: () => open(i) }, svg(heartArt()));
+    const button = el('button', { class: 'heart', type: 'button', 'aria-label': fill(t.heart, { n: i + 1 }), onclick: () => open(i) }, el('img', { src: spriteUrl('red_heart'), alt: '', width: 128, height: 128, draggable: 'false' }));
     button.style.setProperty('--x', `${((i + 0.5) / total) * 100}%`);
     button.style.setProperty('--y', `${total === 1 ? 40 : levels[i % levels.length]}%`);
     button.style.setProperty('--delay', `${i * -0.45}s`);
@@ -119,40 +125,45 @@ function months({ p, t, inner, art, body, options, reveal, root }) {
   if (Number.isInteger(options.openMoment) && options.openMoment < total) open(options.openMoment);
 }
 
-/* ---------- День народження: свічки, які треба задути ---------- */
+/* ---------- День народження: свічок стільки, скільки років ---------- */
 function birthday(ctx) {
   const { p, t, inner, art, body, cleanups } = ctx;
+  const drawing = art.querySelector('svg');
   const candles = [...art.querySelectorAll('.candle')];
-  let left = CANDLES;
+  const flames = flameSpots(candles.length);
+  const lit = new Set(candles.keys());
 
-  const blow = (i) => {
-    if (candles[i].classList.contains('is-out')) return;
-    candles[i].classList.add('is-out');
-    buttons[i].disabled = true;
-    if (--left === 0) {
-      const timer = setTimeout(() => ctx.reveal(), 700);
-      cleanups.push(() => clearTimeout(timer));
-    }
+  const blow = (list) => {
+    for (const i of list) if (lit.delete(i)) candles[i].classList.add('is-out');
+    if (lit.size || ctx.blown) return;
+    ctx.blown = true;
+    const timer = setTimeout(() => ctx.reveal(), 700);
+    cleanups.push(() => clearTimeout(timer));
   };
-  const buttons = candles.map((_, i) => {
-    const button = el('button', {
-      class: 'candle-btn', type: 'button', 'aria-label': fill(t.candle, { n: i + 1 }),
-      onclick: () => blow(i),
-      onpointerenter: (e) => { if (e.buttons) blow(i); },
-    });
-    const { x, y } = candlePosition(i);
-    button.style.setProperty('--fx', x);
-    button.style.setProperty('--fy', y);
-    return button;
-  });
-  // Щоб пальцем можна було провести по всіх свічках одразу
-  art.addEventListener('pointerdown', (e) => {
-    if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
-  });
-  ctx.onFinal = () => { candles.forEach((c) => c.classList.add('is-out')); buttons.forEach((b) => b.remove()); };
+  // Палець гасить усі вогники поруч із собою: по торту можна просто провести
+  let last = null;
+  const breath = (e) => {
+    const box = drawing.getScreenCTM();
+    const to = [(e.clientX - box.e) / box.a, (e.clientY - box.f) / box.d];
+    const from = last ?? to;
+    last = to;
+    // Швидкий мах браузер складає в кілька точок, тому рахуємо відстань до всього відрізка
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    const long = dx * dx + dy * dy || 1;
+    blow([...lit].filter((i) => {
+      const [fx, fy] = flames[i];
+      const k = Math.max(0, Math.min(1, ((fx - from[0]) * dx + (fy - from[1]) * dy) / long));
+      return Math.hypot(fx - from[0] - k * dx, (fy - from[1] - k * dy) * 0.7) < 22;
+    }));
+  };
+  const button = el('button', { class: 'blow-btn', type: 'button', 'aria-label': t.blow });
+  button.addEventListener('pointerdown', (e) => { button.setPointerCapture(e.pointerId); last = null; breath(e); });
+  button.addEventListener('pointermove', (e) => { if (e.buttons) breath(e); });
+  button.addEventListener('click', (e) => { if (e.detail === 0) blow([...lit].slice(0, Math.ceil(candles.length / 5))); }); // клавіатура
+  ctx.onFinal = () => { candles.forEach((c) => c.classList.add('is-out')); button.remove(); };
 
   if (p.age > 0) art.append(el('span', { class: 'cake-age', text: String(p.age) }));
-  art.append(...buttons);
+  art.append(button);
   inner.append(title(p.title), art, body);
   body.append(ctx.hint(t.hintCandles));
 }
@@ -177,8 +188,8 @@ function love(ctx) {
     const own = no.getBoundingClientRect();
     if (dodges > 5) {
       const goose = art.getBoundingClientRect();
-      x += goose.left + goose.width * 0.2 - (own.left + own.width / 2);
-      y += goose.top + goose.height * 0.42 - (own.top + own.height / 2);
+      x += goose.left + goose.width / 2 - Math.min(goose.width, goose.height * 360 / 330) * 0.35 - (own.left + own.width / 2);
+      y += goose.top + goose.height * 0.22 - (own.top + own.height / 2);
       no.classList.add('is-stolen');
       root.classList.add('goose-hop');
       const timer = setTimeout(() => { no.hidden = true; note.textContent = ctx.inScene ? t.heroTook : t.gooseTook; yes.focus(); }, 650);

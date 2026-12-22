@@ -6,7 +6,7 @@
 <body><script type="module">
   const q = new URLSearchParams(location.search);
   localStorage.setItem('yc_ui', JSON.stringify(q.get('lang') ?? 'uk'));
-  localStorage.setItem('yc_draft', JSON.stringify({ templateId: q.get('template') ?? 'flowers', shared: { to: 'Мамо' }, edits: {} }));
+  localStorage.setItem('yc_draft', JSON.stringify({ templateId: q.get('template') ?? 'flowers', shared: { to: 'Мамо' }, edits: { [q.get('template') ?? 'flowers']: q.has('games') ? { games: q.get('games').split(','), word: 'Весна', riddles: [{ q: 'Зимою й літом одним цвітом. Що це?', answers: ['Ялинка', 'Кавун', 'Сніговик'], right: 0, hint: 'Її прикрашають' }, { q: '', answers: ['', ''], right: 0, hint: '' }] } : {} } }));
   sessionStorage.removeItem('yc_step');
   for (const n of (q.get('n') ?? '1,2,3,4,5,6,7').split(',')) {
     const frame = document.createElement('iframe');

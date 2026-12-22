@@ -63,13 +63,13 @@ test('кожен шаблон має мову, тему й ефект', () => {
 test('листівка без нових полів (зі старої бази) отримує типові значення', () => {
   const { ok, value } = validateCard({ templateId: 'months', payload: { to: 'Оля', count: 7, message: 'Привіт' } });
   assert.equal(ok, true);
-  assert.deepEqual([value.payload.hero, value.payload.motion, value.payload.game, value.payload.effect], ['none', 'drift', 'none', 'hearts']);
+  assert.deepEqual([value.payload.hero, value.payload.motion, value.payload.games, value.payload.riddles, value.payload.effect], ['none', 'drift', [], [], 'hearts']);
 });
 
 test('персонаж, рух і гра лише зі списку', () => {
   const card = (extra) => ({ templateId: 'sorry', payload: { to: 'Оля', title: 'Вибач', message: 'Мир?', ...extra } });
-  assert.equal(validateCard(card({ hero: 'fox', motion: 'swirl', game: 'catch', effect: 'gems' })).ok, true);
-  for (const bad of [{ hero: '../../evil' }, { motion: 'x' }, { game: 1 }]) assert.equal(validateCard(card(bad)).ok, false);
+  assert.equal(validateCard(card({ hero: 'fox', motion: 'swirl', games: ['catch', 'word'], effect: 'gems' })).ok, true);
+  for (const bad of [{ hero: '../../evil' }, { motion: 'x' }, { game: 1 }, { games: 'catch' }, { games: ['chess'] }, { games: ['catch', 'catch'] }, { word: 'дві частини' }, { word: 'я' }]) assert.equal(validateCard(card(bad)).ok, false);
 });
 
 test('у кожного варіанта є переклад і файл картинки', async () => {
@@ -83,8 +83,8 @@ test('у кожного варіанта є переклад і файл кар�
       assert.equal(CARD[lang].phrases[id].length, 3);
       assert.ok(CARD[lang].phrases.cover.every((x) => x.length <= 100));
       assert.ok(ui[`t_${id}`] && CARD[lang].defaults[id], `${lang} ${id}`);
-      for (const f of fields.filter((x) => ['theme', 'hero', 'effect', 'motion', 'game'].includes(x.name))) {
-        for (const v of f.values) assert.ok(ui[`${f.name}_${v}`], `${lang} ${f.name}_${v}`);
+      for (const f of fields.filter((x) => ['theme', 'hero', 'effect', 'motion', 'games'].includes(x.name))) {
+        for (const v of f.values) assert.ok(ui[`${f.name === 'games' ? 'game' : f.name}_${v}`], `${lang} ${f.name}_${v}`);
       }
     }
   }
@@ -116,7 +116,9 @@ test('букет: лише знайомі квіти й непарна кіль�
       }
     }
   }
-  assert.equal(card(['mimosa']).value.payload.bouquet[0], 'goldenrod');
+  for (const old of ['mimosa', 'goldenrod']) assert.equal(card([old]).value.payload.bouquet[0], 'daylily');
+  const glass = validateCard({ templateId: 'flowers', payload: { to: 'Мама', title: 'Тобі', message: 'Вітаю', vase: 'glass' } });
+  assert.equal(glass.value.payload.vase, 'box');
   for (const id of [...VASES.map((v) => `vase_${v}`), ...GREENS.map((g) => `greens_${g}`)]) for (const lang of ['uk', 'ru', 'en']) assert.ok(UI[lang][id], id);
 });
 
@@ -161,4 +163,67 @@ test('картинки: метадані зникають, підробки не
   assert.equal(cleanImage(new Uint8Array(Buffer.from('<svg onload=alert(1)>'))), null);
   assert.equal(cleanImage(new Uint8Array(0)), null);
   assert.equal(cleanImage(new Uint8Array(MAX_IMAGE_BYTES + 1)), null);
+});
+
+test('ігри: порядок сталий, стара листівка з однією грою працює', () => {
+  assert.deepEqual(validateCard(love({ games: ['catch', 'riddles'], riddles: [riddle()] })).value.payload.games, ['riddles', 'catch']);
+  assert.deepEqual(validateCard(love({ game: 'memory' })).value.payload.games, ['memory']);
+  assert.deepEqual(validateCard(love({ game: 'none' })).value.payload.games, []);
+  assert.deepEqual(codes(validateCard(love({ game: 'chess' }))), ['game:unknown']);
+  assert.equal(validateCard(love({ word: 'Їжачок' })).value.payload.word, 'Їжачок');
+});
+
+const riddle = (over = {}) => ({ q: 'Висить груша, не можна скушать', answers: ['Лампа', 'Кавун'], right: 0, hint: '', ...over });
+
+test('загадки: від 1 до 5, у кожній 2–4 різні відповіді, підказка необовʼязкова', () => {
+  const card = (riddles) => validateCard(love({ games: ['riddles'], riddles }));
+  assert.deepEqual(card([riddle(), riddle({ hint: 'Світить' })]).value.payload.riddles[1].hint, 'Світить');
+  const { hint, ...bare } = riddle();
+  assert.equal(card([bare]).value.payload.riddles[0].hint, '');
+  assert.deepEqual(codes(card([])), ['riddles:riddle']);
+  assert.equal(card(Array(5).fill(riddle())).ok, true);
+  assert.deepEqual(codes(card(Array(6).fill(riddle()))), ['riddles:too_many']);
+  const broken = card([riddle(), riddle({ q: ' ' })]).errors[0];
+  assert.deepEqual([broken.code, broken.at], ['riddle', 1]);
+  assert.deepEqual(codes(card([riddle({ answers: ['Так', 'так'] })])), ['riddles:same_answers']);
+  assert.deepEqual(codes(card([riddle({ q: 'я'.repeat(201) })])), ['riddles:too_long']);
+  for (const bad of [{ answers: ['Одна'] }, { answers: ['1', '2', '3', '4', '5'] }, { right: 2 }, { right: '0' }, { html: '<b>' }]) assert.deepEqual(codes(card([riddle(bad)])), ['riddles:type']);
+  // Без вибраної гри загадки не зберігаються
+  assert.deepEqual(validateCard(love({ riddles: [riddle()] })).value.payload.riddles, []);
+});
+
+test('свічок стільки, скільки років, і всі стоять на торті', async () => {
+  const { candlesFor, candleSpots, flameSpots } = await import('../assets/art.js');
+  assert.equal(candlesFor(0), 5);
+  for (let age = 1; age <= 120; age++) {
+    const { spots } = candleSpots(age);
+    assert.equal(spots.length, age);
+    assert.equal(flameSpots(age).length, age);
+    for (const [x, y] of spots) assert.ok(((x - 180) / 82) ** 2 + ((y - 88) / 34) ** 2 <= 1, `${age}: ${x} ${y}`);
+    assert.equal(new Set(spots.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`)).size, age, `${age}: свічки не стоять одна в одній`);
+  }
+});
+
+test('у кожної теми є тло, у кожної квітки стебло, у кожної вази малюнок', async () => {
+  const { existsSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const { backdropUrl } = await import('../assets/art.js');
+  const { FLOWERS } = await import('../assets/templates.js');
+  for (const [id, { fields }] of Object.entries(TEMPLATES)) {
+    for (const theme of fields.find((f) => f.name === 'theme').values) assert.ok(existsSync(fileURLToPath(backdropUrl(id, theme))), `${id} ${theme}`);
+  }
+  const files = [...FLOWERS.flatMap((id) => [`flowers/${id}`, `scenes/stem-${id}`]), ...VASES.flatMap((id) => [`scenes/${id}-front`, `scenes/${id}-back`])];
+  for (const file of files) assert.ok(existsSync(new URL(`../assets/${file}.webp`, import.meta.url)), file);
+});
+
+test('сторінки посилань свіжі: npm run pages', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const { pages } = await import('../tools/pages.js');
+  const list = pages();
+  assert.equal(list.length, 21);
+  for (const { path, html } of list) {
+    assert.equal(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), html, path);
+    const image = /og:image" content="https:\/\/matematik1\.github\.io\/yourcards\/([^"]+)/.exec(html)[1];
+    assert.ok(existsSync(new URL(`../${image}`, import.meta.url)), image);
+  }
 });

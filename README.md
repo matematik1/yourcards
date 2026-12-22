@@ -17,7 +17,9 @@ card.html  ──GET /api/cards/:id─▶       │
 | `index.html`, `src/app.js` | конструктор |
 | `card.html`, `src/viewer.js` | сторінка отримувача |
 | `src/card.js`, `src/effects.js` | рендер листівки та анімації, спільні для прев'ю й отримувача |
-| `src/games.js` | екрани перед листівкою: перший екран і міні-ігри |
+| `uk/`, `ru/`, `en/` | сторінки посилань на кшталт `uk/flowers?id=…`: той самий вміст, що в `card.html`, але зі своєю назвою й картинкою для чатів. Їх створює `npm run pages`, картинки в `assets/og/` знімає `tools/og.sh` з `tests/og.html` |
+| `src/games.js` | екрани перед листівкою: перший екран і міні-ігри (загадки, слово з кульок, пазл, пари, «спіймай») |
+| `src/save.js` | зберігає фінальну листівку картинкою |
 | `src/qr.js`, `src/vendor/uqr.js` | QR-код із фонами (бібліотека uqr, MIT) |
 | `src/photo.js`, `src/image.js` | своя картинка: підготовка в браузері та перевірка й очищення на сервері |
 | `src/db.js`, `src/config.js` | запити до API та публічні налаштування |
@@ -27,6 +29,7 @@ card.html  ──GET /api/cards/:id─▶       │
 | `assets/art.js`, `assets/card.css` | ілюстрації та кольорові теми |
 | `assets/characters/`, `assets/emoji/` | персонажі та смайлики; автори персонажів у `credits.html`, решта з Fluent Emoji (Microsoft, MIT, текст ліцензії в `assets/LICENSE-fluent-emoji.txt`) |
 | `assets/flowers/` | квіти й зелень, вирізані з фото; розміри для них записано в `HEADS`, а вази й обгортки у `VESSELS` (`assets/art.js`) |
+| `assets/scenes/` | 3D-сцени з Blender: торт, гуска, ялинка, вази, стебла, фони. Координати ваз і лампочок лежать в `assets/scene-data.js` |
 | `credits.html` | автори й ліцензії персонажів і фото; нового героя чи квітку треба додати і сюди. Міку, Рін, Лен, Лука, Кайто і Мейко мають ліцензію CC BY-NC: якщо на сайті зʼявиться реклама чи оплата, їх треба прибрати |
 | `worker/` | API, міграції D1, налаштування Cloudflare |
 
@@ -61,7 +64,7 @@ npm run dev
 В іншому терміналі з кореня: `npm start`, далі http://localhost:8080.
 
 Тести: `npm test` (валідація) і `npm run test:api` (потрібен запущений Worker).
-Усі шаблони поруч: http://localhost:8080/tests/gallery.html, QR-коди: http://localhost:8080/tests/qr.html. Параметри галереї `?stage=final&lang=en&long&t=0&hero=fox&effect=stars&motion=swirl&game=memory&cover=0`.
+Усі шаблони поруч: http://localhost:8080/tests/gallery.html, QR-коди: http://localhost:8080/tests/qr.html. Параметри галереї `?stage=final&lang=en&long&t=0&hero=fox&effect=stars&motion=swirl&games=memory,riddles&age=30&cover=0`.
 Усі кроки створення: http://localhost:8080/tests/steps.html?template=flowers, букети: http://localhost:8080/tests/bouquets.html
 Сайт у розмірі телефона: http://localhost:8080/tests/phone.html?u=/index.html
 
@@ -98,7 +101,8 @@ npx wrangler d1 execute yourcards --remote --command "DELETE FROM cards WHERE id
 2. Намалюй SVG в `assets/art.js` і додай теми в `assets/card.css`.
 3. Додай сцену в `SCENES` у `src/card.js`.
 4. Додай тексти трьома мовами в `src/i18n.js`: назву `t_<id>`, теми `theme_<id>`, `defaults`, `phrases`.
-5. Задеплой Worker: він тримає власну копію whitelist.
+5. Додай тло `assets/scenes/bg-<тема>.webp`, назву для чатів у `LINK` (`src/i18n.js`), запусти `npm run pages` і `tools/og.sh`.
+6. Задеплой Worker: він тримає власну копію whitelist.
 
 ## Далі
 

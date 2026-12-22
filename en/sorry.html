@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://yourcards-api.yourcards-api.workers.dev http://localhost:8787; connect-src 'self' https://yourcards-api.yourcards-api.workers.dev http://localhost:8787; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Let’s make up</title>
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="Let’s make up">
+  <meta property="og:description" content="Open it and tap">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://matematik1.github.io/yourcards/assets/og/en-sorry.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#d5e3f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121936" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kurale&amp;family=Caveat:wght@700&amp;family=Golos+Text:wght@400..700&amp;display=swap">
+  <link rel="stylesheet" href="../assets/card.css">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script type="module" src="../src/viewer.js"></script>
+</head>
+<body class="viewer">
+  <main class="viewer__stage" id="stage"></main>
+  <div class="viewer__finale" id="finale" hidden>
+    <button class="btn" id="save" type="button" hidden></button>
+    <a class="btn btn--plain" id="own" href="../" hidden></a>
+    <p class="field__error" id="save-error" role="alert"></p>
+  </div>
+</body>
+</html>

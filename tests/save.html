@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Збережені картинки фіналу всіх листівок: http://localhost:8080/tests/save.html?t=0&hero=fox&long -->
+<html lang="uk">
+<head>
+  <meta charset="utf-8"><title>Збережені листівки</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kurale&amp;family=Caveat:wght@700&amp;family=Golos+Text:wght@400..700&amp;display=swap">
+  <link rel="stylesheet" href="../assets/card.css"><link rel="stylesheet" href="../assets/style.css">
+  <style>body{margin:0;padding:12px;background:#888;display:flex;gap:12px;align-items:flex-start}body>img{width:300px}</style>
+</head>
+<body><script type="module">
+  import { TEMPLATES } from '../assets/templates.js';
+  import { CARD } from '../src/i18n.js';
+  import { validateCard } from '../src/validate.js';
+  import { cardImage } from '../src/save.js';
+  const q = new URLSearchParams(location.search);
+  for (const [id, { fields }] of Object.entries(TEMPLATES)) {
+    if (q.has('only') && !q.get('only').split(',').includes(id)) continue;
+    const payload = { ...CARD.uk.defaults[id], to: 'Марійка', from: 'Твій Андрій', lang: 'uk', theme: fields.find((f) => f.name === 'theme').values[Number(q.get('t') ?? 0)] };
+    if (id === 'birthday') payload.age = 30;
+    if (q.has('hero')) payload.hero = q.get('hero');
+    if (q.has('long')) payload.message = 'Дуже довге привітання. '.repeat(21);
+    const image = new Image();
+    try { image.src = URL.createObjectURL(await cardImage(validateCard({ templateId: id, payload }).value)); } catch (err) { image.alt = `${id}: ${err.message}`; }
+    document.body.append(image);
+  }
+  document.title = 'done';
+</script></body>
+</html>

@@ -7,9 +7,12 @@ export const EFFECTS = [
   'hearts', 'kisses', 'stars', 'gems', 'sakura', 'flowers', 'butterflies', 'balloons', 'sweets', 'confetti', 'snow', 'petals', 'none',
 ];
 export const MOTIONS = ['drift', 'shower', 'fountain', 'swirl'];
-export const GAMES = ['none', 'memory', 'catch'];
+/** Міні-ігри перед листівкою. Автор вибирає одну чи кілька, отримувач проходить їх по черзі. */
+export const GAMES = ['riddles', 'word', 'puzzle', 'memory', 'catch'];
+export const MAX_RIDDLES = 5;
+export const RIDDLE_ANSWERS = [2, 4];
 export const HEROES = [
-  'none', 'photo', 'sticker',
+  'none', 'photo', 'sticker', 'lumi',
   'miku', 'rin', 'len', 'luka', 'kaito', 'meiko', 'saffron', 'coriander', 'magmah', 'kiki',
   'pepper', 'wikitan', 'commonstan', 'chibi', 'eileen', 'godette', 'konqi', 'katie',
   'teddy', 'rabbit', 'cat', 'dog', 'panda', 'penguin', 'fox', 'unicorn', 'chick', 'koala', 'hamster', 'frog', 'octopus', 'hedgehog', 'otter', 'ghost',
@@ -24,17 +27,18 @@ export const REPLACED_HEROES = {
 export const CUSTOM_HEROES = ['photo', 'sticker'];
 export const MAX_MOMENTS = 12;
 
-export const FLOWERS = ['tulip', 'blush', 'rose', 'peony', 'sunflower', 'chamomile', 'cornflower', 'poppy', 'goldenrod', 'gerbera', 'aster'];
-export const REPLACED_FLOWERS = { mimosa: 'goldenrod' };
-export const VASES = ['classic', 'jug', 'glass', 'basket', 'kraft', 'tissue'];
+export const FLOWERS = ['tulip', 'blush', 'rose', 'peony', 'sunflower', 'chamomile', 'cornflower', 'poppy', 'daylily', 'gerbera', 'aster'];
+export const REPLACED_FLOWERS = { mimosa: 'daylily', goldenrod: 'daylily' };
+export const VASES = ['classic', 'jug', 'basket', 'box', 'kraft', 'tissue'];
+export const REPLACED_VASES = { glass: 'box' };
 export const GREENS = ['lush', 'leaves', 'none'];
 export const MAX_FLOWERS = 11;
 /** Готові букети. Кількість завжди непарна: парну не дарують, і перевірка її не пропустить. */
 export const BOUQUETS = {
-  spring: ['goldenrod', 'tulip', 'chamomile', 'blush', 'tulip'],
+  spring: ['daylily', 'tulip', 'chamomile', 'blush', 'tulip'],
   roses: ['rose', 'rose', 'rose', 'rose', 'rose', 'rose', 'rose'],
   tulips: ['tulip', 'blush', 'tulip', 'blush', 'tulip', 'blush', 'tulip'],
-  sunny: ['goldenrod', 'sunflower', 'chamomile', 'sunflower', 'goldenrod', 'chamomile', 'chamomile'],
+  sunny: ['daylily', 'sunflower', 'chamomile', 'sunflower', 'daylily', 'chamomile', 'chamomile'],
   field: ['poppy', 'cornflower', 'chamomile', 'poppy', 'cornflower', 'chamomile', 'poppy', 'cornflower', 'chamomile'],
   tender: ['aster', 'blush', 'gerbera', 'peony', 'aster', 'chamomile', 'peony'],
 };
@@ -54,7 +58,9 @@ const look = (themes, effects) => [
   choice('hero', HEROES, { replaced: REPLACED_HEROES }),
   choice('effect', [...effects, ...EFFECTS.filter((e) => !effects.includes(e))]),
   choice('motion', MOTIONS),
-  choice('game', GAMES),
+  { name: 'games', type: 'set', values: GAMES },
+  text('word', 12, { letters: true }),
+  { name: 'riddles', type: 'riddles', maxItems: MAX_RIDDLES, answers: RIDDLE_ANSWERS, maxQuestion: 200, maxAnswer: 60, maxHint: 120 },
 ];
 
 export const TEMPLATES = {
@@ -108,7 +114,7 @@ export const TEMPLATES = {
       ...people,
       text('title', 60, { required: true }),
       multiline('message', 500, { required: true }),
-      choice('vase', VASES),
+      choice('vase', VASES, { replaced: REPLACED_VASES }),
       choice('greens', GREENS),
       { name: 'bouquet', type: 'flowers', values: FLOWERS, replaced: REPLACED_FLOWERS, maxItems: MAX_FLOWERS, default: BOUQUETS.spring },
       ...look(['peach', 'fern', 'iris'], ['sakura', 'flowers', 'butterflies', 'petals']),
