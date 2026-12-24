@@ -1,4 +1,5 @@
 // Сторінка за приводом (uk/lystivka-podiaka тощо): жива листівка і готові тексти, які переходять у конструктор.
+import './gate.js';
 import { renderCard } from './card.js';
 import { validateCard } from './validate.js';
 import { CARD, UI } from './i18n.js';

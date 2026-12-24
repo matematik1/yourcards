@@ -155,8 +155,8 @@ test('лічильник відкриттів: лише за ключем, бе�
 
   const good = await ask([{ id: one.id, key: one.key }, { id: two.id, key: one.key }, { id: 'zzz', key: 5 }, null]);
   assert.equal(good.status, 200);
-  assert.deepEqual(await good.json(), { views: { [one.id]: 2 } });
-  assert.deepEqual(await (await ask([{ id: two.id, key: two.key }])).json(), { views: { [two.id]: 0 } });
+  assert.deepEqual(await good.json(), { views: { [one.id]: 2 }, expires: { [one.id]: one.expiresAt } });
+  assert.deepEqual(await (await ask([{ id: two.id, key: two.key }])).json(), { views: { [two.id]: 0 }, expires: { [two.id]: two.expiresAt } });
   assert.equal((await ask([], {})).status, 403);
   assert.equal((await ask({})).status, 400);
   assert.equal((await ask(Array(101).fill({}))).status, 400);
@@ -167,7 +167,9 @@ test('мова за країною: лише читання, чужий сайт
   const ok = await fetch(`${API}/api/locale`, { headers: { Origin: ORIGIN } });
   assert.equal(ok.status, 200);
   assert.equal(ok.headers.get('Access-Control-Allow-Origin'), ORIGIN);
-  assert.ok([null, 'uk', 'ru', 'en'].includes((await ok.json()).lang));
+  const place = await ok.json();
+  assert.ok([null, 'uk', 'ru', 'en'].includes(place.lang));
+  assert.equal(typeof place.ru, 'boolean');
   assert.equal((await fetch(`${API}/api/locale`, { method: 'POST', headers: { Origin: ORIGIN } })).status, 405);
   assert.equal((await fetch(`${API}/api/locale`, { headers: { Origin: 'https://evil.example' } })).status, 403);
 });

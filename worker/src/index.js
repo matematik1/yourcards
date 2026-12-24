@@ -103,7 +103,8 @@ async function route(request, env, ctx, originAllowed, headers) {
   // Мова сайту за країною. Адресу й країну не записуємо.
   if (pathname === '/api/locale') {
     if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
-    return { status: 200, body: { lang: langByCountry(request.cf?.country) } };
+    const lang = langByCountry(request.cf?.country);
+    return { status: 200, body: { lang, ru: lang === 'ru' || await isRuOpen(request, env) } };
   }
 
   const reported = pathname.match(/^\/api\/cards\/([^/]+)\/report$/);
@@ -210,21 +211,32 @@ async function deleteCard(id, request, env) {
   return { status: 200, body: { deleted: true } };
 }
 
-/** Тіло [{ id, key }], відповідь { views: { id: кількість } }. Чужих і зниклих листівок у відповіді просто немає. */
+/** Чи відкрито російську для всіх. Ключ ставить адмінка, він зникає сам; зміну видно десь за хвилину. */
+async function isRuOpen(request, env) {
+  try {
+    if (!(await env.READ_LIMITER.limit({ key: clientIp(request) })).success) return false;
+    return Number(await env.IMAGES.get('open:ru')) > nowSeconds();
+  } catch (err) {
+    console.error('ru window', String(err));
+    return false;
+  }
+}
+
+/** Тіло [{ id, key }], відповідь { views: { id: кількість }, expires: { id: строк або null } }. Чужих і зниклих листівок у відповіді просто немає. */
 async function readViews(request, env) {
   const { success } = await env.READ_LIMITER.limit({ key: clientIp(request) });
   if (!success) throw new ApiError(429, 'rate_limited');
   const list = parseJson(await readBytes(request, MAX_BODY_BYTES).then((blob) => blob.text()));
   if (!Array.isArray(list) || list.length > MAX_VIEWS) throw new ApiError(400, 'bad_list');
   const known = list.filter((c) => typeof c?.id === 'string' && typeof c.key === 'string' && ID_PATTERN.test(c.id) && KEY_PATTERN.test(c.key));
-  if (!known.length) return { status: 200, body: { views: {} } };
+  if (!known.length) return { status: 200, body: { views: {}, expires: {} } };
   const pairs = await Promise.all(known.map(async ({ id, key }) => ({ id, hash: await sha256(key) })));
   const { results } = await env.DB.prepare(
-    `SELECT c.id, c.views FROM json_each(?1) j
+    `SELECT c.id, c.views, c.expires_at FROM json_each(?1) j
      JOIN cards c ON c.id = j.value ->> 'id' AND c.delete_hash = j.value ->> 'hash'
      WHERE c.expires_at IS NULL OR c.expires_at > ?2`
   ).bind(JSON.stringify(pairs), nowSeconds()).all();
-  return { status: 200, body: { views: Object.fromEntries(results.map((row) => [row.id, row.views])) } };
+  return { status: 200, body: { views: Object.fromEntries(results.map((row) => [row.id, row.views])), expires: Object.fromEntries(results.map((row) => [row.id, row.expires_at])) } };
 }
 
 /** Скарга: рахуємо причини, а хто поскаржився, не записуємо. На листівку припадає щонайбільше рядок на причину. */

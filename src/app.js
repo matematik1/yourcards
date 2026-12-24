@@ -2,11 +2,12 @@
 import { BOUQUETS, CUSTOM_HEROES, FLOWERS, LIVE_HEROES, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
 import { ART, backdropUrl, bouquetArt, flowerArt } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
-import { createCard, deleteCard, getLocale, getViews } from './db.js';
+import { createCard, deleteCard, getViews } from './db.js';
+import { region } from './region.js';
 import { heroUrl, renderCard } from './card.js';
 import { SPRITES, spriteUrl } from './effects.js';
 import { validateCard, lengthOf } from './validate.js';
-import { CARD, UI, LANG_FULL, LANG_NAMES, SLUG, browserLang, fill } from './i18n.js';
+import { CARD, UI, LANG_FULL, LANG_NAMES, SLUG, browserLang, fill, inLang } from './i18n.js';
 import { el, svg } from './dom.js';
 import { preparePhoto } from './photo.js';
 import { SHELF_MAX, loadShelf, putOnShelf, takeOffShelf } from './shelf.js';
@@ -45,9 +46,14 @@ const stepsOf = (id) => ['occasion', OWN_STEP[id], 'words', 'hero', 'look', 'sur
 // Поки країна невідома, сторінка схована (style.css), щоб не блимнути чужою мовою.
 // Сторінки uk/, ru/ та en/ мають свою мову: людина прийшла саме на неї.
 const pageLang = document.documentElement.dataset.lang;
+const place = await region();
+const OPEN_LANGS = place.ru ? LANGS : LANGS.filter((lang) => lang !== 'ru');
+if (pageLang && !OPEN_LANGS.includes(pageLang)) {
+  location.replace(new URL(`${place.lang ?? 'uk'}/${location.search}`, ROOT));
+  await new Promise(() => {}); // сторінка вже переходить на іншу мову
+}
 const chosen = pageLang ?? store.get('yc_ui');
-let ui = LANGS.includes(chosen) ? chosen : await getLocale().catch(() => null);
-if (!LANGS.includes(ui)) ui = browserLang();
+let ui = OPEN_LANGS.includes(chosen) ? chosen : place.lang ?? browserLang(place.ru);
 document.documentElement.classList.add('is-ready');
 const draft = { templateId: 'months', shared: {}, edits: {}, ...store.get('yc_draft', {}) };
 if (!TEMPLATE_IDS.includes(draft.templateId)) draft.templateId = 'months';
@@ -65,19 +71,11 @@ let timer = 0;
 const t = (key) => UI[ui][key];
 const fieldsOf = () => TEMPLATES[draft.templateId].fields;
 const fieldNamed = (name) => fieldsOf().find((f) => f.name === name);
-const cardLang = () => (LANGS.includes(draft.shared.lang) ? draft.shared.lang : ui);
+const cardLang = () => (OPEN_LANGS.includes(draft.shared.lang) ? draft.shared.lang : ui);
 
 /** Готові фрази, які людина не міняла, переходять на мову листівки. Власний текст лишається як є. */
 function inCardLang(field, text) {
-  const ready = (lang) => {
-    const { phrases, defaults, shared } = CARD[lang];
-    return [...(phrases[field.name === 'message' ? draft.templateId : field.name] ?? []), defaults[draft.templateId][field.name], shared[field.name]];
-  };
-  for (const lang of LANGS) {
-    const i = text ? ready(lang).indexOf(text) : -1;
-    if (i >= 0) return ready(cardLang())[i] ?? text;
-  }
-  return text;
+  return inLang(draft.templateId, field.name, text, cardLang());
 }
 
 /** Правка користувача, інакше готовий текст мовою листівки. */
@@ -412,7 +410,7 @@ function dropHero(field, item) {
 function buildChoice(field) {
   if (field.name === 'hero') return buildHeroes(field);
   const names = { lang: (v) => LANG_FULL[v], theme: (v) => t(`theme_${v}`), effect: (v) => t(`effect_${v}`), unit: (v) => t(`unit_${v}`), motion: (v) => t(`motion_${v}`), typing: (v) => t(`typing_${v}`), typingSpeed: (v) => t(`typingSpeed_${v}`), vase: (v) => t(`vase_${v}`), greens: (v) => t(`greens_${v}`) };
-  const options = field.values.map((value) => {
+  const options = (field.name === 'lang' ? OPEN_LANGS : field.values).map((value) => {
     const input = el('input', {
       type: 'radio', name: `r-${field.name}`, value, checked: value === valueOf(field),
       onchange: () => {
@@ -776,11 +774,16 @@ async function submit(event) {
 let qr = null;
 
 function paintQr(style) {
-  qr.style = style;
-  drawQr($('done-qr'), { ...qr, caption: t('qrScan') });
+  const draw = (id) => {
+    qr.style = id;
+    $('done-qr').classList.toggle('done__qr--clear', id === 'clear');
+    $('done-qr-note').hidden = id !== 'clear';
+    drawQr($('done-qr'), { ...qr, caption: t('qrScan') });
+  };
+  draw(style);
   $('done-styles').replaceChildren(...Object.keys(QR_STYLES).map((id) =>
     el('label', { class: 'qr-style', title: t(`qr_${id}`) },
-      el('input', { type: 'radio', name: 'qr-style', value: id, checked: id === style, 'aria-label': t(`qr_${id}`), onchange: () => { qr.style = id; drawQr($('done-qr'), { ...qr, caption: t('qrScan') }); } }),
+      el('input', { type: 'radio', name: 'qr-style', value: id, checked: id === style, 'aria-label': t(`qr_${id}`), onchange: () => draw(id) }),
       el('span', { class: 'qr-style__dot', 'data-qr': id }))));
 }
 
@@ -792,7 +795,7 @@ function showDone({ id, expiresAt, templateId, lang, to, hero: saved = 'none', p
   const custom = CUSTOM_HEROES.includes(hero);
   qr = { url, name: to, cover: COVERS.includes(hero), hero: custom && photoUrl ? photoUrl : custom || hero === 'none' ? spriteUrl('love_letter') : heroUrl(hero) };
   paintQr(STYLE_FOR[templateId]);
-  $('done-text').textContent = fill(t('doneText'), { date: formatDate(expiresAt, DATE) });
+  $('done-text').textContent = expiresAt === null ? t('doneForever') : fill(t('doneText'), { date: formatDate(expiresAt, DATE) });
   $('done-link').value = url;
   $('done-open').href = url;
   $('done-copy').textContent = t('copy');
@@ -811,17 +814,27 @@ async function copyLink() {
   $('done-copy').textContent = t('copied');
 }
 
+const isAlive = (c) => c.expiresAt === null || c.expiresAt > Date.now() / 1000; // null: безстрокова
 let views = {}; // скільки разів відкрили мої листівки
 let viewsAt = 0;
 
 async function refreshViews() {
-  const cards = store.get('yc_cards', []).filter((c) => c.key && c.expiresAt > Date.now() / 1000).slice(0, 100);
+  const cards = store.get('yc_cards', []).filter((c) => c.key && isAlive(c)).slice(0, 100);
   if (!cards.length || Date.now() - viewsAt < 60000) return;
   viewsAt = Date.now();
+  let expires;
   try {
-    views = await getViews(cards);
+    ({ views, expires } = await getViews(cards));
   } catch {
     return; // без звʼязку список працює і без лічильника
+  }
+  // Строк могли змінити в адмінці
+  const saved = store.get('yc_cards', []);
+  const moved = saved.filter((c) => c.id in expires && c.expiresAt !== expires[c.id]);
+  if (moved.length) {
+    for (const c of moved) c.expiresAt = expires[c.id];
+    store.set('yc_cards', saved);
+    if (!document.querySelector('.mine__ask')) paintMine();
   }
   for (const [id, n] of Object.entries(views)) {
     const cell = document.querySelector(`#mine-list [data-views="${id}"]`);
@@ -830,13 +843,13 @@ async function refreshViews() {
 }
 
 function paintMine() {
-  const cards = store.get('yc_cards', []).filter((c) => c.expiresAt > Date.now() / 1000);
+  const cards = store.get('yc_cards', []).filter(isAlive);
   $('mine').hidden = cards.length === 0;
   $('mine-list').replaceChildren(...cards.map((c) => {
     const row = el('li', {});
     const usual = () => row.replaceChildren(
       el('a', { href: linkTo(c), text: `${t(`t_${c.templateId}`)}: ${c.to}` }),
-      el('span', { text: fill(t('until'), { date: formatDate(c.expiresAt, DATE) }) }),
+      el('span', { text: c.expiresAt === null ? t('forever') : fill(t('until'), { date: formatDate(c.expiresAt, DATE) }) }),
       el('span', { 'data-views': c.id, hidden: !(c.id in views), text: fill(t('views'), { n: views[c.id] ?? 0 }) }),
       el('button', { class: 'link-btn', type: 'button', text: t('showLink'), onclick: () => showDone(c) }),
       // У листівок, створених раніше, ключа немає: їх можна лише прибрати з цього списку
@@ -879,7 +892,7 @@ function ask(row, card, cancel) {
 /* ---------- Мова сайту ---------- */
 function buildLangs() {
   $('ui-langs').setAttribute('aria-label', t('langLabel'));
-  $('ui-langs').replaceChildren(...LANGS.map((lang) =>
+  $('ui-langs').replaceChildren(...OPEN_LANGS.map((lang) =>
     el('button', { type: 'button', lang, title: LANG_FULL[lang], 'aria-pressed': String(lang === ui), text: LANG_NAMES[lang], onclick: () => setUi(lang) })));
 }
 

@@ -9,6 +9,7 @@ export const QR_STYLES = {
   candy: { sky: ['#ffc1d9', '#ff86b5', '#c184ff'], ink: ['#a81451', '#5f1f9e'], text: '#4a0d3a', emoji: ['kiss_mark', 'cupcake', 'red_heart'] },
   mint: { sky: ['#c4f2cd', '#5fcfae', '#2f93b5'], ink: ['#0d5744', '#134a75'], text: '#073b33', emoji: ['tulip', 'butterfly', 'blossom'] },
   post: { sky: ['#dfeaf8', '#93b7ea', '#4c70c6'], ink: ['#1b2a5c', '#8e1d3a'], text: '#14204a', emoji: ['love_letter', 'gem_stone', 'star'] },
+  clear: { ink: ['#111', '#111'], emoji: [] }, // без барвистого тла: білий квадрат на прозорому, щоб накласти на друковану листівку
 };
 export const STYLE_FOR = { months: 'night', birthday: 'sunset', love: 'candy', newyear: 'post', thanks: 'mint', flowers: 'sunset', sorry: 'post', miss: 'sunset', getwell: 'mint', success: 'sunset', wedding: 'candy', easter: 'mint' };
 
@@ -16,6 +17,8 @@ const W = 1080;
 const H = 1380;
 const PANEL = { x: 130, y: 300, w: 820, h: 900, r: 72 };
 const CODE = { x: 220, y: 436, size: 640 };
+
+const CLEAR = 1400; // сторона прозорої картинки, вистачає й для друку
 
 const picture = async (src) => {
   const image = new Image();
@@ -27,6 +30,11 @@ const picture = async (src) => {
 export async function drawQr(canvas, { url, style, hero, cover, name, caption }) {
   const { sky, ink, text, emoji } = QR_STYLES[style];
   const job = canvas.job = Symbol('qr');
+  if (style === 'clear') {
+    const gift = await picture(spriteUrl('wrapped_gift'));
+    if (canvas.job === job) drawClear(canvas, encode(url, { ecc: 'H', border: 0 }).data, ink, gift);
+    return;
+  }
   const [face, heart, ...sprites] = await Promise.all([
     picture(hero), picture(spriteUrl('red_heart')), ...emoji.map((e) => picture(spriteUrl(e))),
     document.fonts.load(`700 90px Caveat`, name).catch(() => {}), document.fonts.load(`500 40px 'Golos Text'`, caption).catch(() => {}),
@@ -64,7 +72,7 @@ export async function drawQr(canvas, { url, style, hero, cover, name, caption })
     c.restore();
   }
 
-  code(c, encode(url, { ecc: 'H', border: 0 }).data, ink, heart);
+  code(c, encode(url, { ecc: 'H', border: 0 }).data, ink, heart, CODE);
 
   c.textAlign = 'center';
   c.fillStyle = ink[0];
@@ -110,16 +118,28 @@ function pattern(c, sprites) {
   c.restore();
 }
 
-function code(c, rows, ink, heart) {
+/** Лише код у білому квадраті з круглими кутами, далі прозоро. Білі поля потрібні й сканеру: на темній листівці без них ніяк. */
+function drawClear(canvas, rows, ink, gift) {
+  canvas.width = canvas.height = CLEAR;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#fff';
+  round(c, 0, 0, CLEAR, CLEAR, CLEAR * 0.15);
+  c.fill();
+  const size = CLEAR * 0.84;
+  code(c, rows, ink, gift, { x: (CLEAR - size) / 2, y: (CLEAR - size) / 2, size }, 1.12);
+}
+
+/** box: де малювати код, scale: наскільки картинка в центрі заповнює своє віконце */
+function code(c, rows, ink, heart, box, scale = 1) {
   const n = rows.length;
-  const cell = CODE.size / n;
+  const cell = box.size / n;
   const hole = Math.round(n * 0.08); // пів сторони віконця під серце; рівень H це витримує
   const mid = (n - 1) / 2;
   const finder = (x, y) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
   const inHole = (x, y) => Math.abs(x - mid) <= hole && Math.abs(y - mid) <= hole;
   const on = (x, y) => Boolean(rows[y]?.[x]) && !finder(x, y) && !inHole(x, y);
 
-  c.fillStyle = gradient(c, CODE.x, CODE.y, CODE.size, CODE.size, ink);
+  c.fillStyle = gradient(c, box.x, box.y, box.size, box.size, ink);
   c.beginPath();
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
@@ -127,15 +147,15 @@ function code(c, rows, ink, heart) {
       const up = on(x, y - 1), down = on(x, y + 1), left = on(x - 1, y), right = on(x + 1, y);
       const r = cell / 2;
       // Сусідні точки зливаються, вільні кути заокруглені; +0.4 ховає шви між ними
-      c.roundRect(CODE.x + x * cell, CODE.y + y * cell, cell + (right ? 0.4 : 0), cell + (down ? 0.4 : 0),
+      c.roundRect(box.x + x * cell, box.y + y * cell, cell + (right ? 0.4 : 0), cell + (down ? 0.4 : 0),
         [up || left ? 0 : r, up || right ? 0 : r, down || right ? 0 : r, down || left ? 0 : r]);
     }
   }
   c.fill();
 
   for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
-    const x = CODE.x + fx * cell;
-    const y = CODE.y + fy * cell;
+    const x = box.x + fx * cell;
+    const y = box.y + fy * cell;
     c.beginPath();
     c.roundRect(x, y, cell * 7, cell * 7, cell * 1.9);
     c.roundRect(x + cell, y + cell, cell * 5, cell * 5, cell * 1.1);
@@ -144,9 +164,9 @@ function code(c, rows, ink, heart) {
     c.fill();
   }
   if (heart) {
-    const size = (hole * 2 + 0.6) * cell;
-    const center = CODE.size / 2;
-    c.drawImage(heart, CODE.x + center - size / 2, CODE.y + center - size / 2, size, size);
+    const size = (hole * 2 + 0.6) * cell * scale;
+    const center = box.size / 2;
+    c.drawImage(heart, box.x + center - size / 2, box.y + center - size / 2, size, size);
   }
 }
 

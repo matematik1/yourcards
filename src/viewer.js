@@ -5,6 +5,7 @@ import { openMedia } from './media.js';
 import { REPORT_REASONS, validateCard } from './validate.js';
 import { renderCard } from './card.js';
 import { CARD, UI, browserLang } from './i18n.js';
+import { region } from './region.js';
 import { el } from './dom.js';
 import { saveCard } from './save.js';
 
@@ -14,7 +15,7 @@ const own = document.getElementById('own');
 const save = document.getElementById('save');
 const saveError = document.getElementById('save-error');
 const id = new URLSearchParams(location.search).get('id') ?? '';
-const lang = browserLang();
+let lang = browserLang();
 
 /** Чи створено цю листівку в цьому ж браузері. */
 function isMine() {
@@ -73,17 +74,22 @@ function showMessage(title, text, retry) {
 }
 
 async function load() {
-  const t = CARD[lang];
+  let t = CARD[lang];
+  if (id) stage.replaceChildren(el('p', { class: 'viewer__loading', role: 'status', text: t.loading }));
+  const asked = id ? getCard(id, isMine()) : null;
+  asked?.catch(() => {}); // помилку розбираємо нижче
+  // Листівку показуємо мовою, якою її створили; від країни залежать лише повідомлення сайту
+  lang = browserLang((await region()).ru);
+  t = CARD[lang];
   if (!id) {
     showMessage(t.missingTitle, t.missingText);
     return showOwnLink(lang);
   }
-  stage.replaceChildren(el('p', { class: 'viewer__loading', role: 'status', text: t.loading }));
 
   let card;
   try {
     // Повторна перевірка: шаблон із бази теж має бути з whitelist
-    const checked = validateCard(await getCard(id, isMine()));
+    const checked = validateCard(await asked);
     if (!checked.ok) throw Object.assign(new Error('invalid'), { code: 'not_found' });
     card = checked.value;
   } catch (err) {

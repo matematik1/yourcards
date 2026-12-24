@@ -41,6 +41,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
 .logo { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 400 25px/1 'Kurale', serif; }
 .langs, .toggle { display: flex; gap: 2px; }
+.langs a[lang='ru'] { display: none; } .has-ru .langs a[lang='ru'] { display: flex; } /* російська лише там, де дозволена: src/gate.js */
 .langs button, .toggle button { min-height: 40px; padding: 6px 12px; border: 0; background: none; border-radius: 20px; cursor: pointer; }
 .langs button:hover, .toggle button:hover { background: var(--hover); }
 .langs [aria-pressed='true'], .toggle [aria-pressed='true'] { background: var(--on); color: var(--on-text); }
@@ -202,7 +203,9 @@ main { padding-bottom: 80px; } main:has(+ .foot) { padding-bottom: 0; }
 /* Прокручується лише вміст: заголовок стоїть, тому QR не наїжджає на край вікна */
 .done__scroll { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 34px; align-items: center; padding: 12px 32px 32px; }
 .done__qr { display: block; width: 100%; height: auto; margin: 0 auto 16px; border-radius: 26px; }
-.done__styles { display: flex; justify-content: center; gap: 6px; }
+.done__qr--clear { border-radius: 0; filter: drop-shadow(0 2px 8px rgb(20 20 60 / .28)); }
+.done__styles { display: flex; justify-content: center; gap: 2px; }
+.done__note { margin-top: 10px; font-size: 14px; text-align: center; }
 .qr-style { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
 .qr-style input { position: absolute; inset: 0; opacity: 0; }
 .qr-style__dot { width: 34px; height: 34px; border-radius: 50%; }
@@ -210,6 +213,7 @@ main { padding-bottom: 80px; } main:has(+ .foot) { padding-bottom: 0; }
 .qr-style :focus-visible + .qr-style__dot { outline: 3px dashed var(--text); outline-offset: 3px; }
 [data-qr='night'] { background: linear-gradient(135deg, #1c1f63, #5a3fa8, #c65fae); } [data-qr='sunset'] { background: linear-gradient(135deg, #ffa35c, #ff5f7e, #b03fa3); }
 [data-qr='candy'] { background: linear-gradient(135deg, #ffc1d9, #ff86b5, #c184ff); } [data-qr='mint'] { background: linear-gradient(135deg, #c4f2cd, #5fcfae, #2f93b5); }
+[data-qr='clear'] { background: conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 14px 14px; box-shadow: inset 0 0 0 3px #fff, 0 0 0 1px #8c98b4; }
 [data-qr='post'] { background: linear-gradient(135deg, #dfeaf8, #93b7ea, #4c70c6); }
 .foot { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 28px clamp(28px, 7vw, 96px); margin-top: 64px; padding: 30px 0 44px; border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent); font-size: 16px; }
 .foot h2 { margin-bottom: 8px; font: 400 21px/1.2 'Kurale', serif; } .foot p { max-width: 42ch; margin-bottom: 6px; color: var(--text-soft); font-size: 15px; }

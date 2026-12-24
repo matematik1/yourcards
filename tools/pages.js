@@ -9,6 +9,9 @@ import { LANDING, LANDING_UI } from './landing.js';
 import { PRIVACY } from './privacy.js';
 
 const root = new URL('../', import.meta.url);
+const FOUND = LANGS.filter((lang) => lang !== 'ru'); // російські сторінки поза дозволеними країнами закриті, тому пошуку їх не пропонуємо
+const API = 'https://yourcards-api.yourcards-api.workers.dev';
+const opening = (lang) => `<html lang="${lang}"${lang === 'ru' ? ' class="waits"' : ''}>`;
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 export function pages() {
@@ -38,19 +41,19 @@ export function privacyPages() {
     const t = PRIVACY[lang];
     const text = t.sections.map(([name, lines]) => `    <h2>${escape(name)}</h2>\n${lines.map((line) => `    <p>${escape(line).replace('[Discord]', DISCORD)}</p>\n`).join('')}`).join('');
     return { path: `${lang}/privacy.html`, html: `<!DOCTYPE html>
-<html lang="${lang}">
+${opening(lang)}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src ${API}; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>${escape(t.title)}: YourCards</title>
   <meta name="description" content="${escape(t.description)}">
   <link rel="canonical" href="${SITE}/${lang}/privacy">
-${alternates((other) => `${other}/privacy`)}
-  <meta name="color-scheme" content="light dark">
+${alternates(lang, (other) => `${other}/privacy`)}  <meta name="color-scheme" content="light dark">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/fonts.css">
   <link rel="stylesheet" href="../assets/style.css">
+  <script type="module" src="../src/gate.js"></script>
 </head>
 <body>
 ${header(lang, (other) => `../${other}/privacy`)}
@@ -72,10 +75,8 @@ const header = (lang, addressOf) => `  <header class="top">
     <nav class="langs" aria-label="${escape(UI[lang].langLabel)}">${LANGS.map((other) => `<a href="${addressOf(other)}" lang="${other}" hreflang="${other}" title="${LANG_FULL[other]}"${other === lang ? ' aria-current="page"' : ''}>${LANG_NAMES[other]}</a>`).join('')}</nav>
   </header>`;
 
-const alternates = (addressOf, base) => [
-  ...LANGS.map((lang) => `  <link rel="alternate" hreflang="${lang}" href="${SITE}/${addressOf(lang)}">`),
-  ...(base === undefined ? [] : [`  <link rel="alternate" hreflang="x-default" href="${SITE}/${base}">`]),
-].join('\n');
+const alternates = (lang, addressOf) => (FOUND.includes(lang)
+  ? FOUND.map((other) => `  <link rel="alternate" hreflang="${other}" href="${SITE}/${addressOf(other)}">\n`).join('') : '');
 
 const change = (html, from, to) => {
   if (!html.includes(from)) throw new Error(`немає «${from}»`);
@@ -89,7 +90,8 @@ export function homePages() {
   const source = readFileSync(new URL('index.html', root), 'utf8');
   return LANGS.map((lang) => {
     const t = UI[lang];
-    let html = change(source, '<html lang="uk" class="waits">', `<html lang="${lang}" data-lang="${lang}">`);
+    let html = change(source, '<html lang="uk" class="waits">', opening(lang).replace('>', ` data-lang="${lang}">`));
+    if (!FOUND.includes(lang)) html = html.replace(/ *<link rel="alternate"[^>]*>\n/g, '');
     html = html.replace(/(<[^>]*\bdata-t="(\w+)"[^>]*>)[^<]*/g, (_, tag, key) => {
       if (t[key] === undefined) throw new Error(`немає тексту ${lang}.${key}`);
       return tag + escape(t[key]);
@@ -117,16 +119,15 @@ export function landingPages() {
       { '@type': 'ListItem', position: 2, name: t.name, item: `${SITE}/${lang}/${SLUG[lang][id]}` },
     ] };
     return { path: `${lang}/${SLUG[lang][id]}.html`, html: `<!DOCTYPE html>
-<html lang="${lang}">
+${opening(lang)}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src ${API}; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>${escape(t.title)}</title>
   <meta name="description" content="${escape(t.description)}">
   <link rel="canonical" href="${SITE}/${lang}/${SLUG[lang][id]}">
-${alternates((other) => `${other}/${SLUG[other][id]}`)}
-  <meta property="og:title" content="${escape(t.title)}">
+${alternates(lang, (other) => `${other}/${SLUG[other][id]}`)}  <meta property="og:title" content="${escape(t.title)}">
   <meta property="og:description" content="${escape(t.description)}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${SITE}/${lang}/${SLUG[lang][id]}">
@@ -196,10 +197,10 @@ ${header(lang, (other) => `../${other}/${SLUG[other][id]}`)}
 export function sitemap() {
   const groups = [(lang) => `${lang}/`, ...TEMPLATE_IDS.map((id) => (lang) => `${lang}/${SLUG[lang][id]}`), (lang) => `${lang}/privacy`];
   const entry = (address, links) => `  <url><loc>${SITE}/${address}</loc>${links}</url>\n`;
-  const links = (group) => LANGS.map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}/${group(lang)}"/>`).join('');
+  const links = (group) => FOUND.map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}/${group(lang)}"/>`).join('');
   return { path: 'sitemap.xml', html: `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${entry('', '')}${groups.map((group) => LANGS.map((lang) => entry(group(lang), links(group))).join('')).join('')}</urlset>
+${entry('', '')}${groups.map((group) => FOUND.map((lang) => entry(group(lang), links(group))).join('')).join('')}</urlset>
 ` };
 }
 

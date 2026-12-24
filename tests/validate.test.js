@@ -289,7 +289,9 @@ test('сторінки для пошуку: свіжі, з описом, без 
     titles.add(title);
     assert.ok(!/noindex|undefined/.test(html), path);
     assert.equal(html.match(/<h1/g).length, 1, path);
-    assert.equal(html.match(/hreflang="(uk|ru|en)" href/g).length, 3, path);
+    const others = html.match(/<link rel="alternate" hreflang="(uk|ru|en)" href/g) ?? [];
+    assert.equal(others.length, path.startsWith('ru/') ? 0 : 2, path);
+    assert.ok(path.startsWith('ru/') || !/<link[^>]+yourcards\/ru\//.test(html), path);
     for (const [, link] of html.matchAll(/(?:href|src)="(?!https?:|mailto:|data:)([^"#?]+)/g)) {
       const file = new URL(link, new URL(path, 'http://x/')).pathname.slice(1);
       assert.ok(existsSync(at(file)) || existsSync(at(`${file}.html`)), `${path}: ${link}`);
@@ -299,6 +301,7 @@ test('сторінки для пошуку: свіжі, з описом, без 
     const file = address.slice(SITE.length + 1);
     assert.ok(existsSync(at(file.endsWith('/') || !file ? `${file}index.html` : `${file}.html`)), address);
   }
+  assert.ok(!/\/ru\//.test(sitemap().html), 'російські сторінки не для пошуку');
   // Логотип у шапці має бути на кожній сторінці з карти сайту
   for (const [, address] of sitemap().html.matchAll(/<loc>([^<]+)/g)) {
     const file = address.slice(SITE.length + 1);

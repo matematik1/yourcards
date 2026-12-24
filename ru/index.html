@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-lang="ru">
+<html lang="ru" class="waits" data-lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,10 +7,6 @@
   <title>Интерактивные открытки онлайн по ссылке | YourCards</title>
   <meta name="description" content="Создай интерактивную открытку и отправь её ссылкой: день рождения, годовщина, благодарность, извинение. Своё фото, мини-игры, без регистрации и бесплатно.">
   <link rel="canonical" href="https://matematik1.github.io/yourcards/ru/">
-  <link rel="alternate" hreflang="uk" href="https://matematik1.github.io/yourcards/uk/">
-  <link rel="alternate" hreflang="ru" href="https://matematik1.github.io/yourcards/ru/">
-  <link rel="alternate" hreflang="en" href="https://matematik1.github.io/yourcards/en/">
-  <link rel="alternate" hreflang="x-default" href="https://matematik1.github.io/yourcards/">
   <meta property="og:title" content="Открытка, которая оживает от касания">
   <meta property="og:description" content="Выбери марку, напиши несколько слов и отправь ссылку.">
   <meta property="og:type" content="website">
@@ -153,6 +149,7 @@
       <div class="done__code">
         <canvas class="done__qr" id="done-qr" role="img" width="1080" height="1380"></canvas>
         <div class="done__styles" id="done-styles" role="radiogroup"></div>
+        <p class="done__note" id="done-qr-note" data-t="qrClearNote" hidden>Вокруг белого квадрата прозрачно: его можно наложить на печатную открытку.</p>
       </div>
       <div class="done__side">
         <p id="done-text"></p>

@@ -11,7 +11,7 @@
   Object.keys(QR_STYLES).forEach((style, i) => {
     const canvas = document.createElement('canvas');
     document.body.append(canvas);
-    drawQr(canvas, { url: 'https://matematik1.github.io/yourcards/card.html?id=kt4s43w', style, hero: heroUrl(heroes[i]), name: i === 4 ? 'Моя найдорожча у світі людина Оленка' : 'Моє сонечко', caption: 'Відскануй, щоб відкрити листівку' });
+    drawQr(canvas, { url: 'https://matematik1.github.io/yourcards/card.html?id=kt4s43w', style, hero: heroUrl(heroes[i] ?? 'pepper'), name: i === 4 ? 'Моя найдорожча у світі людина Оленка' : 'Моє сонечко', caption: 'Відскануй, щоб відкрити листівку' });
   });
 </script></body>
 </html>

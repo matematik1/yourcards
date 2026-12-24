@@ -37,7 +37,7 @@ export const UI = {
     create: 'Створити посилання', creating: 'Створюю…',
     guestNote: 'Без реєстрації, листівок на день: {n}. Посилання працює 30 днів.',
     limitToday: 'Денний ліміт вичерпано. Наступну листівку можна зробити {when}.',
-    doneTitle: 'Листівка готова', doneText: 'Надішли це посилання. Воно працюватиме до {date}.',
+    forever: 'без строку', doneForever: 'Надішли це посилання. Воно працює без обмеження в часі.', doneTitle: 'Листівка готова', doneText: 'Надішли це посилання. Воно працюватиме до {date}.',
     copy: 'Скопіювати посилання', copied: 'Скопійовано', share: 'Поділитися', open: 'Відкрити листівку', close: 'Закрити',
     linkLabel: 'Посилання на листівку', mine: 'Твої листівки', mineNote: 'Список зберігається лише в цьому браузері. Твої власні відкриття в лічильник не йдуть.', views: 'відкриттів: {n}', until: 'до {date}',
     e_required: 'Заповни це поле', e_too_long: 'Забагато символів', e_range: 'Число поза межами', e_other: 'Перевір це поле',
@@ -67,7 +67,7 @@ export const UI = {
     authorRole: 'Автор YourCards', authorNote: 'Є ідея чи щось зламалось?', authorLink: 'Напиши мені в Discord',
     footRights: '© 2026 matematik1. Проєкт безкоштовний і некомерційний. Ілюстрації та персонажі належать їхнім авторам.',
     footWrite: 'Баги та ідеї', footDm: 'Мій Discord', footTeam: 'Спільнота', footServer: 'Discord-сервер LIGALIZ', footCode: 'Код на GitHub',
-    qrScan: 'Відскануй, щоб відкрити листівку', qrStyle: 'Фон QR-коду', qr_night: 'Ніч', qr_sunset: 'Захід сонця', qr_candy: 'Цукерка', qr_mint: 'Мʼята', qr_post: 'Пошта',
+    qrScan: 'Відскануй, щоб відкрити листівку', qrStyle: 'Фон QR-коду', qr_clear: 'Без фону, лише білий квадрат', qrClearNote: 'Довкола білого квадрата прозоро: його можна накласти на друковану листівку.', qr_night: 'Ніч', qr_sunset: 'Захід сонця', qr_candy: 'Цукерка', qr_mint: 'Мʼята', qr_post: 'Пошта',
     phrases: 'Готові фрази',
     f_cover: 'Запитання або оголошення', f_coverYes: 'Кнопка згоди', f_coverNo: 'Кнопка відмови', h_coverNo: 'З кожним дотиком меншає і зникає.',
     previewOpen: 'Перегляд', qrLabel: 'QR-код посилання на листівку', qrSave: 'Зберегти QR-код', showLink: 'Посилання і QR',
@@ -107,7 +107,7 @@ export const UI = {
     create: 'Создать ссылку', creating: 'Создаю…',
     guestNote: 'Без регистрации, открыток в день: {n}. Ссылка работает 30 дней.',
     limitToday: 'Дневной лимит исчерпан. Следующую открытку можно сделать {when}.',
-    doneTitle: 'Открытка готова', doneText: 'Отправь эту ссылку. Она будет работать до {date}.',
+    forever: 'без срока', doneForever: 'Отправь эту ссылку. Она работает без ограничения по времени.', doneTitle: 'Открытка готова', doneText: 'Отправь эту ссылку. Она будет работать до {date}.',
     copy: 'Скопировать ссылку', copied: 'Скопировано', share: 'Поделиться', open: 'Открыть открытку', close: 'Закрыть',
     linkLabel: 'Ссылка на открытку', mine: 'Твои открытки', mineNote: 'Список хранится только в этом браузере. Твои собственные открытия в счётчик не идут.', views: 'открытий: {n}', until: 'до {date}',
     e_required: 'Заполни это поле', e_too_long: 'Слишком много символов', e_range: 'Число вне допустимых границ', e_other: 'Проверь это поле',
@@ -137,7 +137,7 @@ export const UI = {
     authorRole: 'Автор YourCards', authorNote: 'Есть идея или что-то сломалось?', authorLink: 'Напиши мне в Discord',
     footRights: '© 2026 matematik1. Проект бесплатный и некоммерческий. Иллюстрации и персонажи принадлежат их авторам.',
     footWrite: 'Баги и идеи', footDm: 'Мой Discord', footTeam: 'Сообщество', footServer: 'Discord-сервер LIGALIZ', footCode: 'Код на GitHub',
-    qrScan: 'Отсканируй, чтобы открыть', qrStyle: 'Фон QR-кода', qr_night: 'Ночь', qr_sunset: 'Закат', qr_candy: 'Конфета', qr_mint: 'Мята', qr_post: 'Почта',
+    qrScan: 'Отсканируй, чтобы открыть', qrStyle: 'Фон QR-кода', qr_clear: 'Без фона, только белый квадрат', qrClearNote: 'Вокруг белого квадрата прозрачно: его можно наложить на печатную открытку.', qr_night: 'Ночь', qr_sunset: 'Закат', qr_candy: 'Конфета', qr_mint: 'Мята', qr_post: 'Почта',
     phrases: 'Готовые фразы',
     f_cover: 'Вопрос или объявление', f_coverYes: 'Кнопка согласия', f_coverNo: 'Кнопка отказа', h_coverNo: 'С каждым касанием уменьшается и исчезает.',
     previewOpen: 'Просмотр', qrLabel: 'QR-код ссылки на открытку', qrSave: 'Сохранить QR-код', showLink: 'Ссылка и QR',
@@ -177,7 +177,7 @@ export const UI = {
     create: 'Create link', creating: 'Creating…',
     guestNote: 'No account needed. Cards per day: {n}. The link works for 30 days.',
     limitToday: 'You have reached today’s limit. You can make the next card {when}.',
-    doneTitle: 'Your card is ready', doneText: 'Send this link. It works until {date}.',
+    forever: 'no end date', doneForever: 'Send this link. It has no end date.', doneTitle: 'Your card is ready', doneText: 'Send this link. It works until {date}.',
     copy: 'Copy link', copied: 'Copied', share: 'Share', open: 'Open card', close: 'Close',
     linkLabel: 'Card link', mine: 'Your cards', mineNote: 'This list is kept only in this browser. Your own visits are not counted.', views: 'opened: {n}', until: 'until {date}',
     e_required: 'Fill in this field', e_too_long: 'Too many characters', e_range: 'Number out of range', e_other: 'Check this field',
@@ -207,7 +207,7 @@ export const UI = {
     authorRole: 'Maker of YourCards', authorNote: 'Got an idea or found a bug?', authorLink: 'Message me on Discord',
     footRights: '© 2026 matematik1. A free, non-commercial project. Illustrations and characters belong to their authors.',
     footWrite: 'Bugs and ideas', footDm: 'My Discord', footTeam: 'Community', footServer: 'Discord server LIGALIZ', footCode: 'Code on GitHub',
-    qrScan: 'Scan to open the card', qrStyle: 'QR background', qr_night: 'Night', qr_sunset: 'Sunset', qr_candy: 'Candy', qr_mint: 'Mint', qr_post: 'Post',
+    qrScan: 'Scan to open the card', qrStyle: 'QR background', qr_clear: 'No background, just a white square', qrClearNote: 'The area around the white square is transparent, so you can place it on a printed card.', qr_night: 'Night', qr_sunset: 'Sunset', qr_candy: 'Candy', qr_mint: 'Mint', qr_post: 'Post',
     phrases: 'Ready-made phrases',
     f_cover: 'Question or announcement', f_coverYes: 'Yes button', f_coverNo: 'No button', h_coverNo: 'Shrinks with every tap, then disappears.',
     previewOpen: 'Preview', qrLabel: 'QR code with the card link', qrSave: 'Save QR code', showLink: 'Link and QR',
@@ -415,10 +415,24 @@ export const togetherText = (lang, unit, count) => {
   return forms[new Intl.PluralRules(lang).select(count)] ?? forms.other;
 };
 
-export function browserLang() {
+/** Готова фраза переходить на іншу мову. Власний текст лишається як є. */
+export function inLang(templateId, name, text, to) {
+  const ready = (lang) => {
+    const { phrases, defaults, shared } = CARD[lang];
+    return [...(phrases[name === 'message' ? templateId : name] ?? []), defaults[templateId][name], shared[name]];
+  };
+  for (const lang of LANGS) {
+    const i = text ? ready(lang).indexOf(text) : -1;
+    if (i >= 0) return ready(to)[i] ?? text;
+  }
+  return text;
+}
+
+/** withRu: чи можна тут показувати російську (region.js) */
+export function browserLang(withRu = false) {
   for (const tag of navigator.languages ?? []) {
     const lang = tag.slice(0, 2).toLowerCase();
-    if (LANGS.includes(lang)) return lang;
+    if (LANGS.includes(lang) && (withRu || lang !== 'ru')) return lang;
   }
   return 'uk';
 }

@@ -48,9 +48,9 @@ export async function getImage(id) {
 /** own: листівку відкриває сам автор, такий перегляд не рахується. */
 export const getCard = (id, own) => request(`/api/cards/${encodeURIComponent(id)}${own ? '?own' : ''}`);
 
-/** cards: [{ id, key }]. Повертає { id: скільки разів відкрили }. */
+/** cards: [{ id, key }]. Повертає { views: { id: скільки разів відкрили }, expires: { id: строк або null } }. */
 export const getViews = (cards) =>
-  request('/api/views', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cards.map(({ id, key }) => ({ id, key }))) }).then(({ views }) => views);
+  request('/api/views', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cards.map(({ id, key }) => ({ id, key }))) });
 
-/** Мова за країною відвідувача або null, якщо країна невідома. */
-export const getLocale = () => request('/api/locale', {}, 1200).then(({ lang }) => lang);
+/** { lang: мова за країною або null, ru: чи показувати тут російську } */
+export const getLocale = () => request('/api/locale', {}, 1200);
