@@ -52,5 +52,8 @@ export const getCard = (id, own) => request(`/api/cards/${encodeURIComponent(id)
 export const getViews = (cards) =>
   request('/api/views', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cards.map(({ id, key }) => ({ id, key }))) });
 
+/** Скільки спроб лишилося сьогодні: { remaining, resetAt } */
+export const getLimit = () => request('/api/limit', { cache: 'no-store' });
+
 /** { lang: мова за країною або null, ru: чи показувати тут російську } */
 export const getLocale = () => request('/api/locale', {}, 1200);

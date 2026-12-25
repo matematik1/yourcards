@@ -43,6 +43,12 @@ test('створення, читання і денний ліміт', async () =
   const body = await over.json();
   assert.equal(body.error, 'daily_limit');
   assert.ok(body.resetAt > Date.now() / 1000);
+
+  // Скільки лишилося, сервер каже й без створення, і сама перевірка спроб не витрачає
+  const left = async (n) => (await fetch(`${API}/api/limit`, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip(n) } })).json();
+  assert.deepEqual(await left(1), { remaining: 0, resetAt: body.resetAt });
+  assert.equal((await left(9)).remaining, LIMIT);
+  assert.equal((await left(9)).remaining, LIMIT);
 });
 
 test('одночасні запити не обходять ліміт', async () => {

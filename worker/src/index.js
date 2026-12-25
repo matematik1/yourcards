@@ -107,6 +107,12 @@ async function route(request, env, ctx, originAllowed, headers) {
     return { status: 200, body: { lang, ru: lang === 'ru' || await isRuOpen(request, env) } };
   }
 
+  // Чи лишилися сьогодні спроби: адмін міг скинути ліміт, а браузер про це не знає
+  if (pathname === '/api/limit') {
+    if (request.method !== 'GET') throw new ApiError(405, 'method_not_allowed');
+    return readLimit(request, env);
+  }
+
   const reported = pathname.match(/^\/api\/cards\/([^/]+)\/report$/);
   if (reported) {
     if (request.method === 'OPTIONS') {
@@ -397,11 +403,27 @@ async function verifyTurnstile(token, request, env) {
   }
 }
 
+async function quotaOf(ip, env) {
+  const day = new Date().toISOString().slice(0, 10);
+  return {
+    limit: positiveInt(env.GUEST_DAILY_LIMIT, 1), day,
+    hash: await hashIp(ip, day, env.TURNSTILE_SECRET),
+    resetAt: Date.parse(`${day}T00:00:00Z`) / 1000 + DAY,
+  };
+}
+
+async function readLimit(request, env) {
+  if (!env.TURNSTILE_SECRET) throw new ApiError(503, 'not_configured');
+  const ip = clientIp(request);
+  if (!(await env.READ_LIMITER.limit({ key: ip })).success) throw new ApiError(429, 'rate_limited');
+  const { limit, day, hash, resetAt } = await quotaOf(ip, env);
+  const row = await env.DB.prepare('SELECT used FROM daily_quota WHERE day = ? AND ip_hash = ?').bind(day, hash).first();
+  return { status: 200, body: { remaining: Math.max(0, limit - (row?.used ?? 0)), resetAt } };
+}
+
 /** Атомарно займає одну денну спробу: два одночасні запити не пройдуть обидва. */
 async function takeDailyQuota(ip, env) {
-  const limit = positiveInt(env.GUEST_DAILY_LIMIT, 1);
-  const day = new Date().toISOString().slice(0, 10);
-  const hash = await hashIp(ip, day, env.TURNSTILE_SECRET);
+  const { limit, day, hash, resetAt } = await quotaOf(ip, env);
 
   const row = await env.DB.prepare(
     `INSERT INTO daily_quota (day, ip_hash, used) VALUES (?1, ?2, 1)
@@ -409,7 +431,6 @@ async function takeDailyQuota(ip, env) {
      RETURNING used`
   ).bind(day, hash, limit).first();
 
-  const resetAt = Date.parse(`${day}T00:00:00Z`) / 1000 + DAY;
   if (!row) throw new ApiError(429, 'daily_limit', { resetAt });
 
   return {

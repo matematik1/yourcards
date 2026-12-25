@@ -2,7 +2,7 @@
 import { BOUQUETS, CUSTOM_HEROES, FLOWERS, LIVE_HEROES, REPLACED_HEROES, TEMPLATES, TEMPLATE_IDS, LANGS, heartsFor } from '../assets/templates.js';
 import { ART, backdropUrl, bouquetArt, flowerArt } from '../assets/art.js';
 import { GUEST_DAILY_LIMIT, TURNSTILE_SITE_KEY } from './config.js';
-import { createCard, deleteCard, getViews } from './db.js';
+import { createCard, deleteCard, getLimit, getViews } from './db.js';
 import { region } from './region.js';
 import { heroUrl, renderCard } from './card.js';
 import { SPRITES, spriteUrl } from './effects.js';
@@ -216,6 +216,7 @@ function showStep(id, { focus = true } = {}) {
   $('error').textContent = '';
   paintSteps();
   if (id === 'send' && captcha.id === null) renderCaptcha();
+  if (id === 'send') refreshLimit();
   stage = id === 'bouquet' ? 'final' : 'intro';
   // Наприкінці перегляд показує все так, як побачить отримувач
   if (id === 'send') paint();
@@ -726,6 +727,17 @@ function paintLimit() {
   $('note').textContent = until ? fill(t('limitToday'), { when: formatDate(until, DATE_TIME) }) : fill(t('guestNote'), { n: GUEST_DAILY_LIMIT });
 }
 
+/** Ліміт могли скинути раніше, ніж пам'ятає браузер: перепитуємо сервер. */
+async function refreshLimit() {
+  if (!blockedUntil()) return;
+  try {
+    const { remaining, resetAt } = await getLimit();
+    store.set('yc_day', remaining ? {} : { until: resetAt, limit: GUEST_DAILY_LIMIT });
+    paintLimit();
+  } catch { /* сервер скаже про ліміт під час створення */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLimit(); });
+
 const submits = [$('submit'), $('dock-submit')];
 
 function showError(key) {
@@ -736,7 +748,7 @@ function showError(key) {
 async function submit(event) {
   event.preventDefault();
   if (step !== 'send') return move(1);
-  if (sending || blockedUntil()) return;
+  if (sending) return; // навіть коли браузер пам'ятає про ліміт: його могли вже скинути
   $('error').textContent = '';
   fieldsOf().forEach((f) => clearError(f.name));
 
@@ -978,4 +990,5 @@ if (TEMPLATE_IDS.includes(wanted)) {
 }
 paintUi();
 loadCaptcha();
+refreshLimit();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshViews(); });
